@@ -3,7 +3,7 @@ import 'package:buildmatch_mobile/features/auth/presentation/pages/otp_page.dart
 
 import '../../features/contractor/presentation/pages/contractor_milestone_form_page.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/pages/architect_milestone_form_page.dart';
-import '../../features/project_offers/presentation/pages/offering_project_page.dart';
+import '../../features/client/project_offers/presentation/pages/offering_project_page.dart';
 import '../../features/detail_portofolio/presentation/pages/detail_portofolio_page.dart';
 import '../../features/detail_portofolio/presentation/pages/portofolio_list_page.dart';
 import '../../features/detail_portofolio/domain/entities/portofolio_entity.dart';
@@ -15,6 +15,9 @@ import 'package:go_router/go_router.dart';
 // Dynamic Bottom Navigation Shell
 import 'package:buildmatch_mobile/core/widgets/global_bottom_navigation/main_layout_shell.dart';
 import 'package:buildmatch_mobile/core/widgets/global_bottom_navigation/navigation_menu_config.dart';
+
+// Features - Client Projects
+import '../../features/client/project/presentation/pages/client_project_detail_page.dart';
 
 // Core Widgets / Common Pages
 import '../widgets/no_connection_page.dart';
@@ -69,17 +72,22 @@ import '../../features/reference_crud/presentation/pages/category_form_page.dart
 import '../../features/reference_crud/domain/entities/category_entity.dart';
 
 // Features - Mitra Profile
-import '../../features/mitra_profile/presentation/pages/mitra_profile_detail_page.dart';
+import '../../features/client/mitra_profile/presentation/pages/mitra_profile_detail_page.dart';
 
 // Features - Mitra Portfolio
-import '../../features/mitra_portfolio/presentation/pages/portfolio_list_page.dart';
-import '../../features/mitra_portfolio/presentation/pages/portfolio_detail_page.dart';
+import '../../features/client/mitra_portfolio/presentation/pages/portfolio_list_page.dart';
+import '../../features/client/mitra_portfolio/presentation/pages/portfolio_detail_page.dart';
+
+// Features - Client Milestone
+import '../../features/milestone/presentation/pages/client_milestone_page.dart';
+import '../../features/milestone/presentation/pages/client_milestone_timeline_page.dart';
+import '../../features/milestone/domain/entities/client_milestone_entity.dart';
 
 class AppRouter {
   AppRouter._();
 
   static final GoRouter router = GoRouter(
-    initialLocation: '/splash',
+    initialLocation: '/client-dashboard',
     routes: [
       // 1. COMMON / GLOBAL ROUTES
       GoRoute(
@@ -161,6 +169,42 @@ class AppRouter {
         builder: (context, state) {
           final projectId = state.pathParameters['projectId'] ?? '';
           return PenawaranProjectPageWrapper(projectId: projectId);
+        },
+      ),
+      GoRoute(
+        path: '/client-project-detail/:projectId',
+        name: 'client-project-detail',
+        builder: (context, state) {
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return ClientProjectDetailPage(projectId: projectId);
+        },
+      ),
+      GoRoute(
+        path: '/client-milestone/:projectId',
+        name: 'client-milestone',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          final projectId = state.pathParameters['projectId'] ?? '';
+          return ClientMilestonePageProvider(
+            projectId: projectId,
+            projectName: extra['projectName'] as String? ?? '',
+            projectLocation: extra['projectLocation'] as String? ?? '',
+          );
+        },
+      ),
+      GoRoute(
+        path: '/client-milestone-timeline',
+        name: 'client-milestone-timeline',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          final milestones =
+              extra['milestones'] as List<ClientMilestoneEntity>? ?? [];
+          return ClientMilestoneTimelinePage(
+            projectId: extra['projectId'] as String? ?? '',
+            projectName: extra['projectName'] as String? ?? '',
+            projectLocation: extra['projectLocation'] as String? ?? '',
+            milestones: milestones,
+          );
         },
       ),
 

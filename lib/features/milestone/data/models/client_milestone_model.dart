@@ -1,0 +1,60 @@
+import '../../domain/entities/client_milestone_entity.dart';
+
+class ClientMilestoneModel extends ClientMilestoneEntity {
+  const ClientMilestoneModel({
+    required super.id,
+    required super.projectId,
+    super.parentMilestoneId,
+    required super.title,
+    required super.description,
+    required super.isDownPayment,
+    required super.amountDue,
+    required super.status,
+    super.reportNotes,
+    required super.attachmentUrls,
+    required super.dueDate,
+    required super.createdAt,
+    required super.updatedAt,
+  });
+
+  factory ClientMilestoneModel.fromJson(Map<String, dynamic> json) {
+    return ClientMilestoneModel(
+      id: json['id'] as String,
+      projectId: json['project_id'] as String,
+      parentMilestoneId: json['parent_milestone_id'] as String?,
+      title: json['title'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      isDownPayment: json['is_dp'] as bool? ?? false,
+      amountDue: (json['amount_due'] as num?)?.toDouble() ?? 0.0,
+      status: json['status'] as String? ?? 'pending',
+      reportNotes: json['report_notes'] as String?,
+      attachmentUrls: (json['attachment_urls'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          [],
+      dueDate: json['due_date'] as String? ?? '',
+      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
+          DateTime.now(),
+      updatedAt: DateTime.tryParse(json['updated_at'] as String? ?? '') ??
+          DateTime.now(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'project_id': projectId,
+      'parent_milestone_id': parentMilestoneId,
+      'title': title,
+      'description': description,
+      'is_dp': isDownPayment,
+      'amount_due': amountDue,
+      'status': status,
+      'report_notes': reportNotes,
+      'attachment_urls': attachmentUrls,
+      'due_date': dueDate,
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
+    };
+  }
+}
