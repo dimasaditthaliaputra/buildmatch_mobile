@@ -234,6 +234,7 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                               milestone: milestone,
                               isLast: isLast,
                               showGradientLine: showGradientLine,
+                              projectLocation: widget.project?.location,
                             );
                           },
                         ),
@@ -293,7 +294,7 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: const GlobalAppBar(
-            title: 'Project Management',
+            title: 'Milestone Proyek',
             centerTitle: false,
             showBackButton: true,
             backgroundColor: AppColors.surface,

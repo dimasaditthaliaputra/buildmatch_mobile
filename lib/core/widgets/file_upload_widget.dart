@@ -12,6 +12,7 @@ class FileUploadWidget extends StatefulWidget {
   final ValueChanged<String?> onFileChanged;
   final bool isRequired;
   final bool isSquare;
+  final bool isReadOnly;
 
   const FileUploadWidget({
     super.key,
@@ -21,6 +22,7 @@ class FileUploadWidget extends StatefulWidget {
     required this.onFileChanged,
     this.isRequired = false,
     this.isSquare = false,
+    this.isReadOnly = false,
   });
 
   @override
@@ -102,25 +104,26 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
                 ],
               ),
             ),
-            Positioned(
-              top: 2,
-              right: 2,
-              child: GestureDetector(
-                onTap: _removeFile,
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
-                    color: Colors.redAccent,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    LucideIcons.x,
-                    color: Colors.white,
-                    size: 8,
+            if (!widget.isReadOnly)
+              Positioned(
+                top: 2,
+                right: 2,
+                child: GestureDetector(
+                  onTap: _removeFile,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: const BoxDecoration(
+                      color: Colors.redAccent,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      LucideIcons.x,
+                      color: Colors.white,
+                      size: 8,
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       );
@@ -168,14 +171,15 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
                 ],
               ),
             ),
-            IconButton(
-              onPressed: _removeFile,
-              icon: const Icon(
-                LucideIcons.trash2,
-                color: Colors.redAccent,
-                size: 20,
+            if (!widget.isReadOnly)
+              IconButton(
+                onPressed: _removeFile,
+                icon: const Icon(
+                  LucideIcons.trash2,
+                  color: Colors.redAccent,
+                  size: 20,
+                ),
               ),
-            ),
           ],
         ),
       );
@@ -186,31 +190,39 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
     if (widget.isSquare) {
       return CustomPaint(
         painter: DashedBorderPainter(
-          color: AppColors.contractorPrimary,
+          color: widget.isReadOnly
+              ? AppColors.primaryGrey.withValues(alpha: 0.4)
+              : AppColors.contractorPrimary,
           borderRadius: 12,
         ),
         child: Container(
           width: 84,
           height: 84,
           decoration: BoxDecoration(
-            color: AppColors.contractorPrimary.withValues(alpha: 0.03),
+            color: widget.isReadOnly
+                ? AppColors.primaryGrey.withValues(alpha: 0.02)
+                : AppColors.contractorPrimary.withValues(alpha: 0.03),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(
-                LucideIcons.plus,
-                color: AppColors.contractorPrimary,
+              Icon(
+                widget.isReadOnly ? LucideIcons.folderOpen : LucideIcons.plus,
+                color: widget.isReadOnly
+                    ? AppColors.textSecondary
+                    : AppColors.contractorPrimary,
                 size: 20,
               ),
               const SizedBox(height: 4),
               Text(
-                'Tambah',
+                widget.isReadOnly ? 'Kosong' : 'Tambah',
                 style: AppTextStyles.bodyMedium.copyWith(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.contractorPrimary,
+                  color: widget.isReadOnly
+                      ? AppColors.textSecondary
+                      : AppColors.contractorPrimary,
                 ),
               ),
             ],
@@ -241,21 +253,23 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
               ),
               const SizedBox(height: 12),
               Text(
-                'Klik untuk unggah',
+                widget.isReadOnly ? 'Tidak ada dokumen pendukung.' : 'Klik untuk unggah',
                 style: AppTextStyles.bodyMedium.copyWith(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                'PDF (Maks. 10MB)',
-                style: AppTextStyles.bodyMedium.copyWith(
-                  fontSize: 12,
-                  color: AppColors.textSecondaryDark.withValues(alpha: 0.9),
+              if (!widget.isReadOnly) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'PDF (Maks. 10MB)',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontSize: 12,
+                    color: AppColors.textSecondaryDark.withValues(alpha: 0.9),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -265,7 +279,10 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final double labelFontSize = (context.screenWidth * 0.038).clamp(13.0, 16.0);
+    final double labelFontSize = (context.screenWidth * 0.038).clamp(
+      13.0,
+      16.0,
+    );
     final double textFontSize = (context.screenWidth * 0.035).clamp(12.0, 14.0);
     final bool hasFile = widget.fileName != null;
 
@@ -295,7 +312,7 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
         ),
         const SizedBox(height: 8),
         GestureDetector(
-          onTap: (_isUploading || hasFile) ? null : _simulateUpload,
+          onTap: (widget.isReadOnly || _isUploading || hasFile) ? null : _simulateUpload,
           child: _isUploading
               ? Container(
                   padding: const EdgeInsets.all(16),
@@ -356,8 +373,8 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
                   ),
                 )
               : hasFile
-                  ? _buildUploadedFileState(textFontSize)
-                  : _buildUploadPlaceholder(),
+              ? _buildUploadedFileState(textFontSize)
+              : _buildUploadPlaceholder(),
         ),
         const SizedBox(height: 16),
       ],
@@ -388,10 +405,12 @@ class DashedBorderPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     final path = Path();
-    path.addRRect(RRect.fromRectAndRadius(
-      Rect.fromLTWH(0, 0, size.width, size.height),
-      Radius.circular(borderRadius),
-    ));
+    path.addRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(0, 0, size.width, size.height),
+        Radius.circular(borderRadius),
+      ),
+    );
 
     for (final pathMetric in path.computeMetrics()) {
       double distance = 0.0;

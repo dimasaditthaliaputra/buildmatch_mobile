@@ -17,6 +17,7 @@ class GlobalTextField extends StatelessWidget {
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
   final bool isDense;
+  final bool enabled;
 
   const GlobalTextField({
     super.key,
@@ -33,6 +34,7 @@ class GlobalTextField extends StatelessWidget {
     this.inputFormatters,
     this.textStyle,
     this.isDense = false,
+    this.enabled = true,
   });
 
   @override
@@ -60,6 +62,7 @@ class GlobalTextField extends StatelessWidget {
       textAlign: textAlign,
       inputFormatters: inputFormatters,
       style: textStyle ?? defaultTextStyle,
+      enabled: enabled,
       decoration: InputDecoration(
         filled: true,
         fillColor: fillColor, 
