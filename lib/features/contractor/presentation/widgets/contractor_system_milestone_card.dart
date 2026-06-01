@@ -6,6 +6,7 @@ import '../../../../core/widgets/global_card.dart';
 import '../../../../core/utils/idr_formatter.dart';
 import '../../domain/entities/contractor_milestone_entity.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../core/utils/snackbar_utils.dart';
 
 class ContractorSystemMilestoneCard extends StatelessWidget {
   final ContractorMilestoneEntity milestone;
@@ -115,14 +116,7 @@ class _DeadlineRow extends StatelessWidget {
 
   Future<void> _pick(BuildContext context) async {
     if (isDisabled) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Silakan atur deadline milestone sebelumnya terlebih dahulu.',
-          ),
-          backgroundColor: AppColors.error,
-        ),
-      );
+      SnackbarUtils.showError('Silakan atur deadline milestone sebelumnya terlebih dahulu.');
       return;
     }
 

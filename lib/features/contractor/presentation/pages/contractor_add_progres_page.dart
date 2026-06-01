@@ -10,6 +10,7 @@ import '../../../../core/widgets/global_app_bar.dart';
 import '../../../../core/widgets/main_button.dart';
 import '../../../../core/widgets/filter_bar_widget.dart';
 import '../../../../core/widgets/global_skeleton.dart';
+import '../../../../core/utils/snackbar_utils.dart';
 
 import '../bloc/contractor_add_progres_bloc.dart';
 import '../widgets/jenis_pekerjaan_dropdown.dart';
@@ -62,26 +63,12 @@ class _ContractorAddProgresPageState extends State<ContractorAddProgresPage> {
       listenWhen: (prev, curr) => curr.isSimpanSuccess || curr.errorMessage != null,
       listener: (context, state) {
         if (state.isSimpanSuccess) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text('Progres berhasil disimpan!'),
-              backgroundColor: const Color(0xFF4CAF50),
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          );
+          SnackbarUtils.showSuccess('Progres berhasil disimpan!');
           if (context.canPop()) context.pop();
         }
         
         if (state.errorMessage != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.errorMessage!),
-              backgroundColor: Colors.redAccent,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          );
+          SnackbarUtils.showError(state.errorMessage!);
         }
       },
       child: Scaffold(

@@ -12,6 +12,7 @@ import '../../../../core/widgets/global_app_bar.dart';
 import '../../../../core/widgets/global_skeleton.dart';
 import '../../../../core/widgets/global_text_field.dart';
 import '../../../../core/widgets/main_button.dart';
+import '../../../../core/utils/snackbar_utils.dart';
 
 import '../../domain/entities/portofolio_entity.dart';
 import '../bloc/portofolio_bloc.dart';
@@ -72,17 +73,7 @@ class _DetailPortofolioPageState extends State<DetailPortofolioPage> {
 
   void _onSubmit(BuildContext context, PortofolioState state) {
     if (!state.isFormValid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Lengkapi semua data (Deskripsi min. 10 karakter)',
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textLight),
-          ),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-      );
+      SnackbarUtils.showError('Lengkapi semua data (Deskripsi min. 10 karakter)');
       return;
     }
     context.read<PortofolioBloc>().add(const PortofolioSubmitted());
@@ -138,37 +129,17 @@ class _DetailPortofolioPageState extends State<DetailPortofolioPage> {
       listener: (context, state) {
         // Penanganan status pengiriman data
         if (state.submitStatus == PortofolioSubmitStatus.success) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                widget.portfolio == null 
-                    ? 'Portofolio berhasil dipublikasikan!'
-                    : 'Portofolio berhasil diperbarui!',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textLight,
-                ),
-              ),
-              backgroundColor: AppColors.success,
-            ),
+          SnackbarUtils.showSuccess(
+            widget.portfolio == null 
+                ? 'Portofolio berhasil dipublikasikan!'
+                : 'Portofolio berhasil diperbarui!',
           );
           Future.delayed(const Duration(milliseconds: 800), () {
             if (context.mounted) context.pop(true); // Return true agar list ter-refresh
           });
         } else if (state.submitStatus == PortofolioSubmitStatus.failure) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                state.errorMessage ?? 'Terjadi kesalahan saat mempublikasikan',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textLight,
-                ),
-              ),
-              backgroundColor: AppColors.error,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
+          SnackbarUtils.showError(
+            state.errorMessage ?? 'Terjadi kesalahan saat mempublikasikan',
           );
         }
 
@@ -176,31 +147,13 @@ class _DetailPortofolioPageState extends State<DetailPortofolioPage> {
         if (state.deleteStatus == PortofolioDeleteStatus.success) {
           _judulController.clear();
           _deskripsiController.clear();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Portofolio berhasil dihapus!',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textLight,
-                ),
-              ),
-              backgroundColor: AppColors.success,
-            ),
-          );
+          SnackbarUtils.showSuccess('Portofolio berhasil dihapus!');
           Future.delayed(const Duration(milliseconds: 800), () {
             if (context.mounted) context.pop(true); // Return true agar list ter-refresh
           });
         } else if (state.deleteStatus == PortofolioDeleteStatus.failure) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                state.errorMessage ?? 'Gagal menghapus portofolio',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textLight,
-                ),
-              ),
-              backgroundColor: AppColors.error,
-            ),
+          SnackbarUtils.showError(
+            state.errorMessage ?? 'Gagal menghapus portofolio',
           );
         }
       },

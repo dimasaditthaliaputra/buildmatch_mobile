@@ -10,6 +10,7 @@ import '../../../../core/utils/screen_size.dart';
 import '../../../../core/widgets/global_card.dart';
 import '../../../../core/widgets/global_app_bar.dart';
 import '../../../../core/widgets/global_skeleton.dart';
+import '../../../../core/utils/snackbar_utils.dart';
 import '../bloc/contractor_project_offer_bloc.dart';
 import '../widgets/budget_range_input.dart';
 import '../widgets/estimasi_waktu_picker.dart';
@@ -58,17 +59,7 @@ class _ContractorProjectOfferViewState
 
   void _onSubmit(BuildContext context, ContractorProjectOfferState state) {
     if (!state.isFormValid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Lengkapi semua data penawaran (Pesan min. 10 karakter)',
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textLight),
-          ),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-      );
+      SnackbarUtils.showError('Lengkapi semua data penawaran (Pesan min. 10 karakter)');
       return;
     }
 
@@ -95,17 +86,7 @@ class _ContractorProjectOfferViewState
             previous.submitStatus != current.submitStatus,
         listener: (context, state) {
           if (state.submitStatus == ProjectOfferSubmitStatus.success) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Penawaran berhasil diajukan!',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textLight,
-                  ),
-                ),
-                backgroundColor: AppColors.success,
-              ),
-            );
+            SnackbarUtils.showSuccess('Penawaran berhasil diajukan!');
             Future.delayed(const Duration(milliseconds: 800), () {
               if (context.mounted) context.pop();
             });
