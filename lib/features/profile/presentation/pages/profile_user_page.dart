@@ -15,7 +15,7 @@ import '../bloc/profile_bloc.dart';
 import '../bloc/profile_event.dart';
 import '../bloc/profile_state.dart';
 import '../widgets/avatar_picker_widget.dart';
-import '../widgets/file_upload_widget.dart';
+import '../../../../core/widgets/file_upload_widget.dart';
 import '../widgets/profile_form_field_widget.dart';
 
 class SetupProfilePage extends StatelessWidget {
