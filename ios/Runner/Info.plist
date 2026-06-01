@@ -72,6 +72,10 @@
 		<string>BuildMatch membutuhkan akses ke galeri foto Anda untuk mengunggah foto profil dan berkas dokumen.</string>
 		<key>NSMicrophoneUsageDescription</key>
 		<string>BuildMatch membutuhkan akses ke mikrofon jika Anda ingin merekam video.</string>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>BuildMatch membutuhkan akses lokasi Anda untuk mendapatkan koordinat dan alamat real-time pada foto bukti milestone.</string>
+		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+		<string>BuildMatch membutuhkan akses lokasi Anda untuk mendapatkan koordinat dan alamat real-time pada foto bukti milestone.</string>
 		<key>UIStatusBarHidden</key>
 		<false/>
 	</dict>

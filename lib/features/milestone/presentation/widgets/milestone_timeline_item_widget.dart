@@ -1,6 +1,8 @@
 import 'dart:ui' show PathMetric;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -10,24 +12,261 @@ import '../../../../core/widgets/custom_progress_bar.dart';
 import '../../../../core/widgets/global_card.dart';
 import '../../domain/entities/milestone_entity.dart';
 import 'milestone_progress_item_widget.dart';
+import 'photo_with_location_overlay_widget.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
+import '../pages/milestone_proof_page.dart';
 
-class MilestoneTimelineItemWidget extends StatelessWidget {
+class MilestoneTimelineItemWidget extends StatefulWidget {
   final MilestoneEntity milestone;
   final bool isLast;
   final bool showGradientLine;
+  final String? projectLocation;
 
   const MilestoneTimelineItemWidget({
     super.key,
     required this.milestone,
     this.isLast = false,
     this.showGradientLine = false,
+    this.projectLocation,
   });
+
+  @override
+  State<MilestoneTimelineItemWidget> createState() =>
+      _MilestoneTimelineItemWidgetState();
+}
+
+class _MilestoneTimelineItemWidgetState
+    extends State<MilestoneTimelineItemWidget> {
+  late List<String> _localPhotos;
+  final Map<String, LocationMetadata> _photoLocations = {};
+  bool _isLocating = false;
+  String _reportNote = '';
+  final List<PlatformFile> _uploadedFiles = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _localPhotos = List<String>.from(widget.milestone.evidencePhotos);
+  }
+
+  @override
+  void didUpdateWidget(covariant MilestoneTimelineItemWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.milestone.evidencePhotos != widget.milestone.evidencePhotos) {
+      _localPhotos = List<String>.from(widget.milestone.evidencePhotos);
+    }
+  }
+
+  LocationMetadata _getCoordinatesForLocation(String? location) {
+    final loc = (location ?? '').toLowerCase();
+    if (loc.contains('bali')) {
+      return const LocationMetadata(
+        latitude: '-8.506854',
+        longitude: '115.262482',
+        jalan: 'Jl. Raya Ubud No. 15',
+        kelurahan: 'Ubud',
+        kecamatan: 'Ubud',
+        kabupaten: 'Gianyar',
+        provinsi: 'Bali',
+        negara: 'Indonesia',
+      );
+    } else if (loc.contains('jakarta')) {
+      return const LocationMetadata(
+        latitude: '-6.273891',
+        longitude: '106.821487',
+        jalan: 'Jl. Pejaten Barat No. 22',
+        kelurahan: 'Pejaten Barat',
+        kecamatan: 'Pasar Minggu',
+        kabupaten: 'Jakarta Selatan',
+        provinsi: 'DKI Jakarta',
+        negara: 'Indonesia',
+      );
+    } else if (loc.contains('tangerang') || loc.contains('bsd')) {
+      return const LocationMetadata(
+        latitude: '-6.300582',
+        longitude: '106.671379',
+        jalan: 'Jl. BSD Grand Boulevard No. 1',
+        kelurahan: 'Sampora',
+        kecamatan: 'Cisauk',
+        kabupaten: 'Tangerang',
+        provinsi: 'Banten',
+        negara: 'Indonesia',
+      );
+    } else {
+      // Default: Malang
+      return const LocationMetadata(
+        latitude: '-7.942426',
+        longitude: '112.615632',
+        jalan: 'Jl. Soekarno Hatta No. 9',
+        kelurahan: 'Jatimulyo',
+        kecamatan: 'Lowokwaru',
+        kabupaten: 'Kota Malang',
+        provinsi: 'Jawa Timur',
+        negara: 'Indonesia',
+      );
+    }
+  }
+
+  Future<LocationMetadata> _getCurrentLocation() async {
+    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      throw 'Location services are disabled.';
+    }
+
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        throw 'Location permission denied.';
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      throw 'Location permission permanently denied.';
+    }
+
+    final Position position = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        timeLimit: Duration(seconds: 8),
+      ),
+    );
+
+    try {
+      final List<Placemark> placemarks = await placemarkFromCoordinates(
+        position.latitude,
+        position.longitude,
+      );
+
+      if (placemarks.isNotEmpty) {
+        final Placemark place = placemarks.first;
+        final String jalan =
+            place.street ?? place.name ?? 'Jl. Tidak Diketahui';
+        final String kelurahan = place.subLocality ?? 'Tidak Diketahui';
+        final String kecamatan = place.locality ?? 'Tidak Diketahui';
+        final String kabupaten =
+            place.subAdministrativeArea ?? 'Tidak Diketahui';
+        final String provinsi = place.administrativeArea ?? 'Tidak Diketahui';
+        final String negara = place.country ?? 'Indonesia';
+
+        return LocationMetadata(
+          latitude: position.latitude.toStringAsFixed(6),
+          longitude: position.longitude.toStringAsFixed(6),
+          jalan: jalan,
+          kelurahan: kelurahan,
+          kecamatan: kecamatan,
+          kabupaten: kabupaten,
+          provinsi: provinsi,
+          negara: negara,
+        );
+      }
+    } catch (_) {}
+
+    return LocationMetadata(
+      latitude: position.latitude.toStringAsFixed(6),
+      longitude: position.longitude.toStringAsFixed(6),
+      jalan: 'Koordinat GPS Terdeteksi',
+      kelurahan: 'Koordinat Terdeteksi',
+      kecamatan: 'Koordinat Terdeteksi',
+      kabupaten: 'Koordinat Terdeteksi',
+      provinsi: 'Koordinat Terdeteksi',
+      negara: 'Indonesia',
+    );
+  }
+
+  Future<void> _onUploadPressed() async {
+    final ImagePicker picker = ImagePicker();
+    try {
+      final XFile? image = await picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 80,
+      );
+      if (image == null) return;
+
+      if (!mounted) return;
+
+      setState(() {
+        _isLocating = true;
+      });
+
+      // Show temporary loading indicator
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Row(
+            children: [
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2,
+                ),
+              ),
+              SizedBox(width: 12),
+              Text('Memperoleh lokasi GPS...'),
+            ],
+          ),
+          duration: Duration(milliseconds: 1500),
+        ),
+      );
+
+      LocationMetadata coords;
+      try {
+        coords = await _getCurrentLocation();
+      } catch (e) {
+        final fallback = _getCoordinatesForLocation(widget.projectLocation);
+        coords = fallback;
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Gagal mengambil GPS real-time ($e). Menggunakan lokasi default proyek.',
+              ),
+              backgroundColor: Colors.orangeAccent,
+              duration: const Duration(seconds: 4),
+            ),
+          );
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _localPhotos.add(image.path);
+          _photoLocations[image.path] = coords;
+          _isLocating = false;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Foto bukti berhasil diambil!\nKoordinat: Lat: ${coords.latitude}, Lng: ${coords.longitude}',
+            ),
+            backgroundColor: AppColors.success,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLocating = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal membuka kamera atau mengambil lokasi: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        if (!isLast)
+        if (!widget.isLast)
           Positioned(
             left: 14,
             top: 36,
@@ -41,7 +280,7 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
             width: null,
             margin: EdgeInsets.zero,
             padding: EdgeInsets.zero,
-            backgroundColor: milestone.status == 'BELUM MULAI'
+            backgroundColor: widget.milestone.status == 'BELUM MULAI'
                 ? AppColors.primaryLightGrey
                 : AppColors.surface,
             borderRadius: 8.0,
@@ -54,12 +293,15 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildHeader(),
-                      if (milestone.evidencePhotos.isNotEmpty) ...[
+                      if (!widget.milestone.isConstruction &&
+                          widget.milestone.status != 'BELUM MULAI' &&
+                          (_localPhotos.isNotEmpty ||
+                              widget.milestone.status != 'SELESAI')) ...[
                         const SizedBox(height: 12),
                         _buildEvidencePhotos(),
                       ],
-                      if (milestone.isConstruction &&
-                          milestone.progressList != null) ...[
+                      if (widget.milestone.isConstruction &&
+                          widget.milestone.progressList != null) ...[
                         const SizedBox(height: 16),
                         Text(
                           'Daftar Progres',
@@ -68,18 +310,20 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        ...milestone.progressList!.map(
-                          (progress) =>
-                              MilestoneProgressItemWidget(progress: progress),
+                        ...widget.milestone.progressList!.map(
+                          (progress) => MilestoneProgressItemWidget(
+                            progress: progress,
+                            projectLocation: widget.projectLocation,
+                          ),
                         ),
-                        if (milestone.status != 'SELESAI')
+                        if (widget.milestone.status != 'SELESAI')
                           _buildAddProgressButton(context),
                       ],
                     ],
                   ),
                 ),
-                if (milestone.paymentAmount > 0 ||
-                    milestone.paymentStatus.isNotEmpty)
+                if (widget.milestone.paymentAmount > 0 ||
+                    widget.milestone.paymentStatus.isNotEmpty)
                   _buildPaymentCard(),
               ],
             ),
@@ -90,7 +334,7 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
   }
 
   Widget _buildTimelineIcon() {
-    if (milestone.status == 'SELESAI') {
+    if (widget.milestone.status == 'SELESAI') {
       return Container(
         width: 24,
         height: 24,
@@ -100,7 +344,7 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
         ),
         child: const Icon(Icons.check, color: AppColors.surface, size: 16),
       );
-    } else if (milestone.status == 'MENUNGGU') {
+    } else if (widget.milestone.status == 'MENUNGGU') {
       return Container(
         width: 24,
         height: 24,
@@ -110,7 +354,7 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
         ),
         child: Center(
           child: Text(
-            milestone.id,
+            widget.milestone.id,
             style: const TextStyle(
               color: AppColors.surface,
               fontSize: 12,
@@ -133,13 +377,13 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
   }
 
   Color _getTimelineLineColor() {
-    if (milestone.status == 'SELESAI') return AppColors.success;
-    if (milestone.status == 'MENUNGGU') return AppColors.primaryLight;
+    if (widget.milestone.status == 'SELESAI') return AppColors.success;
+    if (widget.milestone.status == 'MENUNGGU') return AppColors.primaryLight;
     return AppColors.primaryLightGrey;
   }
 
   BoxDecoration _getLineDecoration() {
-    if (showGradientLine) {
+    if (widget.showGradientLine) {
       return const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -160,7 +404,7 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                milestone.title,
+                widget.milestone.title,
                 style: AppTextStyles.bodyMedium.copyWith(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
@@ -173,7 +417,7 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          milestone.description,
+          widget.milestone.description,
           style: AppTextStyles.bodySmall.copyWith(
             fontWeight: FontWeight.w600,
             fontSize: 12,
@@ -181,17 +425,17 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        if (milestone.status == 'SELESAI' ||
-            milestone.status == 'MENUNGGU') ...[
+        if (widget.milestone.status == 'SELESAI' ||
+            widget.milestone.status == 'MENUNGGU') ...[
           CustomProgressBar(
-            percent: milestone.completionPercentage,
+            percent: widget.milestone.completionPercentage,
             height: 6,
             borderRadius: 8,
             backgroundColor: AppColors.surfaceSoft,
             progressColor: _getTimelineLineColor(),
           ),
           const SizedBox(height: 4),
-          if (milestone.completionPercentage == 1.0)
+          if (widget.milestone.completionPercentage == 1.0)
             Text(
               '100% - Selesai',
               style: AppTextStyles.labelSmall.copyWith(
@@ -209,10 +453,10 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
     final Color textColor;
     final Color bgColor;
 
-    if (milestone.status == 'SELESAI') {
+    if (widget.milestone.status == 'SELESAI') {
       textColor = AppColors.success;
       bgColor = AppColors.successBackground;
-    } else if (milestone.status == 'MENUNGGU') {
+    } else if (widget.milestone.status == 'MENUNGGU') {
       textColor = AppColors.textOrangeSecondary;
       bgColor = AppColors.surfaceCream;
     } else {
@@ -221,7 +465,7 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
     }
 
     return BadgeWidget(
-      text: milestone.status,
+      text: widget.milestone.status,
       textColor: textColor,
       backgroundColor: bgColor,
       borderColor: Colors.transparent,
@@ -255,13 +499,15 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Pembayaran Fase ${milestone.id}',
+                  'Pembayaran Fase ${widget.milestone.id}',
                   style: AppTextStyles.caption.copyWith(
                     color: AppColors.primaryDark,
                   ),
                 ),
                 Text(
-                  IdrFormatter.formatFull(milestone.paymentAmount.toDouble()),
+                  IdrFormatter.formatFull(
+                    widget.milestone.paymentAmount.toDouble(),
+                  ),
                   style: AppTextStyles.bodyMedium.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -270,11 +516,11 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
             ),
           ),
           BadgeWidget(
-            text: milestone.paymentStatus,
-            textColor: milestone.paymentStatus == 'LUNAS'
+            text: widget.milestone.paymentStatus,
+            textColor: widget.milestone.paymentStatus == 'LUNAS'
                 ? AppColors.success
                 : AppColors.primary,
-            backgroundColor: milestone.paymentStatus == 'LUNAS'
+            backgroundColor: widget.milestone.paymentStatus == 'LUNAS'
                 ? AppColors.successBackground
                 : AppColors.surfaceSoft,
             borderColor: Colors.transparent,
@@ -290,44 +536,267 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Bukti',
-          style: AppTextStyles.labelSmall.copyWith(
-            fontWeight: FontWeight.w600,
-            fontSize: 12,
-            color: AppColors.textDark,
-          ),
-        ),
-        const SizedBox(height: 8),
         Row(
-          children: milestone.evidencePhotos
-              .map(
-                (photo) => Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.asset(
-                      photo,
-                      width: 60,
-                      height: 60,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => Container(
-                        width: 60,
-                        height: 60,
-                        color: AppColors.primary,
-                      ),
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Bukti Pengerjaan',
+              style: AppTextStyles.labelSmall.copyWith(
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+                color: AppColors.textDark,
+              ),
+            ),
+            GestureDetector(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => MilestoneProofPage(
+                      milestone: widget.milestone,
+                      projectLocation: widget.projectLocation,
+                      initialLocalPhotos: _localPhotos,
+                      initialPhotoLocations: _photoLocations,
+                      initialReportNote: _reportNote,
+                      initialUploadedFiles: _uploadedFiles,
+                      onSave: (updatedPhotos, updatedLocations, note, files) {
+                        setState(() {
+                          _localPhotos = List<String>.from(updatedPhotos);
+                          _photoLocations.clear();
+                          _photoLocations.addAll(updatedLocations);
+                          _reportNote = note;
+                          _uploadedFiles.clear();
+                          _uploadedFiles.addAll(files);
+                        });
+                      },
                     ),
                   ),
+                );
+              },
+              child: Text(
+                'Lihat Semua',
+                style: AppTextStyles.labelSmall.copyWith(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                  color: AppColors.primary,
                 ),
-              )
-              .toList(),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ..._localPhotos.map((photo) => _buildPhotoItem(context, photo)),
+          ],
         ),
       ],
     );
   }
 
+  Widget _buildPhotoItem(BuildContext context, String photo) {
+    final LocationMetadata? location = _photoLocations[photo];
+
+    return PhotoWithLocationOverlayWidget(
+      photoPath: photo,
+      location: location,
+      width: 60,
+      height: 60,
+      isThumbnail: true,
+      onTap: () => _showPhotoDetailDialog(context, photo, location),
+    );
+  }
+
+  Widget _buildUploadButton(BuildContext context) {
+    return GestureDetector(
+      onTap: _isLocating ? null : _onUploadPressed,
+      child: Container(
+        width: 60,
+        height: 60,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: AppColors.primaryLightGrey,
+            style: BorderStyle.solid,
+          ),
+        ),
+        child: _isLocating
+            ? const Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      AppColors.primary,
+                    ),
+                  ),
+                ),
+              )
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.camera_alt_outlined,
+                    color: AppColors.textSecondary,
+                    size: 20,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'KAMERA',
+                    style: AppTextStyles.labelSmall.copyWith(
+                      fontSize: 8,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  void _showPhotoDetailDialog(
+    BuildContext context,
+    String photo,
+    LocationMetadata? location,
+  ) {
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          elevation: 10,
+          backgroundColor: AppColors.surface,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Dialog Header
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Detail Bukti Foto',
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.close,
+                        color: AppColors.textSecondary,
+                      ),
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1, color: AppColors.primaryLightGrey),
+
+              // Image Display with Location overlay watermarked directly on photo
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: PhotoWithLocationOverlayWidget(
+                  photoPath: photo,
+                  location:
+                      location ??
+                      _getCoordinatesForLocation(widget.projectLocation),
+                  width: double.infinity,
+                  height: 250,
+                  isThumbnail: false,
+                ),
+              ),
+
+              // Action buttons (Delete if not completed milestone)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Row(
+                  children: [
+                    if (!photo.startsWith('assets/') &&
+                        widget.milestone.status != 'SELESAI') ...[
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.of(dialogContext).pop();
+                            setState(() {
+                              _localPhotos.remove(photo);
+                              _photoLocations.remove(photo);
+                            });
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Foto bukti berhasil dihapus'),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.delete_outline,
+                            color: Colors.redAccent,
+                            size: 18,
+                          ),
+                          label: const Text(
+                            'Hapus Foto',
+                            style: TextStyle(
+                              color: Colors.redAccent,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Colors.redAccent),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: const Text(
+                          'Tutup',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildAddProgressButton(BuildContext context) {
-    final bool hasPendingPayment = milestone.progressList?.any((p) => p.paymentStatus == 'MENUNGGU') ?? false;
+    final bool hasPendingPayment =
+        widget.milestone.progressList?.any(
+          (p) => p.paymentStatus == 'MENUNGGU',
+        ) ??
+        false;
 
     return GestureDetector(
       onTap: hasPendingPayment
@@ -346,7 +815,9 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
             },
       child: CustomPaint(
         foregroundPainter: DashedBorderPainter(
-          color: hasPendingPayment ? AppColors.primaryUltraGrey : AppColors.primaryUltraGrey,
+          color: hasPendingPayment
+              ? AppColors.primaryUltraGrey
+              : AppColors.primaryUltraGrey,
           radius: 12.0,
           strokeWidth: 1.5,
           gap: 4.0,
@@ -365,7 +836,9 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
             children: [
               Icon(
                 Icons.add_circle_outline,
-                color: hasPendingPayment ? AppColors.textLight.withValues(alpha: 0.6) : AppColors.textPrimary,
+                color: hasPendingPayment
+                    ? AppColors.textLight.withValues(alpha: 0.6)
+                    : AppColors.textPrimary,
                 size: 24,
               ),
               const SizedBox(height: 8),
@@ -373,7 +846,9 @@ class MilestoneTimelineItemWidget extends StatelessWidget {
                 'Tambah Progres Baru',
                 style: AppTextStyles.bodyMedium.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: hasPendingPayment ? AppColors.textLight.withValues(alpha: 0.6) : AppColors.textPrimary,
+                  color: hasPendingPayment
+                      ? AppColors.textLight.withValues(alpha: 0.6)
+                      : AppColors.textPrimary,
                 ),
               ),
             ],
