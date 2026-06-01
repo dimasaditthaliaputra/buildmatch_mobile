@@ -7,6 +7,32 @@ abstract class PortofolioEvent extends Equatable {
   List<Object?> get props => [];
 }
 
+class LoadPortofolios extends PortofolioEvent {
+  final String? professionalId;
+  final String? role;
+  const LoadPortofolios({this.professionalId, this.role});
+
+  @override
+  List<Object?> get props => [professionalId, role];
+}
+
+class LoadLatestPortofolio extends PortofolioEvent {
+  final String? professionalId;
+  final String? role;
+  const LoadLatestPortofolio({this.professionalId, this.role});
+
+  @override
+  List<Object?> get props => [professionalId, role];
+}
+
+class SetFormInitialValues extends PortofolioEvent {
+  final PortofolioEntity? portfolio;
+  const SetFormInitialValues(this.portfolio);
+
+  @override
+  List<Object?> get props => [portfolio];
+}
+
 class JudulChanged extends PortofolioEvent {
   final String value;
   const JudulChanged(this.value);
@@ -41,6 +67,10 @@ class ImageRemoved extends PortofolioEvent {
 
 class PortofolioSubmitted extends PortofolioEvent {
   const PortofolioSubmitted();
+}
+
+class DeletePortofolioRequested extends PortofolioEvent {
+  const DeletePortofolioRequested();
 }
 
 class PortofolioReset extends PortofolioEvent {
