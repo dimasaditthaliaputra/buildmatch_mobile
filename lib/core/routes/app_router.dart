@@ -66,11 +66,18 @@ import '../../features/reference_crud/presentation/pages/category_detail_page.da
 import '../../features/reference_crud/presentation/pages/category_form_page.dart';
 import '../../features/reference_crud/domain/entities/category_entity.dart';
 
+// Features - Mitra Profile
+import '../../features/mitra_profile/presentation/pages/mitra_profile_detail_page.dart';
+
+// Features - Mitra Portfolio
+import '../../features/mitra_portfolio/presentation/pages/portfolio_list_page.dart';
+import '../../features/mitra_portfolio/presentation/pages/portfolio_detail_page.dart';
+
 class AppRouter {
   AppRouter._();
 
   static final GoRouter router = GoRouter(
-    initialLocation: '/reference-crud',
+    initialLocation: '/splash',
     routes: [
       // 1. COMMON / GLOBAL ROUTES
       GoRoute(
@@ -322,6 +329,30 @@ class AppRouter {
         path: '/ulasan-rating',
         name: 'ulasan-rating',
         builder: (context, state) => const ListRatingPageProvider(),
+      ),
+      GoRoute(
+        path: '/mitra-profile/:professionalId',
+        name: 'mitra-profile',
+        builder: (context, state) {
+          final id = state.pathParameters['professionalId'] ?? '';
+          return MitraProfileDetailPageProvider(professionalId: id);
+        },
+      ),
+      GoRoute(
+        path: '/mitra-portfolio/:professionalId',
+        name: 'portfolio-list',
+        builder: (context, state) {
+          final id = state.pathParameters['professionalId'] ?? '';
+          return PortfolioListPageProvider(professionalId: id);
+        },
+      ),
+      GoRoute(
+        path: '/portfolio-detail/:portfolioId',
+        name: 'portfolio-detail',
+        builder: (context, state) {
+          final id = state.pathParameters['portfolioId'] ?? '';
+          return PortfolioDetailPageProvider(portfolioId: id);
+        },
       ),
 
 
