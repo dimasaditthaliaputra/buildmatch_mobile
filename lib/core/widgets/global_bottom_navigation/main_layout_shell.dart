@@ -1,8 +1,8 @@
 import 'package:buildmatch_mobile/features/architect/presentation/pages/architect_project_list.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../../features/client/presentation/pages/client_dashboard_page.dart';
-import '../../../features/client/presentation/pages/project_page.dart';
+import '../../../features/client/dashboard/presentation/pages/client_dashboard_page.dart';
+import '../../../features/client/project/presentation/pages/project_page.dart';
 import '../../../features/contractor/presentation/pages/contractor_dashboard_page.dart';
 import '../../../features/contractor/presentation/pages/contractor_project_list.dart';
 import '../../../features/architect/presentation/pages/architect_dashboard_page.dart';
