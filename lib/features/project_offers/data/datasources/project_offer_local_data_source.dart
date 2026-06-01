@@ -16,22 +16,22 @@ class ProjectOfferLocalDataSourceImpl implements ProjectOfferLocalDataSource {
     final allOffers = const [
       ProjectOfferModel(
         id: '1',
-        name: 'Gibran Rakabuming',
-        avatarUrl: 'https://ui-avatars.com/api/?name=Gibran+Rakabuming&background=random',
+        name: 'Fiza Rahmatus Sholika',
+        avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=400',
         role: ProjectOfferRole.architect,
-        rating: 4.8,
-        reviewsCount: 100,
+        rating: 4.9,
+        reviewsCount: 150,
         price: 20000000, // Rp 20 Juta
         estimatedDays: 15,
-        message: 'Kami telah mempelajari rancangan desain Anda dengan saksama. Dengan pengalaman lebih dari 10 tahun di konstruksi residensial modern, ...',
+        message: 'Kami telah mempelajari rancangan desain Anda dengan saksama. Dengan pengalaman lebih dari 12 tahun di konstruksi residensial modern, ...',
       ),
       ProjectOfferModel(
         id: '2',
-        name: 'Masrifatul Ula',
-        avatarUrl: 'https://ui-avatars.com/api/?name=Masrifatul+Ula&background=random',
+        name: 'UrbanCore Construction',
+        avatarUrl: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=400',
         role: ProjectOfferRole.contractor,
         rating: 4.9,
-        reviewsCount: 5000, // 5K
+        reviewsCount: 150,
         price: 10000000, // Rp 10 Juta
         estimatedDays: 15,
         message: 'Berdasarkan BQ yang dilampirkan, kami menawarkan struktur baja ringan yang dapat mempercepat proses pembangunan serta ...',

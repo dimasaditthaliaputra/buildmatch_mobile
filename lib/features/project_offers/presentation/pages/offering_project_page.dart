@@ -11,6 +11,7 @@ import '../bloc/project_offers_event.dart';
 import '../bloc/project_offers_state.dart';
 import '../widgets/offer_card_widget.dart';
 import '../../../client/presentation/widgets/project_empty_state_widget.dart';
+import 'package:go_router/go_router.dart';
 
 class PenawaranProjectPageWrapper extends StatelessWidget {
   final String projectId;
@@ -60,7 +61,7 @@ class _PenawaranProjectPageState extends State<PenawaranProjectPage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: const GlobalAppBar(
-        title: 'Proyek',
+        title: 'List Penawaran',
         backgroundColor: AppColors.background,
         showBackButton: true,
       ),
@@ -160,7 +161,12 @@ class _PenawaranProjectPageState extends State<PenawaranProjectPage> {
                         return OfferCardWidget(
                           offer: offer,
                           onProfileTap: () {
-                            // Navigate to profile
+                            context.pushNamed(
+                              'mitra-profile',
+                              pathParameters: {
+                                'professionalId': offer.id,
+                              },
+                            );
                           },
                         );
                       },

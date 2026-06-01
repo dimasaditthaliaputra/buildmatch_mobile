@@ -189,12 +189,28 @@ import '../features/rating/domain/usecases/get_rating_stats_usecase.dart';
 import '../features/rating/domain/usecases/get_reviews_usecase.dart';
 import '../features/rating/presentation/bloc/rating_bloc.dart';
 
-// Reference CRUD Feature
 import '../features/reference_crud/data/datasources/category_remote_data_source.dart';
 import '../features/reference_crud/data/repositories/category_repository_impl.dart';
 import '../features/reference_crud/domain/repositories/category_repository.dart';
 import '../features/reference_crud/domain/usecases/category_usecases.dart';
 import '../features/reference_crud/presentation/bloc/category_bloc.dart';
+
+// Mitra Profile Feature
+import '../features/mitra_profile/data/datasources/mitra_profile_remote_data_source.dart';
+import '../features/mitra_profile/data/repositories/mitra_profile_repository_impl.dart';
+import '../features/mitra_profile/domain/repositories/mitra_profile_repository.dart';
+import '../features/mitra_profile/domain/usecases/get_mitra_profile_detail_usecase.dart';
+import '../features/mitra_profile/domain/usecases/get_mitra_portfolios_usecase.dart';
+import '../features/mitra_profile/domain/usecases/get_mitra_reviews_usecase.dart';
+import '../features/mitra_profile/presentation/bloc/mitra_profile_bloc.dart';
+
+// Mitra Portfolio Feature
+import '../features/mitra_portfolio/data/datasources/portfolio_remote_datasource.dart';
+import '../features/mitra_portfolio/data/repositories/portfolio_repository_impl.dart';
+import '../features/mitra_portfolio/domain/repositories/portfolio_repository.dart';
+import '../features/mitra_portfolio/domain/usecases/get_portfolios_usecase.dart';
+import '../features/mitra_portfolio/domain/usecases/get_portfolio_detail_usecase.dart';
+import '../features/mitra_portfolio/presentation/bloc/portfolio_bloc.dart';
 
 final sl = GetIt.instance;
 
@@ -269,6 +285,8 @@ Future<void> init() async {
   initSetting();
   initRating();
   initReferenceCrud();
+  initMitraProfile();
+  initMitraPortfolio();
 }
 
 void initContractorDashboard() {
@@ -651,5 +669,47 @@ void initReferenceCrud() {
   
   sl.registerLazySingleton<CategoryRemoteDataSource>(
     () => CategoryRemoteDataSourceImpl(),
+  );
+}
+
+void initMitraProfile() {
+  sl.registerFactory(
+    () => MitraProfileBloc(
+      getProfileDetail: sl(),
+      getPortfolios: sl(),
+      getReviews: sl(),
+    ),
+  );
+  
+  sl.registerLazySingleton(() => GetMitraProfileDetailUseCase(sl()));
+  sl.registerLazySingleton(() => GetMitraPortfoliosUseCase(sl()));
+  sl.registerLazySingleton(() => GetMitraReviewsUseCase(sl()));
+
+  sl.registerLazySingleton<MitraProfileRepository>(
+    () => MitraProfileRepositoryImpl(remoteDataSource: sl()),
+  );
+  
+  sl.registerLazySingleton<MitraProfileRemoteDataSource>(
+    () => MitraProfileRemoteDataSourceImpl(),
+  );
+}
+
+void initMitraPortfolio() {
+  sl.registerFactory(
+    () => PortfolioBloc(
+      getPortfoliosUseCase: sl(),
+      getPortfolioDetailUseCase: sl(),
+    ),
+  );
+  
+  sl.registerLazySingleton(() => GetPortfoliosUseCase(sl()));
+  sl.registerLazySingleton(() => GetPortfolioDetailUseCase(sl()));
+
+  sl.registerLazySingleton<PortfolioRepository>(
+    () => PortfolioRepositoryImpl(remoteDataSource: sl()),
+  );
+  
+  sl.registerLazySingleton<PortfolioRemoteDataSource>(
+    () => PortfolioRemoteDataSourceImpl(),
   );
 }
