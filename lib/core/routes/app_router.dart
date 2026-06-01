@@ -5,6 +5,8 @@ import '../../features/contractor/presentation/pages/contractor_milestone_form_p
 import 'package:buildmatch_mobile/features/architect/presentation/pages/architect_milestone_form_page.dart';
 import '../../features/project_offers/presentation/pages/offering_project_page.dart';
 import '../../features/detail_portofolio/presentation/pages/detail_portofolio_page.dart';
+import '../../features/detail_portofolio/presentation/pages/portofolio_list_page.dart';
+import '../../features/detail_portofolio/domain/entities/portofolio_entity.dart';
 import '../../features/rating/presentation/pages/rating_client_page.dart';
 
 import 'package:flutter/material.dart';
@@ -288,7 +290,23 @@ class AppRouter {
       GoRoute(
         path: '/detail-portofolio',
         name: 'detail-portofolio',
-        builder: (context, state) => const DetailPortofolioPageProvider(),
+        builder: (context, state) {
+          final professionalId = state.uri.queryParameters['professionalId'];
+          final role = state.uri.queryParameters['role'];
+          return PortofolioListPageProvider(
+            professionalId: professionalId,
+            role: role,
+          );
+        },
+        routes: [
+          GoRoute(
+            path: 'form',
+            name: 'detail-portofolio-form',
+            builder: (context, state) => DetailPortofolioPageProvider(
+              portfolio: state.extra as PortofolioEntity?,
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: '/notifications',

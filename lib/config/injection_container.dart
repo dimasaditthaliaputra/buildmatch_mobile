@@ -102,7 +102,7 @@ import '../features/waiting_approval/domain/repositories/waiting_approval_reposi
 import '../features/waiting_approval/domain/usecases/get_verification_status_usecase.dart';
 import '../features/waiting_approval/presentation/bloc/waiting_approval_bloc.dart';
 
-import '../features/detail_portofolio/data/datasources/portofolio_local_data_source.dart';
+import '../features/detail_portofolio/data/datasources/portofolio_remote_data_source.dart';
 import '../features/detail_portofolio/data/repositories/portofolio_repository_impl.dart';
 import '../features/detail_portofolio/domain/repositories/portofolio_repository.dart';
 import '../features/detail_portofolio/domain/usecases/get_portofolio_usecase.dart';
@@ -355,13 +355,27 @@ void initRatingClient() {
 }
 
 void initDetailPortofolio() {
-  sl.registerFactory(() => PortofolioBloc(tambahPortofolioUsecase: sl()));
-  sl.registerLazySingleton(() => TambahPortofolioUsecase(sl()));
-  sl.registerLazySingleton<PortofolioRepository>(
-    () => PortofolioRepositoryImpl(localDataSource: sl()),
+  sl.registerFactory(
+    () => PortofolioBloc(
+      getPortofoliosUsecase: sl(),
+      getLatestPortofolioUsecase: sl(),
+      getUserRoleUsecase: sl(),
+      tambahPortofolioUsecase: sl(),
+      editPortofolioUsecase: sl(),
+      hapusPortofolioUsecase: sl(),
+    ),
   );
-  sl.registerLazySingleton<PortofolioLocalDataSource>(
-    () => PortofolioLocalDataSourceImpl(),
+  sl.registerLazySingleton(() => GetPortofoliosUsecase(sl()));
+  sl.registerLazySingleton(() => GetLatestPortofolioUsecase(sl()));
+  sl.registerLazySingleton(() => GetUserRoleUsecase(sl()));
+  sl.registerLazySingleton(() => TambahPortofolioUsecase(sl()));
+  sl.registerLazySingleton(() => EditPortofolioUsecase(sl()));
+  sl.registerLazySingleton(() => HapusPortofolioUsecase(sl()));
+  sl.registerLazySingleton<PortofolioRepository>(
+    () => PortofolioRepositoryImpl(remoteDataSource: sl()),
+  );
+  sl.registerLazySingleton<PortofolioRemoteDataSource>(
+    () => PortofolioRemoteDataSourceImpl(),
   );
 }
 

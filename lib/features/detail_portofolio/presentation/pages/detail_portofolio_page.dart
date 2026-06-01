@@ -13,54 +13,45 @@ import '../../../../core/widgets/global_skeleton.dart';
 import '../../../../core/widgets/global_text_field.dart';
 import '../../../../core/widgets/main_button.dart';
 
+import '../../domain/entities/portofolio_entity.dart';
 import '../bloc/portofolio_bloc.dart';
 import '../widgets/upload_image_widget.dart';
 
 class DetailPortofolioPageProvider extends StatelessWidget {
-  const DetailPortofolioPageProvider({super.key});
+  final PortofolioEntity? portfolio;
+  const DetailPortofolioPageProvider({super.key, this.portfolio});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (context) => sl<PortofolioBloc>(),
-      child: const DetailPortofolioPage(),
+      create: (context) => sl<PortofolioBloc>()..add(SetFormInitialValues(portfolio)),
+      child: DetailPortofolioPage(portfolio: portfolio),
     );
   }
 }
 
-class DetailPortofolioPage extends StatelessWidget {
-  const DetailPortofolioPage({super.key});
+class DetailPortofolioPage extends StatefulWidget {
+  final PortofolioEntity? portfolio;
+  const DetailPortofolioPage({super.key, this.portfolio});
 
   @override
-  Widget build(BuildContext context) {
-    return const _DetailPortofolioView();
-  }
+  State<DetailPortofolioPage> createState() => _DetailPortofolioPageState();
 }
 
-class _DetailPortofolioView extends StatefulWidget {
-  const _DetailPortofolioView();
-
-  @override
-  State<_DetailPortofolioView> createState() => _DetailPortofolioViewState();
-}
-
-class _DetailPortofolioViewState extends State<_DetailPortofolioView> {
+class _DetailPortofolioPageState extends State<DetailPortofolioPage> {
   final _judulController = TextEditingController();
   final _deskripsiController = TextEditingController();
   final _scrollController = ScrollController();
   final _picker = ImagePicker();
-  bool _isPageLoading = true;
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 1000), () {
-      if (mounted) {
-        setState(() {
-          _isPageLoading = false;
-        });
-      }
-    });
+    // Prefill data awal jika mengedit
+    if (widget.portfolio != null) {
+      _judulController.text = widget.portfolio!.judul;
+      _deskripsiController.text = widget.portfolio!.deskripsi;
+    }
   }
 
   @override
@@ -97,19 +88,62 @@ class _DetailPortofolioViewState extends State<_DetailPortofolioView> {
     context.read<PortofolioBloc>().add(const PortofolioSubmitted());
   }
 
+  void _onDelete(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: Text(
+          'Hapus Portofolio?',
+          style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          'Apakah Anda yakin ingin menghapus portofolio ini? Tindakan ini tidak dapat dibatalkan.',
+          style: AppTextStyles.bodyMedium,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogCtx),
+            child: Text(
+              'Batal',
+              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondaryDark),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogCtx);
+              context.read<PortofolioBloc>().add(const DeletePortofolioRequested());
+            },
+            child: Text(
+              'Hapus',
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.error,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final double horizontalPadding = context.widthPct(0.05);
 
     return BlocConsumer<PortofolioBloc, PortofolioState>(
       listenWhen: (previous, current) =>
-          previous.submitStatus != current.submitStatus,
+          previous.submitStatus != current.submitStatus ||
+          previous.loadStatus != current.loadStatus ||
+          previous.deleteStatus != current.deleteStatus,
       listener: (context, state) {
+        // Penanganan status pengiriman data
         if (state.submitStatus == PortofolioSubmitStatus.success) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Portofolio berhasil dipublikasikan!',
+                widget.portfolio == null 
+                    ? 'Portofolio berhasil dipublikasikan!'
+                    : 'Portofolio berhasil diperbarui!',
                 style: AppTextStyles.bodySmall.copyWith(
                   color: AppColors.textLight,
                 ),
@@ -118,13 +152,13 @@ class _DetailPortofolioViewState extends State<_DetailPortofolioView> {
             ),
           );
           Future.delayed(const Duration(milliseconds: 800), () {
-            if (context.mounted) context.pop();
+            if (context.mounted) context.pop(true); // Return true agar list ter-refresh
           });
         } else if (state.submitStatus == PortofolioSubmitStatus.failure) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                state.errorMessage ?? 'Terjadi kesalahan',
+                state.errorMessage ?? 'Terjadi kesalahan saat mempublikasikan',
                 style: AppTextStyles.bodySmall.copyWith(
                   color: AppColors.textLight,
                 ),
@@ -137,8 +171,48 @@ class _DetailPortofolioViewState extends State<_DetailPortofolioView> {
             ),
           );
         }
+
+        // Penanganan status penghapusan data
+        if (state.deleteStatus == PortofolioDeleteStatus.success) {
+          _judulController.clear();
+          _deskripsiController.clear();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Portofolio berhasil dihapus!',
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textLight,
+                ),
+              ),
+              backgroundColor: AppColors.success,
+            ),
+          );
+          Future.delayed(const Duration(milliseconds: 800), () {
+            if (context.mounted) context.pop(true); // Return true agar list ter-refresh
+          });
+        } else if (state.deleteStatus == PortofolioDeleteStatus.failure) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                state.errorMessage ?? 'Gagal menghapus portofolio',
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textLight,
+                ),
+              ),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
       },
       builder: (context, state) {
+        final bool isEditing = widget.portfolio != null;
+        final bool isArchitect = state.roleName == 'arsitek';
+        
+        // Menentukan warna branding aktif secara dinamis
+        final Color activePrimaryColor = isArchitect 
+            ? AppColors.architectPrimary 
+            : AppColors.contractorPrimary;
+
         Widget bodyContent = SingleChildScrollView(
           controller: _scrollController,
           padding: EdgeInsets.symmetric(
@@ -152,7 +226,9 @@ class _DetailPortofolioViewState extends State<_DetailPortofolioView> {
               const SizedBox(height: 8),
               GlobalTextField(
                 controller: _judulController,
-                hintText: 'Contoh: Villa Modern Minimalis',
+                hintText: isArchitect 
+                    ? 'Contoh: Villa Bali Modern Minimalis' 
+                    : 'Contoh: Renovasi Ruko Sipil Kebayoran',
                 fillColor: AppColors.surface,
                 onChanged: (val) =>
                     context.read<PortofolioBloc>().add(JudulChanged(val)),
@@ -164,10 +240,9 @@ class _DetailPortofolioViewState extends State<_DetailPortofolioView> {
               const SizedBox(height: 8),
               GlobalTextField(
                 controller: _deskripsiController,
-                hintText:
-                    'Jelaskan proyek ini secara detail. Konsep desain, '
-                    'tantangan yang dihadapi, material yang digunakan, '
-                    'dan hasil akhir yang dipakai....',
+                hintText: isArchitect
+                    ? 'Jelaskan konsep desain arsitektur, tantangan layout, pencahayaan, material fasad yang dipakai...'
+                    : 'Jelaskan lingkup konstruksi, struktur bangunan, pengerjaan MEP, tantangan lapangan, dan material fisik...',
                 maxLines: 6,
                 fillColor: AppColors.primaryLightGrey,
                 contentPadding: const EdgeInsets.all(16),
@@ -192,6 +267,29 @@ class _DetailPortofolioViewState extends State<_DetailPortofolioView> {
                   );
                 },
               ),
+
+              if (isEditing) ...[
+                const SizedBox(height: 32),
+                OutlinedButton.icon(
+                  onPressed: () => _onDelete(context),
+                  icon: const Icon(LucideIcons.trash2, color: AppColors.error, size: 20),
+                  label: Text(
+                    'Hapus Portofolio',
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: AppColors.error,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: AppColors.error),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    minimumSize: const Size(double.infinity, 50),
+                  ),
+                ),
+              ],
             ],
           ),
         );
@@ -204,15 +302,16 @@ class _DetailPortofolioViewState extends State<_DetailPortofolioView> {
             MediaQuery.of(context).padding.bottom + 12,
           ),
           child: MainButton(
-            text: 'Publikasi Portofolio',
-            icon: LucideIcons.sendHorizontal,
+            text: isEditing ? 'Simpan Perubahan' : 'Publikasi Portofolio',
+            icon: isEditing ? LucideIcons.save : LucideIcons.sendHorizontal,
             borderRadius: 24,
+            backgroundColor: activePrimaryColor, // Set warna aktif berdasarkan role
             padding: const EdgeInsets.symmetric(vertical: 16),
             onPressed: () => _onSubmit(context, state),
           ),
         );
 
-        final bool isPageOrSubmitLoading = _isPageLoading || state.isLoading;
+        final bool isPageOrSubmitLoading = state.loadStatus == PortofolioLoadStatus.loading || state.isLoading;
 
         if (isPageOrSubmitLoading) {
           bodyContent = AbsorbPointer(
@@ -231,7 +330,7 @@ class _DetailPortofolioViewState extends State<_DetailPortofolioView> {
         return Scaffold(
           backgroundColor: AppColors.background,
           appBar: GlobalAppBar(
-            title: 'Detail Portofolio',
+            title: isEditing ? 'Edit Portofolio' : 'Detail Portofolio',
             backgroundColor: AppColors.background,
             showBackButton: !state.isLoading,
           ),

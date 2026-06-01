@@ -10,21 +10,28 @@ class PortofolioModel extends PortofolioEntity {
   });
 
   factory PortofolioModel.fromJson(Map<String, dynamic> json) {
+    final String imageUrlVal = json['image_url'] as String? ?? '';
+    final List<String> paths = imageUrlVal.isNotEmpty 
+        ? imageUrlVal.split(',')
+        : [];
+
     return PortofolioModel(
       id: json['id'] as String,
-      judul: json['judul'] as String,
-      deskripsi: json['deskripsi'] as String,
-      imagePaths: List<String>.from(json['image_paths'] ?? []),
-      createdAt: DateTime.parse(json['created_at'] as String),
+      judul: json['title'] as String? ?? '',
+      deskripsi: json['description'] as String? ?? '',
+      imagePaths: paths,
+      createdAt: json['created_at'] != null 
+          ? DateTime.parse(json['created_at'] as String)
+          : DateTime.now(),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'judul': judul,
-      'deskripsi': deskripsi,
-      'image_paths': imagePaths,
+      'title': judul,
+      'description': deskripsi,
+      'image_url': imagePaths.join(','),
       'created_at': createdAt.toIso8601String(),
     };
   }
@@ -45,3 +52,4 @@ class PortofolioModel extends PortofolioEntity {
     );
   }
 }
+
