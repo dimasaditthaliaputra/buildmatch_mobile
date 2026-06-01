@@ -4,8 +4,6 @@ class ContractorProjectDetailEntity extends ContractorProjectRequestEntity {
   final String buildingHeight;
   final String startDate;
   final String endDate;
-  final String budgetMin;
-  final String budgetMax;
   final String description;
   final List<ContractorProjectFile> files;
   final int bidCount;
@@ -19,17 +17,15 @@ class ContractorProjectDetailEntity extends ContractorProjectRequestEntity {
     required super.category,
     required super.location,
     required super.city,
-    required super.priceMin,
-    required super.priceMax,
-    required super.buildingArea,
-    required super.imageUrl,
+    required super.budgetMin,
+    required super.budgetMax,
+    required super.buildingAreaM2,
+    required super.thumbnailUrl,
     super.isNew,
     super.status,
     required this.buildingHeight,
     required this.startDate,
     required this.endDate,
-    required this.budgetMin,
-    required this.budgetMax,
     required this.description,
     this.files = const [],
     this.bidCount = 0,

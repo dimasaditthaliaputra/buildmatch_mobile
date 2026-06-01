@@ -6,10 +6,10 @@ class ContractorProjectRequestEntity {
   final String category; 
   final String location;
   final String city;
-  final String priceMin;
-  final String priceMax;
-  final String buildingArea;
-  final String imageUrl;
+  final String budgetMin;
+  final String budgetMax;
+  final String buildingAreaM2;
+  final String thumbnailUrl;
   final bool isNew;
   final ProjectRequestStatus status;
 
@@ -19,10 +19,10 @@ class ContractorProjectRequestEntity {
     required this.category,
     required this.location,
     required this.city,
-    required this.priceMin,
-    required this.priceMax,
-    required this.buildingArea,
-    required this.imageUrl,
+    required this.budgetMin,
+    required this.budgetMax,
+    required this.buildingAreaM2,
+    required this.thumbnailUrl,
     this.isNew = false,
     this.status = ProjectRequestStatus.offering,
   });

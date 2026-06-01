@@ -11,17 +11,27 @@ class ContractorProjectRequestBloc extends Bloc<ContractorProjectRequestEvent, C
   ContractorProjectRequestBloc(this.getContractorProjectRequests) : super(const ContractorProjectRequestState()) {
     on<LoadContractorProjectRequests>((event, emit) async {
       emit(state.copyWith(isLoading: true));
-      await Future.delayed(const Duration(milliseconds: 1500));
-      final requests = getContractorProjectRequests.execute();
-      final filtered = requests
-          .where((r) => r.status == ProjectRequestStatus.offering)
-          .toList();
-      emit(state.copyWith(
-        isLoading: false,
-        allRequests: requests,
-        filteredRequests: filtered,
-        selectedStatus: ProjectRequestStatus.offering,
-      ));
+      final result = await getContractorProjectRequests.execute();
+      result.fold(
+        (failure) {
+          emit(state.copyWith(
+            isLoading: false,
+            allRequests: [],
+            filteredRequests: [],
+          ));
+        },
+        (requests) {
+          final filtered = requests
+              .where((r) => r.status == ProjectRequestStatus.offering)
+              .toList();
+          emit(state.copyWith(
+            isLoading: false,
+            allRequests: requests,
+            filteredRequests: filtered,
+            selectedStatus: ProjectRequestStatus.offering,
+          ));
+        },
+      );
     });
 
     on<FilterContractorProjectRequestsByStatus>((event, emit) {
@@ -51,8 +61,8 @@ class ContractorProjectRequestBloc extends Bloc<ContractorProjectRequestEvent, C
       final filtered = state.allRequests.where((r) {
         if (r.status != state.selectedStatus) return false;
 
-        final minPrice = _parsePriceToRupiah(r.priceMin);
-        final maxPrice = _parsePriceToRupiah(r.priceMax);
+        final minPrice = _parsePriceToRupiah(r.budgetMin);
+        final maxPrice = _parsePriceToRupiah(r.budgetMax);
 
         if (event.minBudget != null && maxPrice < event.minBudget!) {
           return false;
@@ -73,8 +83,8 @@ class ContractorProjectRequestBloc extends Bloc<ContractorProjectRequestEvent, C
 
       if (event.sortOption == 'Budget Tertinggi') {
         filtered.sort((a, b) {
-          final bMax = _parsePriceToRupiah(b.priceMax);
-          final aMax = _parsePriceToRupiah(a.priceMax);
+          final bMax = _parsePriceToRupiah(b.budgetMax);
+          final aMax = _parsePriceToRupiah(a.budgetMax);
           return bMax.compareTo(aMax);
         });
       } else if (event.sortOption == 'Terbaru') {

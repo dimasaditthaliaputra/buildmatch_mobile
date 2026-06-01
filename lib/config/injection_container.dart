@@ -59,7 +59,7 @@ import '../features/onboarding/domain/repositories/onboarding_repository.dart';
 import '../features/onboarding/domain/usecases/get_onboarding_pages.dart';
 import '../features/onboarding/presentation/bloc/onboarding_bloc.dart';
 
-import '../features/contractor/data/datasources/contractor_project_request_local_datasource.dart';
+import '../features/contractor/data/datasources/contractor_project_request_remote_datasource.dart';
 import '../features/contractor/domain/usecases/get_contractor_project_requests.dart';
 import '../features/contractor/data/repositories/contractor_project_request_repository_impl.dart.dart';
 import '../features/contractor/domain/repositories/contractor_project_request_repository.dart';
@@ -329,10 +329,12 @@ void initContractorProjectRequest() {
   sl.registerFactory(() => ContractorProjectRequestBloc(sl()));
   sl.registerLazySingleton(() => GetContractorProjectRequests(sl()));
   sl.registerLazySingleton<ContractorProjectRequestRepository>(
-    () => ContractorProjectRequestRepositoryImpl(sl()),
+    () => ContractorProjectRequestRepositoryImpl(
+      remoteDataSource: sl(),
+    ),
   );
-  sl.registerLazySingleton<ContractorProjectRequestLocalDataSource>(
-    () => ContractorProjectRequestLocalDataSourceImpl(),
+  sl.registerLazySingleton<ContractorProjectRequestRemoteDataSource>(
+    () => ContractorProjectRequestRemoteDataSourceImpl(),
   );
 }
 
