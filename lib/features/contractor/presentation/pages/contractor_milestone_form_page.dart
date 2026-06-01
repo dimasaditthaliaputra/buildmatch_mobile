@@ -8,6 +8,7 @@ import '../../../../core/widgets/global_app_bar.dart';
 import '../../../../core/widgets/global_skeleton.dart';
 import '../../../../core/widgets/main_button.dart';
 import '../../../../core/utils/idr_formatter.dart';
+import '../../../../core/utils/snackbar_utils.dart';
 import '../../domain/entities/contractor_milestone_entity.dart';
 import '../../domain/usecases/contractor_get_system_milestones_usecase.dart';
 import '../../domain/usecases/contractor_publikasi_milestone_usecase.dart';
@@ -49,21 +50,11 @@ class _ContractorMilestoneFormView extends StatelessWidget {
     return BlocConsumer<ContractorMilestoneBloc, ContractorMilestoneState>(
       listener: (context, state) {
         if (state is ContractorMilestonePublishSuccess) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Milestone berhasil dipublikasikan!'),
-              backgroundColor: AppColors.success,
-            ),
-          );
+          SnackbarUtils.showSuccess('Milestone berhasil dipublikasikan!');
           Navigator.of(context).pop();
         }
         if (state is ContractorMilestoneError) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: AppColors.error,
-            ),
-          );
+          SnackbarUtils.showError(state.message);
         }
       },
       builder: (context, state) {

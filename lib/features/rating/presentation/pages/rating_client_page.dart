@@ -11,6 +11,7 @@ import '../../../../../core/widgets/global_app_bar.dart';
 import '../../../../../core/widgets/global_skeleton.dart';
 import '../../../../../core/widgets/global_text_field.dart';
 import '../../../../../core/widgets/main_button.dart';
+import '../../../../../core/utils/snackbar_utils.dart';
 import '../bloc/rating_client_bloc.dart';
 import '../bloc/rating_client_event.dart';
 import '../bloc/rating_client_state.dart';
@@ -211,20 +212,11 @@ class _RatingClientViewState extends State<_RatingClientView> {
 
   void _blocListener(BuildContext context, RatingClientState state) {
     if (state.status == RatingClientStatus.success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Rating berhasil dikirim!'),
-          backgroundColor: AppColors.success,
-        ),
-      );
+      SnackbarUtils.showSuccess('Rating berhasil dikirim!');
       context.pop();
     } else if (state.status == RatingClientStatus.failure) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(state.errorMessage ?? 'Terjadi kesalahan.'),
-          backgroundColor: AppColors.error,
-        ),
-      );
+      SnackbarUtils.showError(state.errorMessage ?? 'Terjadi kesalahan.');
+
     }
   }
 }
