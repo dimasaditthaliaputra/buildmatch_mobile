@@ -18,36 +18,37 @@ import '../bloc/contractor_project_request_bloc.dart';
 import '../bloc/contractor_project_request_event.dart';
 import '../bloc/contractor_project_request_state.dart';
 
-class ContractorProjectRequestsPage extends StatelessWidget {
-  const ContractorProjectRequestsPage({super.key});
+class ContractorProjectRequestsPageProvider extends StatelessWidget {
+  const ContractorProjectRequestsPageProvider({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          sl<ContractorProjectRequestBloc>()
-            ..add(LoadContractorProjectRequests()),
-      child: const _ContractorProjectRequestsView(),
+      create: (_) => sl<ContractorProjectRequestBloc>(),
+      child: const ContractorProjectRequestsPage(),
     );
   }
 }
 
-class _ContractorProjectRequestsView extends StatefulWidget {
-  const _ContractorProjectRequestsView();
+class ContractorProjectRequestsPage extends StatefulWidget {
+  const ContractorProjectRequestsPage({super.key});
 
   @override
-  State<_ContractorProjectRequestsView> createState() =>
-      _ContractorProjectRequestsViewState();
+  State<ContractorProjectRequestsPage> createState() =>
+      _ContractorProjectRequestsPageState();
 }
 
-class _ContractorProjectRequestsViewState
-    extends State<_ContractorProjectRequestsView> {
+class _ContractorProjectRequestsPageState
+    extends State<ContractorProjectRequestsPage> {
   late final TextEditingController _searchController;
 
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController();
+    context.read<ContractorProjectRequestBloc>().add(
+      LoadContractorProjectRequests(),
+    );
   }
 
   @override
@@ -223,90 +224,98 @@ class _ContractorProjectRequestsViewState
         }
 
         if (state.filteredRequests.isEmpty) {
-          return _buildEmptyState();
+          return _buildEmptyState(context);
         }
 
-        return ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
-          child: ListView.builder(
-            padding: EdgeInsets.fromLTRB(
-              listPadH,
-              listPadV,
-              listPadH,
-              listPadV * 3 + context.bottomPadding,
-            ),
-            itemCount: state.filteredRequests.length,
-            itemBuilder: (context, index) {
-              final request = state.filteredRequests[index];
+        return RefreshIndicator(
+          onRefresh: () async {
+            context.read<ContractorProjectRequestBloc>().add(
+              LoadContractorProjectRequests(),
+            );
+          },
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                listPadH,
+                listPadV,
+                listPadH,
+                listPadV * 3 + context.bottomPadding,
+              ),
+              itemCount: state.filteredRequests.length,
+              itemBuilder: (context, index) {
+                final request = state.filteredRequests[index];
 
-              return Padding(
-                padding: EdgeInsets.only(
-                  bottom: context.heightPct(0.03).clamp(6.0, 12.0),
-                ),
-                child: ProjectCard(
-                  imageUrl: request.imageUrl,
-                  onTap: () =>
-                      context.push('/proyek-detail/${request.id}', extra: true),
-                  infoItems: [
-                    AppCardInfo(
-                      label: 'Rentang Harga',
-                      value: '${request.priceMin} - ${request.priceMax}',
-                    ),
-                    AppCardInfo(
-                      label: 'Luas Bangunan',
-                      value: request.buildingArea,
-                    ),
-                  ],
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          _buildTag(context, request.category),
-                          SizedBox(
-                            width: context.widthPct(0.015).clamp(6.0, 10.0),
-                          ),
-                          Icon(
-                            LucideIcons.mapPin,
-                            size: locIconSize,
-                            color: AppColors.primaryDark,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              request.city,
-                              style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.primaryDark,
-                                fontWeight: FontWeight.w600,
-                                fontSize: locTextSize,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
+                return Padding(
+                  padding: EdgeInsets.only(
+                    bottom: context.heightPct(0.03).clamp(6.0, 12.0),
+                  ),
+                  child: ProjectCard(
+                    imageUrl: request.thumbnailUrl,
+                    onTap: () =>
+                        context.push('/proyek-detail/${request.id}', extra: true),
+                    infoItems: [
+                      AppCardInfo(
+                        label: 'Rentang Harga',
+                        value: '${request.budgetMin} - ${request.budgetMax}',
                       ),
-                      SizedBox(
-                        height: context.heightPct(0.01).clamp(8.0, 12.0),
-                      ),
-                      Text(
-                        request.title,
-                        style: AppTextStyles.heading3.copyWith(
-                          fontSize: titleSize,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      SizedBox(
-                        height: context.heightPct(0.015).clamp(12.0, 16.0),
+                      AppCardInfo(
+                        label: 'Luas Bangunan',
+                        value: request.buildingAreaM2,
                       ),
                     ],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            _buildTag(context, request.category),
+                            SizedBox(
+                              width: context.widthPct(0.015).clamp(6.0, 10.0),
+                            ),
+                            Icon(
+                              LucideIcons.mapPin,
+                              size: locIconSize,
+                              color: AppColors.primaryDark,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                request.city,
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: AppColors.primaryDark,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: locTextSize,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(
+                          height: context.heightPct(0.01).clamp(8.0, 12.0),
+                        ),
+                        Text(
+                          request.title,
+                          style: AppTextStyles.heading3.copyWith(
+                            fontSize: titleSize,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(
+                          height: context.heightPct(0.015).clamp(12.0, 16.0),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         );
       },
@@ -336,32 +345,44 @@ class _ContractorProjectRequestsViewState
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            LucideIcons.folderOpen,
-            size: 64,
-            color: AppColors.textSecondary.withValues(alpha: 0.5),
+  Widget _buildEmptyState(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: () async {
+        context.read<ContractorProjectRequestBloc>().add(
+          LoadContractorProjectRequests(),
+        );
+      },
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Container(
+          height: MediaQuery.of(context).size.height * 0.6,
+          alignment: Alignment.center,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                LucideIcons.folderOpen,
+                size: 64,
+                color: AppColors.textSecondary.withValues(alpha: 0.5),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Belum ada penawaran proyek',
+                style: AppTextStyles.bodyLarge.copyWith(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Penawaran proyek akan muncul di sini',
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          Text(
-            'Belum ada penawaran proyek',
-            style: AppTextStyles.bodyLarge.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Penawaran proyek akan muncul di sini',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -667,7 +667,7 @@ class _ProjectDetailContent extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             Image.asset(
-              project.imageUrl,
+              project.thumbnailUrl,
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Container(
                 color: AppColors.surfaceCream,
@@ -743,7 +743,7 @@ class _ProjectDetailContent extends StatelessWidget {
     }
 
     final stats = [
-      (value: project.buildingArea, label: 'Luas', isHighlight: true),
+      (value: project.buildingAreaM2, label: 'Luas', isHighlight: true),
       (value: tinggiStr, label: 'Tinggi', isHighlight: false),
       (value: project.startDate, label: 'Mulai', isHighlight: true),
       (value: project.endDate, label: 'Selesai', isHighlight: false),
@@ -837,7 +837,7 @@ class _ProjectDetailContent extends StatelessWidget {
           SizedBox(height: context.heightPct(0.016)),
           DetailRow(label: 'Judul Projek', value: shortTitle),
           DetailRow(label: 'Lokasi Proyek', value: project.city),
-          DetailRow(label: 'Luas Bangunan', value: project.buildingArea),
+          DetailRow(label: 'Luas Bangunan', value: project.buildingAreaM2),
           DetailRow(label: 'Tinggi Bangunan', value: project.buildingHeight),
           DetailRow(label: 'Target Mulai', value: project.startDate),
         ],

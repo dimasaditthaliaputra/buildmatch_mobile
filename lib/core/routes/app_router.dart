@@ -218,7 +218,7 @@ class AppRouter {
       GoRoute(
         path: '/contractor-proyek-requests',
         name: 'contractor-proyek-requests',
-        builder: (context, state) => const ContractorProjectRequestsPage(),
+        builder: (context, state) => const ContractorProjectRequestsPageProvider(),
       ),
       GoRoute(
         path: '/contractor-proyek-offer',
