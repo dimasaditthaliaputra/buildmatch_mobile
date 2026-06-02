@@ -21,6 +21,7 @@ class ContractorProjectRequestRemoteDataSourceImpl
           .from('projects')
           .select()
           .eq('category', 'build_request')
+          .isFilter('contractor_id', null)
           .order('created_at', ascending: false);
 
       return (response as List)
