@@ -1,5 +1,7 @@
+import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_list_entity.dart';
 import 'package:buildmatch_mobile/features/auth/presentation/pages/choose_roles_page.dart';
 import 'package:buildmatch_mobile/features/auth/presentation/pages/otp_page.dart';
+import 'package:buildmatch_mobile/features/milestone/presentation/pages/milestone_architect_page.dart';
 
 import '../../features/contractor/presentation/pages/contractor_milestone_form_page.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/pages/architect_milestone_form_page.dart';
@@ -87,7 +89,7 @@ class AppRouter {
   AppRouter._();
 
   static final GoRouter router = GoRouter(
-    initialLocation: '/client-dashboard',
+    initialLocation: '/milestone-architect',
     routes: [
       // 1. COMMON / GLOBAL ROUTES
       GoRoute(
@@ -316,6 +318,15 @@ class AppRouter {
         builder: (context, state) {
           final double totalNilai = state.extra as double? ?? 150000000.0;
           return ArchitectMilestoneFormPage(totalNilaiKontrak: totalNilai);
+        },
+      ),
+
+      GoRoute(
+        path: '/milestone-architect',
+        name: 'milestone-architect',
+        builder: (context, state) {
+          final project = state.extra as ArchitectProjectListEntity?;
+          return MilestoneArchitectProvider(project: project);
         },
       ),
 
