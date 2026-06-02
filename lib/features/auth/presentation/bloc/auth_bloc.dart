@@ -142,7 +142,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     final result = await loginWithGoogleUseCase();
     result.fold(
       (failure) => emit(AuthError(failure.message)),
-      (user) => emit(AuthSuccess(user)),
+      (user) => emit(AuthGoogleRegisterSuccess(user)),
     );
   }
 }

@@ -145,6 +145,18 @@ class AppRouter {
           return '/choose-roles';
         }
 
+        // Jika user adalah Client atau Architect baru (role_id 2 atau 3)
+        // tapi phone_number dan address kosong di DB (karena baru register & ter-trigger default),
+        // arahkan ke /choose-roles agar alur pendaftaran role & profil lengkap diselesaikan.
+        final isNewUserWithoutProfile = (roleId == 2 || roleId == 3) &&
+            (userProfile.phoneNumber == null || userProfile.phoneNumber!.isEmpty) &&
+            (userProfile.address == null || userProfile.address!.isEmpty);
+
+        if (isNewUserWithoutProfile) {
+          debugPrint('Redirecting to /choose-roles because this is a new user without completed profile setup!');
+          return '/choose-roles';
+        }
+
         if (roleId == 4) { // contractor_vendor
           final waitingRepo = sl<WaitingApprovalRepository>();
           final verifResult = await waitingRepo.getVerificationStatus();

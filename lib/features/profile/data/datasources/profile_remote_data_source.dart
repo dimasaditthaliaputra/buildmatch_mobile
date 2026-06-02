@@ -45,7 +45,15 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     // 2. Fetch role_id matching role name
     int? roleId;
     try {
-      final roleName = profile.role.toLowerCase();
+      String roleName = profile.role.toLowerCase();
+      if (roleName.contains('contractor') || roleName.contains('kontraktor')) {
+        roleName = 'contractor_vendor';
+      } else if (roleName.contains('architect') || roleName.contains('arsitek')) {
+        roleName = 'architect';
+      } else if (roleName.contains('client')) {
+        roleName = 'client';
+      }
+
       final roleResponse = await client
           .from('roles')
           .select('id')
@@ -54,15 +62,17 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       if (roleResponse != null) {
         roleId = roleResponse['id'] as int?;
       }
-    } catch (_) {
-      // Fallback mapping if DB query fails
+    } catch (_) {}
+
+    if (roleId == null) {
+      // Fallback mapping if DB query fails or returns null
       final roleLower = profile.role.toLowerCase();
       if (roleLower.contains('client')) {
-        roleId = 1;
-      } else if (roleLower.contains('architect') || roleLower.contains('arsitek')) {
         roleId = 2;
-      } else if (roleLower.contains('contractor') || roleLower.contains('kontraktor')) {
+      } else if (roleLower.contains('architect') || roleLower.contains('arsitek')) {
         roleId = 3;
+      } else if (roleLower.contains('contractor') || roleLower.contains('kontraktor')) {
+        roleId = 4;
       }
     }
 
