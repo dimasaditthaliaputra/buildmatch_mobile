@@ -37,7 +37,9 @@ class ContractorDashboardPage extends StatefulWidget {
 
 class _ContractorDashboardPageState extends State<ContractorDashboardPage> {
   final ScrollController _scrollController = ScrollController();
-  final PageController _chartPageController = PageController(viewportFraction: 0.92);
+  final PageController _chartPageController = PageController(
+    viewportFraction: 0.92,
+  );
   bool _hasUnreadNotification = true;
 
   @override
@@ -88,52 +90,119 @@ class _ContractorDashboardPageState extends State<ContractorDashboardPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(top: 8.0, left: 16, right: 16),
+                    padding: const EdgeInsets.only(
+                      top: 8.0,
+                      left: 16,
+                      right: 16,
+                    ),
                     child: Row(
                       children: [
-                        Container(width: 50, height: 50, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+                        Container(
+                          width: 50,
+                          height: 50,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
                         const SizedBox(width: 16),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(width: 140, height: 16, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4))),
+                            Container(
+                              width: 140,
+                              height: 16,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
                             const SizedBox(height: 8),
-                            Container(width: 80, height: 12, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4))),
+                            Container(
+                              width: 80,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
                           ],
                         ),
                         const Spacer(),
-                        Container(width: 40, height: 40, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 24),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Container(height: 100, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12))),
+                    child: Container(
+                      height: 100,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 24),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Container(width: 120, height: 20, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4))),
+                    child: Container(
+                      width: 120,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Container(height: 140, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12))),
+                    child: Container(
+                      height: 140,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 24),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Container(width: 120, height: 20, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(4))),
+                    child: Container(
+                      width: 120,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(
-                      children: List.generate(3, (index) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Container(height: 120, decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12))),
-                      )),
+                      children: List.generate(
+                        3,
+                        (index) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Container(
+                            height: 120,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -151,7 +220,10 @@ class _ContractorDashboardPageState extends State<ContractorDashboardPage> {
         _buildOrangeHeader(),
         Expanded(
           child: Center(
-            child: Text('Error: $message', style: TextStyle(color: AppColors.primary)),
+            child: Text(
+              'Error: $message',
+              style: TextStyle(color: AppColors.primary),
+            ),
           ),
         ),
       ],
@@ -161,7 +233,9 @@ class _ContractorDashboardPageState extends State<ContractorDashboardPage> {
   Widget _buildOrangeHeader() {
     return Container(
       height: math.max(
-          context.heightPct(0.15) + MediaQuery.of(context).padding.top, 100.0),
+        context.heightPct(0.15) + MediaQuery.of(context).padding.top,
+        100.0,
+      ),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -186,7 +260,9 @@ class _ContractorDashboardPageState extends State<ContractorDashboardPage> {
       },
       child: SingleChildScrollView(
         controller: _scrollController,
-        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
         child: Stack(
           children: [
             const DashboardBackgroundGlobalWidget(),
@@ -232,7 +308,9 @@ class _ContractorDashboardPageState extends State<ContractorDashboardPage> {
                     child: ProjectListingSection(
                       listings: dashboard.projectListings,
                       onSeeAll: () {},
-                      onDetailTap: (listing) {},
+                      onDetailTap: (listing) {
+                        context.push('/proyek-detail/${listing.id}');
+                      },
                     ),
                   ),
 
@@ -255,7 +333,9 @@ class _ContractorDashboardPageState extends State<ContractorDashboardPage> {
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     physics: const BouncingScrollPhysics(),
-                    padding: EdgeInsets.symmetric(horizontal: context.widthPct(0.04)),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: context.widthPct(0.04),
+                    ),
                     child: IntrinsicHeight(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
