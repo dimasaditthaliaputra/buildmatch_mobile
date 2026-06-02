@@ -5,18 +5,23 @@ import 'contractor_project_detail_event.dart';
 import 'contractor_project_detail_state.dart';
 
 class ContractorProjectDetailBloc extends Bloc<ContractorProjectDetailEvent, ContractorProjectDetailState> {
-  final GetContractorProjectDetail getProjectDetail;
+  final GetContractorProjectDetailUseCase getProjectDetail;
 
   ContractorProjectDetailBloc(this.getProjectDetail) : super(const ContractorProjectDetailState()) {
     on<LoadContractorProjectDetail>((event, emit) async {
       emit(state.copyWith(isLoading: true));
-      await Future.delayed(const Duration(milliseconds: 1000));
-      try {
-        final project = getProjectDetail.execute(event.projectId);
-        emit(state.copyWith(isLoading: false, project: project));
-      } catch (e) {
-        emit(state.copyWith(isLoading: false, error: e.toString()));
-      }
+      final result = await getProjectDetail(event.projectId);
+      result.fold(
+        (failure) => emit(state.copyWith(
+          isLoading: false,
+          error: failure.message,
+        )),
+        (project) => emit(state.copyWith(
+          isLoading: false,
+          project: project,
+          error: null,
+        )),
+      );
     });
   }
 }

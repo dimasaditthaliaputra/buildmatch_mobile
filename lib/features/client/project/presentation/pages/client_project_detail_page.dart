@@ -29,7 +29,7 @@ class _DetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final double fontSize = context.widthPct(0.035).clamp(12.0, 14.0);
     final double dotSize = context.widthPct(0.025).clamp(8.0, 12.0);
-    
+
     return Padding(
       padding: EdgeInsets.symmetric(vertical: context.heightPct(0.010)),
       child: Row(
@@ -49,7 +49,7 @@ class _DetailRow extends StatelessWidget {
               style: GoogleFonts.inter(
                 fontSize: fontSize,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textMid, 
+                color: AppColors.textMid,
               ),
             ),
           ),
@@ -58,7 +58,7 @@ class _DetailRow extends StatelessWidget {
             style: GoogleFonts.inter(
               fontSize: fontSize,
               fontWeight: FontWeight.w700,
-              color: AppColors.textDark, 
+              color: AppColors.textDark,
             ),
           ),
         ],
@@ -142,10 +142,7 @@ class _ProjectDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<
-      ClientProjectDetailBloc,
-      ClientProjectDetailState
-    >(
+    return BlocBuilder<ClientProjectDetailBloc, ClientProjectDetailState>(
       builder: (context, state) {
         if (state.isLoading) {
           return const _ProjectDetailSkeleton();
@@ -158,9 +155,7 @@ class _ProjectDetailView extends StatelessWidget {
           );
         }
 
-        return _ProjectDetailContent(
-          project: state.project!,
-        );
+        return _ProjectDetailContent(project: state.project!);
       },
     );
   }
@@ -205,7 +200,9 @@ class _ProjectDetailSkeleton extends StatelessWidget {
                       _buildInsightPenawaranCard(context),
                       SizedBox(height: context.heightPct(0.02)),
                       _buildMitraCard(context),
-                      SizedBox(height: bottomButtonHeight + context.heightPct(0.05)),
+                      SizedBox(
+                        height: bottomButtonHeight + context.heightPct(0.05),
+                      ),
                     ],
                   ),
                 ),
@@ -408,20 +405,11 @@ class _ProjectDetailSkeleton extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                GlobalSkeleton.text(
-                  width: context.widthPct(0.4),
-                  height: 12,
-                ),
+                GlobalSkeleton.text(width: context.widthPct(0.4), height: 12),
                 SizedBox(height: context.heightPct(0.008)),
-                GlobalSkeleton.text(
-                  width: context.widthPct(0.6),
-                  height: 18,
-                ),
+                GlobalSkeleton.text(width: context.widthPct(0.6), height: 18),
                 SizedBox(height: context.heightPct(0.006)),
-                GlobalSkeleton.text(
-                  width: context.widthPct(0.3),
-                  height: 10,
-                ),
+                GlobalSkeleton.text(width: context.widthPct(0.3), height: 10),
               ],
             ),
           ),
@@ -484,10 +472,7 @@ class _ProjectDetailSkeleton extends StatelessWidget {
                 width: context.widthPct(0.4),
                 height: context.widthPct(0.045).clamp(16.0, 20.0),
               ),
-              GlobalSkeleton.text(
-                width: 80,
-                height: 14,
-              ),
+              GlobalSkeleton.text(width: 80, height: 14),
             ],
           ),
           SizedBox(height: context.heightPct(0.015)),
@@ -664,9 +649,7 @@ class _ProjectDetailSkeleton extends StatelessWidget {
 class _ProjectDetailContent extends StatelessWidget {
   final ClientProjectDetailEntity project;
 
-  const _ProjectDetailContent({
-    required this.project,
-  });
+  const _ProjectDetailContent({required this.project});
 
   @override
   Widget build(BuildContext context) {
@@ -704,7 +687,9 @@ class _ProjectDetailContent extends StatelessWidget {
                       _buildInsightPenawaranCard(context),
                       SizedBox(height: context.heightPct(0.02)),
                       _buildMitraCard(context),
-                      SizedBox(height: bottomButtonHeight + context.heightPct(0.05)),
+                      SizedBox(
+                        height: bottomButtonHeight + context.heightPct(0.05),
+                      ),
                     ],
                   ),
                 ),
@@ -1130,10 +1115,7 @@ class _ProjectDetailContent extends StatelessWidget {
           SizedBox(height: context.heightPct(0.02)),
           Row(
             children: [
-              const _InsightItem(
-                value: '100%',
-                label: 'Desain',
-              ),
+              const _InsightItem(value: '100%', label: 'Desain'),
               SizedBox(width: context.widthPct(0.02)),
               const _InsightItem(value: '3/5', label: 'Milestone'),
               SizedBox(width: context.widthPct(0.02)),
@@ -1164,7 +1146,7 @@ class _ProjectDetailContent extends StatelessWidget {
               color: AppColors.surfaceSoft,
               shape: BoxShape.circle,
               image: DecorationImage(
-                image: NetworkImage(mitra.avatarUrl), 
+                image: NetworkImage(mitra.avatarUrl),
                 fit: BoxFit.cover,
               ),
             ),

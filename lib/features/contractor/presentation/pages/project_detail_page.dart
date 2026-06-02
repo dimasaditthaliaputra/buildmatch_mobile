@@ -35,18 +35,36 @@ class ProjectDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          sl<ContractorProjectDetailBloc>()
-            ..add(LoadContractorProjectDetail(projectId)),
-      child: _ProjectDetailView(isFromRequest: isFromRequest),
+      create: (_) => sl<ContractorProjectDetailBloc>(),
+      child: _ProjectDetailView(
+        projectId: projectId,
+        isFromRequest: isFromRequest,
+      ),
     );
   }
 }
 
-class _ProjectDetailView extends StatelessWidget {
+class _ProjectDetailView extends StatefulWidget {
+  final String projectId;
   final bool isFromRequest;
 
-  const _ProjectDetailView({required this.isFromRequest});
+  const _ProjectDetailView({
+    required this.projectId,
+    required this.isFromRequest,
+  });
+
+  @override
+  State<_ProjectDetailView> createState() => _ProjectDetailViewState();
+}
+
+class _ProjectDetailViewState extends State<_ProjectDetailView> {
+  @override
+  void initState() {
+    super.initState();
+    context.read<ContractorProjectDetailBloc>().add(
+      LoadContractorProjectDetail(widget.projectId),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +86,7 @@ class _ProjectDetailView extends StatelessWidget {
 
         return _ProjectDetailContent(
           project: state.project!,
-          isFromRequest: isFromRequest,
+          isFromRequest: widget.isFromRequest,
         );
       },
     );
@@ -317,20 +335,11 @@ class _ProjectDetailSkeleton extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                GlobalSkeleton.text(
-                  width: context.widthPct(0.4),
-                  height: 12,
-                ),
+                GlobalSkeleton.text(width: context.widthPct(0.4), height: 12),
                 SizedBox(height: context.heightPct(0.008)),
-                GlobalSkeleton.text(
-                  width: context.widthPct(0.6),
-                  height: 18,
-                ),
+                GlobalSkeleton.text(width: context.widthPct(0.6), height: 18),
                 SizedBox(height: context.heightPct(0.006)),
-                GlobalSkeleton.text(
-                  width: context.widthPct(0.3),
-                  height: 10,
-                ),
+                GlobalSkeleton.text(width: context.widthPct(0.3), height: 10),
               ],
             ),
           ),
@@ -393,10 +402,7 @@ class _ProjectDetailSkeleton extends StatelessWidget {
                 width: context.widthPct(0.4),
                 height: context.widthPct(0.045).clamp(16.0, 20.0),
               ),
-              GlobalSkeleton.text(
-                width: 80,
-                height: 14,
-              ),
+              GlobalSkeleton.text(width: 80, height: 14),
             ],
           ),
           SizedBox(height: context.heightPct(0.015)),
@@ -615,7 +621,9 @@ class _ProjectDetailContent extends StatelessWidget {
                       _buildInsightPenawaranCard(context),
                       SizedBox(height: context.heightPct(0.02)),
                       _buildClientCard(context),
-                      SizedBox(height: bottomButtonHeight),
+                      SizedBox(
+                        height: bottomButtonHeight + context.heightPct(0.05),
+                      ),
                     ],
                   ),
                 ),
@@ -969,7 +977,7 @@ class _ProjectDetailContent extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'File Desain Klien',
+                'File Pendukung',
                 style: AppTextStyles.heading3.copyWith(
                   fontSize: context.widthPct(0.045).clamp(16.0, 20.0),
                   fontWeight: FontWeight.w700,
@@ -1077,39 +1085,33 @@ class _ProjectDetailContent extends StatelessWidget {
             ),
           ),
           SizedBox(width: context.widthPct(0.04)),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                client.name,
-                style: AppTextStyles.bodyLarge.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: nameFontSize,
-                  color: AppColors.textPrimary,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  client.name,
+                  style: AppTextStyles.bodyLarge.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: nameFontSize,
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              SizedBox(height: context.heightPct(0.005)),
-              Row(
-                children: [
-                  Text(
-                    client.isVerified ? 'Klien Terverifikasi ✓' : 'Klien',
-                    style: GoogleFonts.inter(
-                      fontSize: subFontSize,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
+                SizedBox(height: context.heightPct(0.005)),
+                Text(
+                  '${client.isVerified ? 'Klien Terverifikasi ✓' : 'Klien'} · ${client.location}',
+                  style: GoogleFonts.inter(
+                    fontSize: subFontSize,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
                   ),
-                  Text(
-                    ' · ${client.location}',
-                    style: GoogleFonts.inter(
-                      fontSize: subFontSize,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -1117,17 +1119,30 @@ class _ProjectDetailContent extends StatelessWidget {
   }
 
   Widget _buildBottomButton(BuildContext context) {
+    final bool effectiveIsFromRequest =
+        project.status == ProjectRequestStatus.offering;
     final double btnVertPad = context.heightPct(0.02).clamp(14.0, 20.0);
     final double btnFontSize = context.widthPct(0.045).clamp(16.0, 18.0);
 
-    final String buttonText = isFromRequest
-        ? 'Ajukan Penawaran'
+    final String buttonText = effectiveIsFromRequest
+        ? 'Kirim Penawaran'
         : 'Lihat Milestone';
+
     final VoidCallback onPressed = () {
-      if (isFromRequest) {
-        context.push('/contractor-proyek-offer');
+      if (effectiveIsFromRequest) {
+        context.pushNamed('contractor-proyek-offer');
       } else {
-        context.push('/milestone-contractor');
+        final projectListEntity = ContractorProjectListEntity(
+          id: project.id,
+          name: project.title,
+          location: project.city,
+          startDate: DateTime.tryParse(project.startDate) ?? DateTime.now(),
+          clientName: project.client.name,
+          status: project.status == ProjectRequestStatus.ongoing
+              ? ProjectStatus.berjalan
+              : ProjectStatus.selesai,
+        );
+        context.pushNamed('milestone-contractor', extra: projectListEntity);
       }
     };
 
@@ -1155,30 +1170,11 @@ class _ProjectDetailContent extends StatelessWidget {
         child: SizedBox(
           width: double.infinity,
           child: MainButton(
-            text: isFromRequest ? 'Kirim Penawaran' : 'Lihat Milestone',
+            text: buttonText,
             borderRadius: 24,
             fontSize: btnFontSize,
             padding: EdgeInsets.symmetric(vertical: btnVertPad),
-            onPressed: () {
-              if (isFromRequest) {
-                context.pushNamed('contractor-proyek-offer');
-              } else {
-                final projectListEntity = ContractorProjectListEntity(
-                  id: project.id,
-                  name: project.title,
-                  location: project.city,
-                  startDate: DateTime.tryParse(project.startDate) ?? DateTime.now(),
-                  clientName: project.client.name,
-                  status: project.status == ProjectRequestStatus.ongoing
-                      ? ProjectStatus.berjalan
-                      : ProjectStatus.selesai,
-                );
-                context.pushNamed(
-                  'milestone-contractor',
-                  extra: projectListEntity,
-                );
-              }
-            },
+            onPressed: onPressed,
           ),
         ),
       ),
