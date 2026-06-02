@@ -21,10 +21,16 @@ class ContractorProjectRemoteDataSourceImpl
   Future<List<ContractorProjectListModel>> getProjects() async {
     try {
       final user = supabaseClient.auth.currentUser;
+      String currentContractorId;
       if (user == null) {
+        // --- KODE ASLI ---
         throw const ServerException('User belum login');
+        
+        // --- KODE TESTING ---
+        // currentContractorId = _testContractorId;
+      } else {
+        currentContractorId = user.id;
       }
-      final currentContractorId = user.id;
 
       final response = await supabaseClient
           .from('projects')
@@ -49,10 +55,16 @@ class ContractorProjectRemoteDataSourceImpl
   ) async {
     try {
       final user = supabaseClient.auth.currentUser;
+      String currentContractorId;
       if (user == null) {
+        // --- KODE ASLI ---
         throw const ServerException('User belum login');
+        
+        // --- KODE TESTING ---
+        // currentContractorId = _testContractorId;
+      } else {
+        currentContractorId = user.id;
       }
-      final currentContractorId = user.id;
       
       final statusStr = status == ProjectStatus.berjalan ? 'in_progress' : 'completed';
       

@@ -8,8 +8,8 @@ import '../../../../core/widgets/global_card.dart';
 
 class ProyekInfoCard extends StatelessWidget {
   final String namaProyek;
-  final double budgetMin;
-  final double budgetMax;
+  final String budgetMin;
+  final String budgetMax;
   final DateTime batasWaktu;
   final String deskripsi;
   final bool isAktif;
@@ -23,15 +23,6 @@ class ProyekInfoCard extends StatelessWidget {
     required this.deskripsi,
     this.isAktif = true,
   });
-
-  String _formatBudget(double value) {
-    if (value >= 1000000000) {
-      return '${(value / 1000000000).toStringAsFixed(0)}M';
-    } else if (value >= 1000000) {
-      return '${(value / 1000000).toStringAsFixed(0)}jt';
-    }
-    return NumberFormat.compact(locale: 'id_ID').format(value);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +89,7 @@ class ProyekInfoCard extends StatelessWidget {
                     _buildInfoChip(
                       icon: Icons.monetization_on_outlined,
                       label:
-                          'Rp ${_formatBudget(budgetMin)} - ${_formatBudget(budgetMax)}',
+                          '$budgetMin - $budgetMax',
                       iconColor: AppColors.primaryDark,
                       sublabel: 'Budget klien',
                     ),

@@ -136,7 +136,10 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
 
     for (final bid in bids) {
       if (bid is Map<String, dynamic>) {
-        final budget = num.tryParse(bid['proposed_budget']?.toString() ?? '');
+        final budgetMinBid = num.tryParse(bid['budget_min']?.toString() ?? '');
+        final budgetMaxBid = num.tryParse(bid['budget_max']?.toString() ?? '');
+        // Anggap saja budget adalah nilai minimum atau rata-rata dari min dan max
+        final budget = budgetMinBid ?? budgetMaxBid;
         if (budget != null) {
           totalBudget += budget;
           budgetCount++;

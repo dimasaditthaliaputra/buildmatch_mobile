@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../domain/entities/contractor_project_detail_entity.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../config/injection_container.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -17,28 +18,43 @@ import '../widgets/estimasi_waktu_picker.dart';
 import '../widgets/proyek_info_card.dart';
 
 class ContractorProjectOfferPageProvider extends StatelessWidget {
-  const ContractorProjectOfferPageProvider({super.key});
+  final ContractorProjectDetailEntity project;
+  
+  const ContractorProjectOfferPageProvider({
+    super.key,
+    required this.project,
+  });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => sl<ContractorProjectOfferBloc>(),
-      child: ContractorProjectOfferPage(),
+      child: ContractorProjectOfferPage(project: project),
     );
   }
 }
 
 class ContractorProjectOfferPage extends StatelessWidget {
-  const ContractorProjectOfferPage({super.key});
+  final ContractorProjectDetailEntity project;
+  
+  const ContractorProjectOfferPage({
+    super.key,
+    required this.project,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return const ContractorProjectOfferView();
+    return ContractorProjectOfferView(project: project);
   }
 }
 
 class ContractorProjectOfferView extends StatefulWidget {
-  const ContractorProjectOfferView();
+  final ContractorProjectDetailEntity project;
+  
+  const ContractorProjectOfferView({
+    super.key,
+    required this.project,
+  });
 
   @override
   State<ContractorProjectOfferView> createState() =>
@@ -59,12 +75,12 @@ class _ContractorProjectOfferViewState
 
   void _onSubmit(BuildContext context, ContractorProjectOfferState state) {
     if (!state.isFormValid) {
-      SnackbarUtils.showError('Lengkapi semua data penawaran (Pesan min. 10 karakter)');
+      SnackbarUtils.showError('Lengkapi semua data penawaran');
       return;
     }
 
     context.read<ContractorProjectOfferBloc>().add(
-      PenawaranSubmitted(projectId: 'TEST-123'),
+      PenawaranSubmitted(projectId: widget.project.id),
     );
   }
 
@@ -90,6 +106,8 @@ class _ContractorProjectOfferViewState
             Future.delayed(const Duration(milliseconds: 800), () {
               if (context.mounted) context.pop();
             });
+          } else if (state.submitStatus == ProjectOfferSubmitStatus.failure) {
+            SnackbarUtils.showError(state.errorMessage ?? 'Terjadi kesalahan');
           }
         },
         builder: (context, state) {
@@ -119,12 +137,11 @@ class _ContractorProjectOfferViewState
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
                           child: ProyekInfoCard(
-                            namaProyek: 'Modern Zen Villa - Pejaten Terrace',
-                            budgetMin: 450000000.0,
-                            budgetMax: 500000000.0,
-                            batasWaktu: DateTime(2024, 12, 2),
-                            deskripsi:
-                                'Mencari kontraktor untuk villa 3 kamar tidur konsep industrial-tropical. Fokus pada sirkulasi udara alami dan pencahayaan.',
+                            namaProyek: widget.project.title,
+                            budgetMin: widget.project.budgetMin,
+                            budgetMax: widget.project.budgetMax,
+                            batasWaktu: DateTime.tryParse(widget.project.endDate) ?? DateTime.now(),
+                            deskripsi: widget.project.description,
                             isAktif: true,
                           ),
                         ),
