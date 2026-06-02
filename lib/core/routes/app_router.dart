@@ -73,6 +73,7 @@ import '../../features/inbox/domain/entities/consultation_room_entity.dart';
 import '../../features/setting/domain/entities/setting_user_entity.dart';
 import '../../features/setting/presentation/pages/setting_page.dart';
 import '../../features/setting/presentation/pages/setting_profile_page.dart';
+import '../../features/setting/presentation/pages/terms_conditions_page.dart';
 // Features - Rating
 import '../../features/rating/presentation/pages/list_rating_page.dart';
 
@@ -620,6 +621,11 @@ class AppRouter {
           final user = state.extra as SettingUserEntity?;
           return SettingProfilePageProvider(initialUser: user);
         },
+      ),
+      GoRoute(
+        path: '/terms-conditions',
+        name: 'terms-conditions',
+        builder: (context, state) => const TermsConditionsPage(),
       ),
       GoRoute(
         path: '/ulasan-rating',

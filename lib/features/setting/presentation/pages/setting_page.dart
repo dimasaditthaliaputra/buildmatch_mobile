@@ -214,9 +214,7 @@ class SettingPage extends StatelessWidget {
                             Icons.chevron_right_rounded,
                             color: AppColors.textSecondaryDark,
                           ),
-                          onTap: () => SnackbarUtils.showInfo(
-                            'Fitur Syarat & Ketentuan segera hadir!',
-                          ),
+                          onTap: () => context.push('/terms-conditions'),
                         ),
                       ]),
                       const SizedBox(height: 24),
