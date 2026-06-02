@@ -15,14 +15,16 @@ class ClientProjectLoading extends ClientProjectState {}
 class ClientProjectLoaded extends ClientProjectState {
   final List<ClientProjectEntity> projects;
   final List<ClientProjectEntity> filteredProjects;
-  final int currentTab; // 0 = Penawaran, 1 = Semua Proyek
+  final int currentTab;
   final String searchQuery;
+  final String filterCategory; // 'Semua', 'Design', 'Pembangunan'
 
   const ClientProjectLoaded({
     required this.projects,
     required this.filteredProjects,
     required this.currentTab,
     this.searchQuery = '',
+    this.filterCategory = 'Semua',
   });
 
   ClientProjectLoaded copyWith({
@@ -30,18 +32,20 @@ class ClientProjectLoaded extends ClientProjectState {
     List<ClientProjectEntity>? filteredProjects,
     int? currentTab,
     String? searchQuery,
+    String? filterCategory,
   }) {
     return ClientProjectLoaded(
       projects: projects ?? this.projects,
       filteredProjects: filteredProjects ?? this.filteredProjects,
       currentTab: currentTab ?? this.currentTab,
       searchQuery: searchQuery ?? this.searchQuery,
+      filterCategory: filterCategory ?? this.filterCategory,
     );
   }
 
   @override
   List<Object?> get props =>
-      [projects, filteredProjects, currentTab, searchQuery];
+      [projects, filteredProjects, currentTab, searchQuery, filterCategory];
 }
 
 class ClientProjectError extends ClientProjectState {

@@ -29,6 +29,23 @@ class MitraProfileLoaded extends MitraProfileState {
   List<Object?> get props => [profile, portfolios, reviews];
 }
 
+class MitraBidChoosing extends MitraProfileState {
+  final ProfessionalEntity profile;
+  final List<PortfolioEntity> portfolios;
+  final List<MitraReviewEntity> reviews;
+
+  const MitraBidChoosing({
+    required this.profile,
+    required this.portfolios,
+    required this.reviews,
+  });
+
+  @override
+  List<Object?> get props => [profile, portfolios, reviews];
+}
+
+class MitraBidAccepted extends MitraProfileState {}
+
 class MitraProfileError extends MitraProfileState {
   final String message;
 

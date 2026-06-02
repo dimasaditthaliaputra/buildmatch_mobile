@@ -11,38 +11,64 @@ import '../widgets/project_tab_bar_widget.dart';
 import '../widgets/project_empty_state_widget.dart';
 import '../widgets/client_project_card.dart';
 import '../../../../../core/widgets/global_app_bar.dart';
+import '../../../../../core/widgets/global_filter_bottom_sheet.dart';
+import '../../../../../core/widgets/global_skeleton.dart';
 import '../../../../../core/utils/screen_size.dart';
 
 // --- Provider Wrapper ---
 class ClientProjectProvider extends StatelessWidget {
-  const ClientProjectProvider({super.key});
+  final int initialTab;
+  final String? initialStatusFilter;
+  
+  const ClientProjectProvider({
+    super.key, 
+    this.initialTab = 0,
+    this.initialStatusFilter,
+  });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<ClientProjectBloc>(),
-      child: const ClientProjectPage(),
+      child: ClientProjectPage(
+        initialTab: initialTab,
+        initialStatusFilter: initialStatusFilter,
+      ),
     );
   }
 }
 
 // --- Page ---
 class ClientProjectPage extends StatefulWidget {
-  const ClientProjectPage({super.key});
+  final int initialTab;
+  final String? initialStatusFilter;
+  
+  const ClientProjectPage({
+    super.key, 
+    this.initialTab = 0,
+    this.initialStatusFilter,
+  });
 
   @override
   State<ClientProjectPage> createState() => _ClientProjectPageState();
 }
 
 class _ClientProjectPageState extends State<ClientProjectPage> {
-  int _selectedTab = 0;
+  late int _selectedTab;
+  late String? _initialStatusFilter;
 
   @override
   void initState() {
     super.initState();
-    context.read<ClientProjectBloc>().add(
-      const LoadAllClientProjects(clientId: 'current_user'),
-    );
+    _selectedTab = widget.initialTab;
+    _initialStatusFilter = widget.initialStatusFilter;
+    
+    final bloc = context.read<ClientProjectBloc>();
+    if (_selectedTab == 0) {
+      bloc.add(const LoadAllClientProjects(clientId: 'current_user'));
+    } else {
+      bloc.add(const LoadClientPenawaran(clientId: 'current_user'));
+    }
   }
 
   void _onTabChanged(int index) {
@@ -51,6 +77,32 @@ class _ClientProjectPageState extends State<ClientProjectPage> {
 
     final bloc = context.read<ClientProjectBloc>();
     bloc.add(SwitchProjectTab(tabIndex: index));
+  }
+
+  void _showFilterBottomSheet(BuildContext context) {
+    final state = context.read<ClientProjectBloc>().state;
+    String currentFilter = 'Semua';
+    if (state is ClientProjectLoaded) {
+      currentFilter = state.filterCategory;
+    }
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) {
+        return GlobalFilterBottomSheet(
+          title: 'FILTER PROYEK',
+          options: const ['Semua', 'Design', 'Pembangunan'],
+          selectedOption: currentFilter,
+          onSelected: (value) {
+            context.read<ClientProjectBloc>().add(
+              FilterClientProjects(category: value),
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -75,6 +127,7 @@ class _ClientProjectPageState extends State<ClientProjectPage> {
                       SearchClientProjects(query: query),
                     );
                   },
+                  onFilterTap: () => _showFilterBottomSheet(context),
                 ),
                 const SizedBox(height: 12),
                 // Tab bar
@@ -90,19 +143,32 @@ class _ClientProjectPageState extends State<ClientProjectPage> {
 
           // Content area
           Expanded(
-            child: BlocBuilder<ClientProjectBloc, ClientProjectState>(
-              builder: (context, state) {
-                if (state is ClientProjectLoading) {
-                  return _buildLoading();
+            child: RefreshIndicator(
+              color: AppColors.primary,
+              backgroundColor: AppColors.surface,
+              onRefresh: () async {
+                final bloc = context.read<ClientProjectBloc>();
+                if (_selectedTab == 0) {
+                  bloc.add(const LoadAllClientProjects(clientId: 'current_user'));
+                } else {
+                  bloc.add(const LoadClientPenawaran(clientId: 'current_user'));
                 }
-                if (state is ClientProjectError) {
-                  return _buildError(state.message);
-                }
-                if (state is ClientProjectLoaded) {
-                  return _buildProjectList(state);
-                }
-                return _buildLoading();
+                await Future.delayed(const Duration(milliseconds: 600));
               },
+              child: BlocBuilder<ClientProjectBloc, ClientProjectState>(
+                builder: (context, state) {
+                  if (state is ClientProjectLoading) {
+                    return _buildLoading();
+                  }
+                  if (state is ClientProjectError) {
+                    return _buildError(state.message);
+                  }
+                  if (state is ClientProjectLoaded) {
+                    return _buildProjectList(state);
+                  }
+                  return _buildLoading();
+                },
+              ),
             ),
           ),
         ],
@@ -111,42 +177,69 @@ class _ClientProjectPageState extends State<ClientProjectPage> {
   }
 
   Widget _buildLoading() {
-    return const Center(
-      child: CircularProgressIndicator(
-        color: AppColors.primary,
-        strokeWidth: 2.5,
-      ),
+    return ListView.builder(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + context.bottomPadding),
+      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+      itemCount: 4,
+      itemBuilder: (context, index) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 14.0),
+          child: GlobalSkeleton.card(height: 180),
+        );
+      },
     );
   }
 
   Widget _buildError(String message) {
-    return Center(
-      child: Text(
-        'Gagal memuat data: $message',
-        style: TextStyle(color: AppColors.error),
-      ),
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+      slivers: [
+        SliverFillRemaining(
+          child: Center(
+            child: Text(
+              'Gagal memuat data: $message',
+              style: TextStyle(color: AppColors.error),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
   Widget _buildProjectList(ClientProjectLoaded state) {
-    final projects = state.filteredProjects;
+    var projects = state.filteredProjects;
+    
+    // Apply initial status filter if provided from Quick Actions
+    if (_initialStatusFilter != null && _initialStatusFilter!.isNotEmpty) {
+      projects = projects.where((p) => p.status == _initialStatusFilter).toList();
+    }
 
     if (projects.isEmpty) {
       final isSearching = state.searchQuery.isNotEmpty;
       final isPenawaran = state.currentTab == 1;
 
+      Widget emptyWidget;
       if (isSearching) {
-        return ProjectEmptyStateWidget(
+        emptyWidget = const ProjectEmptyStateWidget(
           title: 'Tidak Ditemukan',
           subtitle: 'Proyek dengan kata kunci tersebut\ntidak ditemukan.',
         );
+      } else {
+        emptyWidget = ProjectEmptyStateWidget(
+          title: isPenawaran ? 'Belum Ada Penawaran' : 'Belum Ada Proyek',
+          subtitle: isPenawaran
+              ? 'Penawaran yang Anda kirim akan\nmuncul di sini.'
+              : 'Proyek yang Anda buat akan\nmuncul di sini.',
+        );
       }
 
-      return ProjectEmptyStateWidget(
-        title: isPenawaran ? 'Belum Ada Penawaran' : 'Belum Ada Proyek',
-        subtitle: isPenawaran
-            ? 'Penawaran yang Anda kirim akan\nmuncul di sini.'
-            : 'Proyek yang Anda buat akan\nmuncul di sini.',
+      return CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+        slivers: [
+          SliverFillRemaining(
+            child: emptyWidget,
+          ),
+        ],
       );
     }
 
@@ -157,7 +250,7 @@ class _ClientProjectPageState extends State<ClientProjectPage> {
         16,
         16 + context.bottomPadding,
       ),
-      physics: const BouncingScrollPhysics(),
+      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
       itemCount: projects.length,
       itemBuilder: (context, index) {
         final project = projects[index];

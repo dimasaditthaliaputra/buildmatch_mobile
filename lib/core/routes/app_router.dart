@@ -365,10 +365,24 @@ class AppRouter {
       GoRoute(
         path: '/client-proyek',
         name: 'client-proyek',
-        pageBuilder: (context, state) => buildFadeTransitionPage(
-          key: state.pageKey,
-          child: const MainLayoutShell(role: UserRole.client, initialTab: 1),
-        ),
+        builder: (context, state) {
+          final tabStr = state.uri.queryParameters['tab'];
+          final status = state.uri.queryParameters['status'];
+          final category = state.uri.queryParameters['category'];
+          
+          final initialTab = tabStr != null ? int.tryParse(tabStr) ?? 1 : 1;
+          
+          final extraData = state.extra as Map<String, dynamic>? ?? {};
+          final finalStatus = extraData['status'] as String? ?? status;
+          final finalCategory = extraData['category'] as String? ?? category;
+
+          return MainLayoutShell(
+            role: UserRole.client, 
+            initialTab: initialTab,
+            innerTab: int.tryParse(state.uri.queryParameters['innerTab'] ?? '0'),
+            statusFilter: finalStatus,
+          );
+        },
       ),
       GoRoute(
         path: '/penawaran-project/:projectId',
@@ -617,7 +631,13 @@ class AppRouter {
         name: 'mitra-profile',
         builder: (context, state) {
           final id = state.pathParameters['professionalId'] ?? '';
-          return MitraProfileDetailPageProvider(professionalId: id);
+          final projectId = state.uri.queryParameters['projectId'];
+          final bidId = state.uri.queryParameters['bidId'];
+          return MitraProfileDetailPageProvider(
+            professionalId: id,
+            projectId: projectId,
+            bidId: bidId,
+          );
         },
       ),
       GoRoute(

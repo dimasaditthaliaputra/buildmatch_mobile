@@ -3,43 +3,60 @@ import '../../domain/entities/project_offer_entity.dart';
 class ProjectOfferModel extends ProjectOfferEntity {
   const ProjectOfferModel({
     required super.id,
-    required super.name,
-    required super.avatarUrl,
+    required super.professionalId,
+    required super.professionalName,
+    super.avatarUrl,
     required super.role,
-    required super.rating,
-    required super.reviewsCount,
-    required super.price,
-    required super.estimatedDays,
-    required super.message,
+    required super.averageRating,
+    required super.totalReviews,
+    super.budgetMin,
+    super.budgetMax,
+    super.estimatedDurationDays,
+    super.coverLetter,
+    required super.status,
+    required super.createdAt,
   });
 
+  /// Mapping dari join query:
+  /// project_bids
+  ///   -> users (via professional_id) as professional
+  ///   -> user_rating_stats (via professional_id) as rating_stats
   factory ProjectOfferModel.fromJson(Map<String, dynamic> json) {
-    return ProjectOfferModel(
-      id: json['id'],
-      name: json['name'],
-      avatarUrl: json['avatarUrl'],
-      role: json['role'] == 'architect'
-          ? ProjectOfferRole.architect
-          : ProjectOfferRole.contractor,
-      rating: (json['rating'] as num).toDouble(),
-      reviewsCount: json['reviewsCount'],
-      price: (json['price'] as num).toDouble(),
-      estimatedDays: json['estimatedDays'],
-      message: json['message'],
-    );
-  }
+    final userJson = json['users'] as Map<String, dynamic>? ?? {};
+    final ratingJson = json['user_rating_stats'] as Map<String, dynamic>?;
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'name': name,
-      'avatarUrl': avatarUrl,
-      'role': role == ProjectOfferRole.architect ? 'architect' : 'contractor',
-      'rating': rating,
-      'reviewsCount': reviewsCount,
-      'price': price,
-      'estimatedDays': estimatedDays,
-      'message': message,
-    };
+    // Tentukan role dari role_id user: 3 = arsitek, 4 = kontraktor
+    final roleId = userJson['role_id'] as int? ?? 4;
+    final role = roleId == 3 ? ProjectOfferRole.architect : ProjectOfferRole.contractor;
+
+    // Parse status bid
+    final statusStr = json['status'] as String? ?? 'pending';
+    ProjectBidStatus status;
+    switch (statusStr) {
+      case 'accepted':
+        status = ProjectBidStatus.accepted;
+        break;
+      case 'rejected':
+        status = ProjectBidStatus.rejected;
+        break;
+      default:
+        status = ProjectBidStatus.pending;
+    }
+
+    return ProjectOfferModel(
+      id: json['id'] as String,
+      professionalId: json['professional_id'] as String,
+      professionalName: userJson['full_name'] as String? ?? 'Profesional',
+      avatarUrl: userJson['avatar_url'] as String?,
+      role: role,
+      averageRating: (ratingJson?['average_rating'] as num?)?.toDouble() ?? 0.0,
+      totalReviews: (ratingJson?['total_reviews'] as int?) ?? 0,
+      budgetMin: (json['budget_min'] as int?),
+      budgetMax: (json['budget_max'] as int?),
+      estimatedDurationDays: json['estimated_duration_days'] as int?,
+      coverLetter: json['cover_letter'] as String?,
+      status: status,
+      createdAt: DateTime.parse(json['created_at'] as String),
+    );
   }
 }

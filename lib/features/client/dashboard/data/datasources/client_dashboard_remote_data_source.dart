@@ -34,25 +34,47 @@ class ClientDashboardRemoteDataSourceImpl implements ClientDashboardRemoteDataSo
       else if (hour >= 15 && hour < 18) greeting = 'Selamat Sore';
       else if (hour >= 18) greeting = 'Selamat Malam';
 
-      // Fetch "popular_projects" which are actually professionals for hire
-      final professionalsResponse = await client
-          .from('users')
-          .select('id, full_name, avatar_url, roles!inner(role_name)')
-          .inFilter('role_id', [3, 4])
-          .limit(5);
+      // Fetch ongoing projects for the client
+      final projectsResponse = await client
+          .from('projects')
+          .select('''
+            *,
+            architect:architect_id(full_name),
+            contractor:contractor_id(full_name)
+          ''')
+          .eq('client_id', actualClientId)
+          .eq('status', 'in_progress')
+          .order('created_at', ascending: false)
+          .limit(3);
 
-      final List<Map<String, dynamic>> popularProjects = professionalsResponse.map((row) {
-        String type = 'Arsitek';
-        if (row['roles']?['role_name'] == 'contractor_vendor') {
-          type = 'Kontraktor';
+      final List<Map<String, dynamic>> ongoingProjects = projectsResponse.map((json) {
+        String status = 'MENUNGGU';
+        if (json['status'] == 'in_progress') status = 'BERJALAN';
+        if (json['status'] == 'completed') status = 'SELESAI';
+        if (json['status'] == 'review') status = 'REVIEW';
+
+        String type = 'KONTRAKTOR';
+        if (json['category'] == 'design_request') type = 'ARSITEK';
+
+        String? profName;
+        if (json['contractor'] != null) {
+          profName = json['contractor']['full_name'];
+        } else if (json['architect'] != null) {
+          profName = json['architect']['full_name'];
         }
+
         return {
-          'id': row['id'],
-          'name': row['full_name'] ?? 'Tidak Diketahui',
-          'type': type,
-          'rating': 4.5, 
-          'image_url': row['avatar_url'],
-          'is_favorited': false,
+          'id': json['id'],
+          'name': json['title'] ?? '',
+          'location': json['location'] ?? '',
+          'start_date': json['start_date'],
+          'status': status,
+          'phase': 'Fase 1', 
+          'progress_percent': 0.0,
+          'professional_name': profName,
+          'professional_type': type,
+          'end_date': json['end_date'],
+          'deadline': json['deadline'],
         };
       }).toList();
 
@@ -60,11 +82,11 @@ class ClientDashboardRemoteDataSourceImpl implements ClientDashboardRemoteDataSo
         'client_name': name,
         'greeting': greeting,
         'avatar_url': avatarUrl,
-        'popular_projects': popularProjects,
+        'ongoing_projects': ongoingProjects,
       });
     } catch (e) {
       SnackbarUtils.showError('Terjadi kesalahan saat mengambil data, coba lagi nanti');
-      return ClientDashboardModel.fromJson({'client_name': 'User', 'greeting': 'Hello', 'avatar_url': null, 'popular_projects': []});
+      return ClientDashboardModel.fromJson({'client_name': 'User', 'greeting': 'Hello', 'avatar_url': null, 'ongoing_projects': []});
     }
   }
 }
