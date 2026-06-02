@@ -27,9 +27,6 @@ class PenawaranRemoteDataSourceImpl implements ContractorProjectOfferRemoteDataS
 
       final DateTime estimasiWaktu = DateTime.tryParse(data['estimasi_waktu'] ?? '') ?? DateTime.now();
       final int durationDays = estimasiWaktu.difference(DateTime.now()).inDays.abs();
-      // Untuk proposed_budget, karena UI menyediakan range, kita gunakan rata-rata atau nilai maksimum/minimum.
-      // Kita gunakan budget_min sebagai representasi budget utama (bisa juga budget_max).
-      final int proposedBudget = data['budget_min'] ?? 0;
       
       final payload = {
         'project_id': data['project_id'],
@@ -38,7 +35,7 @@ class PenawaranRemoteDataSourceImpl implements ContractorProjectOfferRemoteDataS
         'budget_max': data['budget_max'] ?? 0,
         'cover_letter': data['pesan'] ?? '',
         'estimated_duration_days': durationDays,
-        'status': 'pending', // Sesuai dengan enum di DB
+        'status': 'pending',
       };
 
       final response = await client

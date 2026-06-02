@@ -36,14 +36,51 @@ class ActiveProjectSection extends StatelessWidget {
 
         const SizedBox(height: 16),
 
-        ListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: projects.length,
-          itemBuilder: (context, index) {
-            return ActiveProjectCard(project: projects[index]);
-          },
-        ),
+        if (projects.isEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.primaryLightGrey),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.assignment_turned_in_outlined,
+                  size: 48,
+                  color: AppColors.primaryDarkGrey,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Belum ada proyek aktif',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textMid,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Proyek yang sedang Anda kerjakan akan muncul di sini',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondaryDark,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: projects.length,
+            itemBuilder: (context, index) {
+              return ActiveProjectCard(project: projects[index]);
+            },
+          ),
       ],
     );
   }
@@ -56,20 +93,24 @@ class ActiveProjectCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlobalCard(
-      padding: const EdgeInsets.all(16),
-      margin: const EdgeInsets.only(bottom: 16),
-      backgroundColor: AppColors.surface,
-      borderRadius: 16,
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withOpacity(0.03),
-          blurRadius: 10,
-          offset: const Offset(0, 4),
-        ),
-      ],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return GestureDetector(
+      onTap: () {
+        context.push('/proyek-detail/${project.id}', extra: false);
+      },
+      child: GlobalCard(
+        padding: const EdgeInsets.all(16),
+        margin: const EdgeInsets.only(bottom: 16),
+        backgroundColor: AppColors.surface,
+        borderRadius: 16,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,7 +191,7 @@ class ActiveProjectCard extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildImagePlaceholder(BuildContext context) {
