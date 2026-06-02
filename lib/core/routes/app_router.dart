@@ -26,6 +26,8 @@ import 'package:buildmatch_mobile/core/widgets/global_bottom_navigation/main_lay
 import 'package:buildmatch_mobile/core/widgets/global_bottom_navigation/navigation_menu_config.dart';
 
 // Features - Client Projects
+import '../../features/client/design_request/presentation/pages/design_request_page.dart';
+import '../../features/client/build_request/presentation/pages/build_request_page.dart';
 import '../../features/client/project/presentation/pages/client_project_detail_page.dart';
 
 // Core Widgets / Common Pages
@@ -146,9 +148,6 @@ class AppRouter {
           return '/choose-roles';
         }
 
-        // Jika user adalah Client atau Architect baru (role_id 2 atau 3)
-        // tapi phone_number dan address kosong di DB (karena baru register & ter-trigger default),
-        // arahkan ke /choose-roles agar alur pendaftaran role & profil lengkap diselesaikan.
         final isNewUserWithoutProfile = (roleId == 2 || roleId == 3) &&
             (userProfile.phoneNumber == null || userProfile.phoneNumber!.isEmpty) &&
             (userProfile.address == null || userProfile.address!.isEmpty);
@@ -238,6 +237,18 @@ class AppRouter {
                 debugPrint('GoRouter redirecting to /choose-roles due to null cached roleId');
                 return '/choose-roles';
               }
+
+              final phoneNumber = jsonMap['phone_number'] as String?;
+              final address = jsonMap['address'] as String?;
+              
+              final isNewUserWithoutProfile = (roleId == 2 || roleId == 3) &&
+                  (phoneNumber == null || phoneNumber.isEmpty) &&
+                  (address == null || address.isEmpty);
+
+              if (isNewUserWithoutProfile) {
+                debugPrint('GoRouter redirecting to /choose-roles because cached profile is incomplete');
+                return '/choose-roles';
+              }
               
               if (roleId == 4) { // contractor_vendor
                 if (jsonMap['status'] == 'pending_verification') {
@@ -320,15 +331,22 @@ class AppRouter {
         path: '/choose-roles',
         name: 'choose-roles',
         builder: (context, state) {
-          return const ChooseRolesPage();
+          final extra = state.extra as Map<String, dynamic>?;
+          return ChooseRolesPage(tempData: extra);
         },
       ),
       GoRoute(
         path: '/setup-profile',
         name: 'setup-profile',
         builder: (context, state) {
-          final String role = state.extra as String? ?? 'client';
-          return SetupProfilePage(role: role);
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          final roleId = extra['roleId'] as int?;
+          
+          String roleStr = 'client';
+          if (roleId == 4) roleStr = 'contractor';
+          else if (roleId == 3) roleStr = 'architect';
+
+          return SetupProfilePage(role: roleStr, tempData: extra);
         },
       ),
       GoRoute(
@@ -617,6 +635,18 @@ class AppRouter {
           final id = state.pathParameters['portfolioId'] ?? '';
           return PortfolioDetailPageProvider(portfolioId: id);
         },
+      ),
+
+      GoRoute(
+        path: '/design-request',
+        name: 'design-request',
+        builder: (context, state) => const DesignRequestPageProvider(),
+      ),
+
+      GoRoute(
+        path: '/build-request',
+        name: 'build-request',
+        builder: (context, state) => const BuildRequestPageProvider(),
       ),
 
       // Contoh CRUD

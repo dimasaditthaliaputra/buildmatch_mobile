@@ -32,7 +32,7 @@ class ClientProjectBloc extends Bloc<ClientProjectEvent, ClientProjectState> {
       emit(ClientProjectLoaded(
         projects: _penawaranCache,
         filteredProjects: _penawaranCache,
-        currentTab: 0,
+        currentTab: 1,
       ));
     } catch (e) {
       emit(ClientProjectError(message: e.toString()));
@@ -49,7 +49,7 @@ class ClientProjectBloc extends Bloc<ClientProjectEvent, ClientProjectState> {
       emit(ClientProjectLoaded(
         projects: _allProjectsCache,
         filteredProjects: _allProjectsCache,
-        currentTab: 1,
+        currentTab: 0,
       ));
     } catch (e) {
       emit(ClientProjectError(message: e.toString()));

@@ -99,12 +99,26 @@ class _SettingProfilePageState extends State<SettingProfilePage> {
       listener: (context, state) {
         if (state is SettingUpdateSuccess) {
           SnackbarUtils.showSuccess('Profil berhasil diperbarui!');
-          // Pop back to settings after a short delay so the snackbar is visible.
           Future.delayed(const Duration(milliseconds: 400), () {
-            if (context.mounted && context.canPop()) context.pop();
+            if (context.mounted && context.canPop()) context.pop(true);
           });
         } else if (state is SettingUpdateError) {
-          SnackbarUtils.showError(state.message);
+          String errMsg = state.message;
+          final lower = errMsg.toLowerCase();
+          
+          if (lower.contains('xhr') || lower.contains('xmlhttprequest') || lower.contains('500') || lower.contains('connection refused') || lower.contains('socket')) {
+            errMsg = 'Terjadi Kesalahan pada Server (Periksa koneksi Anda)';
+          } else if (lower.contains('nama lengkap') || lower.contains('name') || lower.contains('full_name')) {
+            errMsg = 'Nama Lengkap Harus Diisi';
+          } else if (lower.contains('alamat') || lower.contains('address')) {
+            errMsg = 'Alamat Harus Diisi';
+          } else if (lower.contains('nomor telepon') || lower.contains('phone')) {
+            errMsg = 'Nomor Telepon Harus Diisi';
+          } else if (lower.length > 50) {
+            errMsg = 'Terjadi Kesalahan';
+          }
+          
+          SnackbarUtils.showError(errMsg);
         }
       },
       child: Scaffold(

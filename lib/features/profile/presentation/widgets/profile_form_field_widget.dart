@@ -5,7 +5,7 @@ import 'package:buildmatch_mobile/core/widgets/global_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-class ProfileFormFieldWidget extends StatelessWidget {
+class ProfileFormFieldWidget extends StatefulWidget {
   final TextEditingController controller;
   final String label;
   final String? hintText;
@@ -32,26 +32,56 @@ class ProfileFormFieldWidget extends StatelessWidget {
   });
 
   @override
+  State<ProfileFormFieldWidget> createState() => _ProfileFormFieldWidgetState();
+}
+
+class _ProfileFormFieldWidgetState extends State<ProfileFormFieldWidget> {
+  final _fieldKey = GlobalKey<FormFieldState<String>>();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_handleControllerChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfileFormFieldWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.controller != oldWidget.controller) {
+      oldWidget.controller.removeListener(_handleControllerChanged);
+      widget.controller.addListener(_handleControllerChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_handleControllerChanged);
+    super.dispose();
+  }
+
+  void _handleControllerChanged() {
+    if (_fieldKey.currentState != null) {
+      if (_fieldKey.currentState!.value != widget.controller.text) {
+        _fieldKey.currentState!.didChange(widget.controller.text);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final double labelFontSize = (context.screenWidth * 0.038).clamp(13.0, 16.0);
     final double inputFontSize = (context.screenWidth * 0.038).clamp(13.0, 15.0);
 
     return FormField<String>(
-      validator: validator,
-      initialValue: controller.text,
+      key: _fieldKey,
+      validator: widget.validator,
+      initialValue: widget.controller.text,
       builder: (FormFieldState<String> state) {
-        // Synchronize FormFieldState with TextEditingController changes
-        controller.addListener(() {
-          if (state.value != controller.text) {
-            state.didChange(controller.text);
-          }
-        });
-
         final hasError = state.hasError;
 
         // Auto-assign digitsOnly formatter for numbers and phone types if no formatters are specified
-        final formatters = inputFormatters ??
-            ((keyboardType == TextInputType.number || keyboardType == TextInputType.phone)
+        final formatters = widget.inputFormatters ??
+            ((widget.keyboardType == TextInputType.number || widget.keyboardType == TextInputType.phone)
                 ? [FilteringTextInputFormatter.digitsOnly]
                 : null);
 
@@ -59,7 +89,7 @@ class ProfileFormFieldWidget extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              label,
+              widget.label,
               style: AppTextStyles.bodyMedium.copyWith(
                 fontSize: labelFontSize,
                 fontWeight: FontWeight.w600,
@@ -77,15 +107,15 @@ class ProfileFormFieldWidget extends StatelessWidget {
                 ),
               ),
               child: Row(
-                crossAxisAlignment: maxLines > 1
+                crossAxisAlignment: widget.maxLines > 1
                     ? CrossAxisAlignment.start
                     : CrossAxisAlignment.center,
                 children: [
-                  if (prefixIcon != null) ...[
+                  if (widget.prefixIcon != null) ...[
                     const SizedBox(width: 14),
                     Padding(
                       padding: EdgeInsets.only(
-                        top: maxLines > 1 ? 14 : 0,
+                        top: widget.maxLines > 1 ? 14 : 0,
                       ),
                       child: IconTheme(
                         data: IconThemeData(
@@ -93,20 +123,20 @@ class ProfileFormFieldWidget extends StatelessWidget {
                               ? Colors.redAccent
                               : AppColors.primary.withValues(alpha: 0.8),
                         ),
-                        child: prefixIcon!,
+                        child: widget.prefixIcon!,
                       ),
                     ),
                   ],
                   Expanded(
                     child: GlobalTextField(
-                      controller: controller,
-                      hintText: hintText ?? '',
-                      maxLines: maxLines,
-                      keyboardType: keyboardType,
+                      controller: widget.controller,
+                      hintText: widget.hintText ?? '',
+                      maxLines: widget.maxLines,
+                      keyboardType: widget.keyboardType,
                       inputFormatters: formatters,
                       onChanged: (val) {
                         state.didChange(val);
-                        if (onChanged != null) onChanged!(val);
+                        if (widget.onChanged != null) widget.onChanged!(val);
                       },
                       fillColor: Colors.transparent,
                       textStyle: AppTextStyles.bodyMedium.copyWith(
@@ -125,14 +155,14 @@ class ProfileFormFieldWidget extends StatelessWidget {
                       border: InputBorder.none,
                     ),
                   ),
-                  if (suffixIcon != null) ...[
+                  if (widget.suffixIcon != null) ...[
                     IconTheme(
                       data: IconThemeData(
                         color: hasError
                             ? Colors.redAccent
                             : AppColors.textSecondaryDark.withOpacity(0.7),
                       ),
-                      child: suffixIcon!,
+                      child: widget.suffixIcon!,
                     ),
                     const SizedBox(width: 14),
                   ],

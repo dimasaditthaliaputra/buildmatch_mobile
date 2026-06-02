@@ -40,6 +40,13 @@ class _AuthPageState extends State<AuthPage> {
               });
             } else if (state is AuthRegisterSuccess) {
               context.go('/otp', extra: state.user.email);
+            } else if (state is AuthRegisterTemporarySuccess) {
+              final Map<String, dynamic> tempData = {
+                'email': state.email,
+                'password': state.password,
+                'name': state.name,
+              };
+              context.go('/choose-roles', extra: tempData);
             } else if (state is AuthGoogleRegisterSuccess) {
               context.go('/choose-roles');
             } else if (state is AuthError) {

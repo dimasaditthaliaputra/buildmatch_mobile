@@ -48,50 +48,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthRegisterRequested event,
     Emitter<AuthState> emit,
   ) async {
-    emit(AuthLoading());
-    try {
-      // Clear old cache to avoid race conditions
-      try {
-        await sl<LocalStorageService>().remove('cached_user_profile');
-      } catch (_) {}
-
-      final result = await registerUseCase(
-        event.email,
-        event.password,
-        event.name,
-      );
-      
-      bool shouldAttemptLogin = false;
-      dynamic registerFailure;
-      dynamic registerUser;
-
-      result.fold(
-        (failure) {
-          registerFailure = failure;
-          final String errorMsg = failure.message.toLowerCase();
-          if (errorMsg.contains('already registered') || errorMsg.contains('already exists')) {
-            shouldAttemptLogin = true;
-          }
-        },
-        (user) {
-          registerUser = user;
-        },
-      );
-
-      if (shouldAttemptLogin) {
-        final loginResult = await loginUseCase(event.email, event.password);
-        loginResult.fold(
-          (loginFailure) => emit(AuthError(registerFailure.message)),
-          (user) => emit(AuthSuccess(user)),
-        );
-      } else if (registerFailure != null) {
-        emit(AuthError(registerFailure.message));
-      } else if (registerUser != null) {
-        emit(AuthRegisterSuccess(registerUser));
-      }
-    } catch (e) {
-      emit(AuthError('Terjadi kesalahan tidak terduga: ${e.toString()}'));
-    }
+    // Only save the data temporarily in state
+    // We defer the actual signUp process to Setup Profile page
+    emit(AuthRegisterTemporarySuccess(
+      email: event.email,
+      password: event.password,
+      name: event.name,
+    ));
   }
 
   Future<void> _onLogout(

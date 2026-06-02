@@ -1,0 +1,129 @@
+import 'package:buildmatch_mobile/core/utils/snackbar_utils.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:buildmatch_mobile/core/utils/date_formatter.dart';
+import '../models/client_project_model.dart';
+
+abstract class ClientProjectRemoteDataSource {
+  Future<List<ClientProjectModel>> getPenawaranProjects(String clientId);
+  Future<List<ClientProjectModel>> getAllProjects(String clientId);
+}
+
+class ClientProjectRemoteDataSourceImpl implements ClientProjectRemoteDataSource {
+  final SupabaseClient client;
+
+  ClientProjectRemoteDataSourceImpl({SupabaseClient? client})
+      : client = client ?? Supabase.instance.client;
+
+  @override
+  Future<List<ClientProjectModel>> getPenawaranProjects(String clientId) async {
+    try {
+      final actualClientId = clientId == 'current_user' 
+          ? client.auth.currentUser!.id 
+          : clientId;
+
+      final response = await client
+          .from('projects')
+          .select('''
+            *,
+            architect:architect_id(full_name),
+            contractor:contractor_id(full_name)
+          ''')
+          .eq('client_id', actualClientId)
+          .order('created_at', ascending: false);
+
+      final filteredList = response.where((json) {
+        final category = json['category'];
+        final architectId = json['architect_id'];
+        final contractorId = json['contractor_id'];
+
+        if (category == 'design_request' && architectId == null) {
+          return true;
+        }
+        if (category == 'build_request' && contractorId == null) {
+          return true;
+        }
+        return false;
+      }).toList();
+
+      return _mapToModels(filteredList);
+    } catch (e) {
+      SnackbarUtils.showError('Terjadi kesalahan saat mengambil data, coba lagi nanti');
+      return [];
+    }
+  }
+
+  @override
+  Future<List<ClientProjectModel>> getAllProjects(String clientId) async {
+    try {
+      final actualClientId = clientId == 'current_user' 
+          ? client.auth.currentUser!.id 
+          : clientId;
+
+      final response = await client
+          .from('projects')
+          .select('''
+            *,
+            architect:architect_id(full_name),
+            contractor:contractor_id(full_name)
+          ''')
+          .eq('client_id', actualClientId)
+          .order('created_at', ascending: false);
+
+      final filteredList = response.where((json) {
+        final category = json['category'];
+        final architectId = json['architect_id'];
+        final contractorId = json['contractor_id'];
+
+        if (category == 'design_request' && architectId == null) {
+          return false;
+        }
+        if (category == 'build_request' && contractorId == null) {
+          return false;
+        }
+        return true;
+      }).toList();
+
+      return _mapToModels(filteredList);
+    } catch (e) {
+      SnackbarUtils.showError('Terjadi kesalahan saat mengambil data, coba lagi nanti');
+      return [];
+    }
+  }
+
+  List<ClientProjectModel> _mapToModels(List<dynamic> data) {
+    return data.map((json) {
+      String status = 'MENUNGGU';
+      if (json['status'] == 'in_progress') status = 'BERJALAN';
+      if (json['status'] == 'completed') status = 'SELESAI';
+      if (json['status'] == 'review') status = 'REVIEW';
+
+      String type = 'KONTRAKTOR';
+      if (json['category'] == 'design_request') type = 'ARSITEK';
+
+      String? profName;
+      if (json['contractor'] != null) {
+        profName = json['contractor']['full_name'];
+      } else if (json['architect'] != null) {
+        profName = json['architect']['full_name'];
+      }
+
+      return ClientProjectModel(
+        id: json['id'],
+        name: json['title'] ?? '',
+        location: json['location'] ?? '',
+        startDate: DateFormatter.formatString(json['start_date']),
+        status: status,
+        phase: 'Fase 1', 
+        progressPercent: 0.0,
+        professionalName: profName,
+        professionalType: type,
+        endDate: json['end_date'] != null 
+            ? DateFormatter.formatString(json['end_date'])
+            : null,
+        deadline: json['deadline'] != null
+            ? DateFormatter.formatString(json['deadline'])
+            : null,
+      );
+    }).toList();
+  }
+}

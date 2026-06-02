@@ -64,7 +64,6 @@ class ProjectListingCard extends StatelessWidget {
       width: double.infinity,
       child: ProjectCard(
         onTap: onDetailTap,
-        buttonText: 'Lihat Detail',
         infoItems: [
           AppCardInfo(
             label: 'Rentang Harga',

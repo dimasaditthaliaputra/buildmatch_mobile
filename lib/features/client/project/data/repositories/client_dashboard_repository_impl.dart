@@ -1,14 +1,15 @@
+import 'package:buildmatch_mobile/features/client/dashboard/data/datasources/client_dashboard_remote_data_source.dart';
+
 import '../../../dashboard/domain/entities/client_dashboard_entity.dart';
 import '../../../dashboard/domain/repositories/client_dashboard_repository.dart';
-import '../datasources/client_dashboard_local_data_source.dart';
 
 class ClientDashboardRepositoryImpl implements ClientDashboardRepository {
-  final ClientDashboardLocalDataSource localDataSource;
+  final ClientDashboardRemoteDataSource remoteDataSource;
 
-  ClientDashboardRepositoryImpl({required this.localDataSource});
+  ClientDashboardRepositoryImpl({required this.remoteDataSource});
 
   @override
   Future<ClientDashboardEntity> getDashboardData(String clientId) async {
-    return await localDataSource.getDashboardData(clientId);
+    return await remoteDataSource.getDashboardData(clientId);
   }
 }

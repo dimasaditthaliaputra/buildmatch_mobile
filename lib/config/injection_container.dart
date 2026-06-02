@@ -124,30 +124,26 @@ import '../features/contractor/domain/usecases/get_contractor_progres_usecases.d
 import '../features/contractor/presentation/bloc/contractor_add_progres_bloc.dart';
 
 // Architect Dashboard Feature
-import 'package:buildmatch_mobile/features/architect/presentation/pages/architect_dashboard_page.dart';
 import 'package:buildmatch_mobile/features/architect/data/datasources/architect_dashboard_remote_datasource.dart';
 import 'package:buildmatch_mobile/features/architect/data/repositories/architect_dashboard_repository_impl.dart';
 import 'package:buildmatch_mobile/features/architect/domain/repositories/architect_dashboard_repository.dart';
 import 'package:buildmatch_mobile/features/architect/domain/usecases/get_architect_dashboard_usecase.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_dashboard_bloc.dart';
 // Architect Project List Feature
-import '../features/architect/presentation/pages/architect_project_detail_page.dart';
-import 'package:buildmatch_mobile/features/architect/domain/usecases/get_all_project.dart';
-import 'package:buildmatch_mobile/features/architect/domain/usecases/get_project_by_status.dart';
 import 'package:buildmatch_mobile/features/architect/domain/repositories/architect_project_list_repository.dart';
 import 'package:buildmatch_mobile/features/architect/data/datasources/architect_project_list_datasource.dart';
 import 'package:buildmatch_mobile/features/architect/data/repositories/architect_project_list_impl.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_project_list_bloc.dart';
 
 // Client Dashboard Feature
-import '../features/client/project/data/datasources/client_dashboard_local_data_source.dart';
+import '../features/client/dashboard/data/datasources/client_dashboard_remote_data_source.dart';
 import '../features/client/project/data/repositories/client_dashboard_repository_impl.dart';
 import '../features/client/dashboard/domain/repositories/client_dashboard_repository.dart';
 import '../features/client/dashboard/domain/usecase/get_client_dashboard_usecase.dart';
 import '../features/client/dashboard/presentation/bloc/client_dashboard_bloc.dart';
 
 // Client Project Feature
-import '../features/client/project/data/datasources/client_project_local_data_source.dart';
+import '../features/client/project/data/datasources/client_project_remote_data_source.dart';
 import '../features/client/project/data/repositories/client_project_repository_impl.dart';
 import '../features/client/project/domain/repositories/client_project_repository.dart';
 import '../features/client/project/domain/usecases/get_client_projects_usecase.dart';
@@ -155,7 +151,6 @@ import '../features/client/project/presentation/bloc/client_project_bloc.dart';
 import '../features/client/project/presentation/bloc/client_project_detail_bloc.dart';
 
 // milestone contractor
-import '../features/milestone/presentation/pages/milestone_contractor_page.dart';
 import '../features/milestone/data/datasources/milestone_contractor_local_data_source.dart';
 import '../features/milestone/data/repositories/milestone_contractor_repository_impl.dart';
 import '../features/milestone/domain/repositories/milestone_contractor_repository.dart';
@@ -228,6 +223,20 @@ import '../features/milestone/data/repositories/client_milestone_repository_impl
 import '../features/milestone/domain/repositories/client_milestone_repository.dart';
 import '../features/milestone/domain/usecases/get_client_milestones_usecase.dart';
 import '../features/milestone/presentation/bloc/client_milestone_bloc.dart';
+
+// Client Design Request Feature
+import '../features/client/design_request/data/datasources/design_request_remote_datasource.dart';
+import '../features/client/design_request/data/repositories/design_request_repository_impl.dart';
+import '../features/client/design_request/domain/repositories/design_request_repository.dart';
+import '../features/client/design_request/domain/usecases/submit_design_request_usecase.dart';
+import '../features/client/design_request/presentation/bloc/design_request_bloc.dart';
+
+// Client Build Request Feature
+import '../features/client/build_request/data/datasources/build_request_remote_datasource.dart';
+import '../features/client/build_request/data/repositories/build_request_repository_impl.dart';
+import '../features/client/build_request/domain/repositories/build_request_repository.dart';
+import '../features/client/build_request/domain/usecases/submit_build_request_usecase.dart';
+import '../features/client/build_request/presentation/bloc/build_request_bloc.dart';
 
 final sl = GetIt.instance;
 
@@ -313,6 +322,21 @@ Future<void> init() async {
   initMitraProfile();
   initMitraPortfolio();
   initClientMilestone();
+  initDesignRequest();
+  initBuildRequest();
+}
+
+void initDesignRequest() {
+  sl.registerFactory(
+    () => DesignRequestBloc(submitDesignRequestUseCase: sl()),
+  );
+  sl.registerLazySingleton(() => SubmitDesignRequestUseCase(sl()));
+  sl.registerLazySingleton<DesignRequestRepository>(
+    () => DesignRequestRepositoryImpl(remoteDataSource: sl()),
+  );
+  sl.registerLazySingleton<DesignRequestRemoteDataSource>(
+    () => DesignRequestRemoteDataSourceImpl(),
+  );
 }
 
 void initContractorDashboard() {
@@ -422,7 +446,11 @@ void initProjectContractorList() {
 }
 
 void initProfileSetup() {
-  sl.registerFactory(() => ProfileBloc(setupProfileUseCase: sl()));
+  sl.registerFactory(() => ProfileBloc(
+    setupProfileUseCase: sl(),
+    registerUseCase: sl(),
+    loginUseCase: sl(),
+  ));
   sl.registerLazySingleton(() => SetupProfileUseCase(sl()));
   sl.registerLazySingleton<ProfileRepository>(
     () => ProfileRepositoryImpl(
@@ -527,10 +555,10 @@ void initClientDashboard() {
   sl.registerFactory(() => ClientDashboardBloc(getDashboardUseCase: sl()));
   sl.registerLazySingleton(() => GetClientDashboardUseCase(repository: sl()));
   sl.registerLazySingleton<ClientDashboardRepository>(
-    () => ClientDashboardRepositoryImpl(localDataSource: sl()),
+    () => ClientDashboardRepositoryImpl(remoteDataSource: sl()),
   );
-  sl.registerLazySingleton<ClientDashboardLocalDataSource>(
-    () => ClientDashboardLocalDataSourceImpl(),
+  sl.registerLazySingleton<ClientDashboardRemoteDataSource>(
+    () => ClientDashboardRemoteDataSourceImpl(),
   );
 }
 
@@ -545,10 +573,10 @@ void initClientProject() {
   sl.registerLazySingleton(() => GetClientPenawaranUseCase(repository: sl()));
   sl.registerLazySingleton(() => GetClientAllProjectsUseCase(repository: sl()));
   sl.registerLazySingleton<ClientProjectRepository>(
-    () => ClientProjectRepositoryImpl(localDataSource: sl()),
+    () => ClientProjectRepositoryImpl(remoteDataSource: sl()),
   );
-  sl.registerLazySingleton<ClientProjectLocalDataSource>(
-    () => ClientProjectLocalDataSourceImpl(),
+  sl.registerLazySingleton<ClientProjectRemoteDataSource>(
+    () => ClientProjectRemoteDataSourceImpl(),
   );
 }
 
@@ -786,3 +814,16 @@ void initMitraPortfolio() {
     () => PortfolioRemoteDataSourceImpl(),
   );
 }
+
+void initBuildRequest() {
+  sl.registerFactory(
+    () => BuildRequestBloc(submitUseCase: sl()),
+  );
+  sl.registerLazySingleton(() => SubmitBuildRequestUseCase(sl()));
+  sl.registerLazySingleton<BuildRequestRepository>(
+    () => BuildRequestRepositoryImpl(remoteDataSource: sl()),
+  );
+  sl.registerLazySingleton<BuildRequestRemoteDataSource>(
+    () => BuildRequestRemoteDataSourceImpl(),
+  );
+}

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:buildmatch_mobile/core/theme/app_colors.dart';
 import 'package:buildmatch_mobile/core/theme/app_text_styles.dart';
-import 'package:buildmatch_mobile/core/utils/screen_size.dart';
 import 'package:buildmatch_mobile/core/widgets/global_card.dart';
 import '../../../domain/entities/architect_dashboard_entity.dart';
 

@@ -10,9 +10,15 @@ abstract class ProfileEvent extends Equatable {
 
 class SubmitProfileEvent extends ProfileEvent {
   final ProfileEntity profile;
+  final String email;
+  final String password;
 
-  const SubmitProfileEvent(this.profile);
+  const SubmitProfileEvent({
+    required this.profile,
+    required this.email,
+    required this.password,
+  });
 
   @override
-  List<Object?> get props => [profile];
+  List<Object?> get props => [profile, email, password];
 }

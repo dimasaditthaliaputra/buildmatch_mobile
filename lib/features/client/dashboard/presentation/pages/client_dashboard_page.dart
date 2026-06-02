@@ -146,8 +146,12 @@ class _ClientDashboardPageState extends State<ClientDashboardPage> {
                   const SizedBox(height: 20),
 
                   ClientActionCardsWidget(
-                    onDesainBaru: () {},
-                    onCariKontraktor: () {},
+                    onDesainBaru: () {
+                      context.push('/design-request');
+                    },
+                    onCariKontraktor: () {
+                      context.push('/build-request');
+                    },
                     onListPenawaran: () {},
                     onProyekBerjalan: () {},
                   ),

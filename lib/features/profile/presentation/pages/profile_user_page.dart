@@ -21,22 +21,24 @@ import '../widgets/profile_form_field_widget.dart';
 
 class SetupProfilePage extends StatelessWidget {
   final String role;
+  final Map<String, dynamic> tempData;
 
-  const SetupProfilePage({super.key, required this.role});
+  const SetupProfilePage({super.key, required this.role, required this.tempData});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<ProfileBloc>(
       create: (context) => sl<ProfileBloc>(),
-      child: SetupProfileView(role: role),
+      child: SetupProfileView(role: role, tempData: tempData),
     );
   }
 }
 
 class SetupProfileView extends StatefulWidget {
   final String role;
+  final Map<String, dynamic> tempData;
 
-  const SetupProfileView({super.key, required this.role});
+  const SetupProfileView({super.key, required this.role, required this.tempData});
 
   @override
   State<SetupProfileView> createState() => _SetupProfileViewState();
@@ -133,7 +135,11 @@ class _SetupProfileViewState extends State<SetupProfileView> {
       certificationFile: _isContractor ? _certificationFile : null,
     );
 
-    context.read<ProfileBloc>().add(SubmitProfileEvent(profile));
+    context.read<ProfileBloc>().add(SubmitProfileEvent(
+      profile: profile,
+      email: widget.tempData['email'] ?? '',
+      password: widget.tempData['password'] ?? '',
+    ));
   }
 
   @override

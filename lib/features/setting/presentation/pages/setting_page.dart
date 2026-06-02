@@ -153,10 +153,15 @@ class SettingPage extends StatelessWidget {
                             Icons.chevron_right_rounded,
                             color: AppColors.textSecondaryDark,
                           ),
-                          onTap: () => context.push(
-                            '/setting-edit-profile',
-                            extra: user,
-                          ),
+                          onTap: () async {
+                            final didUpdate = await context.push<bool>(
+                              '/setting-edit-profile',
+                              extra: user,
+                            );
+                            if (didUpdate == true && context.mounted) {
+                              context.read<SettingBloc>().add(const LoadUserProfileEvent());
+                            }
+                          },
                         ),
                         if (roleId == 3 ||
                             roleId == 4) ...[

@@ -1,5 +1,7 @@
-import '../../domain/entities/roles_entity.dart';
-import '../../domain/repositories/roles_repository.dart';
+import 'package:buildmatch_mobile/core/error/failures.dart';
+import 'package:buildmatch_mobile/features/auth/domain/entities/roles_entity.dart';
+import 'package:buildmatch_mobile/features/auth/domain/repositories/roles_repository.dart';
+import 'package:dartz/dartz.dart';
 import '../datasources/roles_local_data_source.dart';
 
 class RolesRepositoryImpl implements RolesRepository {
@@ -8,7 +10,12 @@ class RolesRepositoryImpl implements RolesRepository {
   RolesRepositoryImpl({required this.localDataSource});
 
   @override
-  List<RolesEntity> getData() {
-    return localDataSource.getOnboardingData();
+  Future<Either<Failure, List<RolesEntity>>> getData() async {
+    try {
+      final roles = localDataSource.getOnboardingData();
+      return Right(roles);
+    } catch (e) {
+      return const Left(ServerFailure('Terjadi kesalahan pada server'));
+    }
   }
 }
