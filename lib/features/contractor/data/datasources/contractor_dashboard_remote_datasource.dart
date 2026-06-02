@@ -85,6 +85,7 @@ class ContractorDashboardRemoteDataSourceImpl
         .from('projects')
         .select()
         .isFilter('contractor_id', null)
+        .eq('category', 'build_request')
         .order('created_at', ascending: false)
         .limit(2);
 
