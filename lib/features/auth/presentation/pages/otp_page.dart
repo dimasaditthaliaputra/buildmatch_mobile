@@ -86,7 +86,7 @@ class _OtpPageState extends State<OtpPage> {
       _startNewTimer(prefs);
       SnackbarUtils.showSuccess('Kode OTP telah dikirim ulang ke ${widget.email}');
     } catch (e) {
-      SnackbarUtils.showError('Gagal mengirim ulang kode: ${e.toString()}');
+      SnackbarUtils.showAuthError(e.toString());
     }
   }
 
@@ -107,10 +107,10 @@ class _OtpPageState extends State<OtpPage> {
       }
     } on AuthException catch (e) {
       setState(() => _hasError = true);
-      SnackbarUtils.showError(e.message);
+      SnackbarUtils.showAuthError(e.message);
     } catch (e) {
       setState(() => _hasError = true);
-      SnackbarUtils.showError('Verifikasi gagal. Coba lagi.');
+      SnackbarUtils.showAuthError(e.toString());
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

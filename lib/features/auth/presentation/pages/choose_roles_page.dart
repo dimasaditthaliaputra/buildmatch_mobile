@@ -76,7 +76,7 @@ class _ChooseRolesViewState extends State<ChooseRolesView> {
               context.go('/setup-profile', extra: 'client');
             }
           } else if (state is RolesFailure) {
-            SnackbarUtils.showError(state.errorMessage);
+            SnackbarUtils.showAuthError(state.errorMessage);
           }
         },
         builder: (context, state) {

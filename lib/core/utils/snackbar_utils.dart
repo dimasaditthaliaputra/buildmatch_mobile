@@ -21,6 +21,66 @@ class SnackbarUtils {
     );
   }
 
+  static void showAuthError(String rawMessage) {
+    showError(getFriendlyAuthErrorMessage(rawMessage));
+  }
+
+  static String getFriendlyAuthErrorMessage(String rawMessage) {
+    final String cleanMessage = rawMessage.toLowerCase();
+
+    if (cleanMessage.contains('invalid login credentials') ||
+        cleanMessage.contains('invalid credential') ||
+        cleanMessage.contains('kredensial login tidak valid') ||
+        cleanMessage.contains('kredensial tidak valid') ||
+        cleanMessage.contains('email atau kata sandi salah') ||
+        cleanMessage.contains('email/password salah') ||
+        cleanMessage.contains('password is incorrect') ||
+        cleanMessage.contains('invalid_credentials')) {
+      return 'Email atau kata sandi salah.';
+    }
+
+    if (cleanMessage.contains('already registered') ||
+        cleanMessage.contains('already exists') ||
+        cleanMessage.contains('email already in use') ||
+        cleanMessage.contains('signup_email_exists') ||
+        cleanMessage.contains('user already registered') ||
+        cleanMessage.contains('akun sudah terdaftar')) {
+      return 'Akun sudah terdaftar.';
+    }
+
+    if (cleanMessage.contains('email not confirmed') ||
+        cleanMessage.contains('email not verified') ||
+        cleanMessage.contains('belum dikonfirmasi') ||
+        cleanMessage.contains('email belum terverifikasi')) {
+      return 'Email belum terverifikasi.';
+    }
+
+    if (cleanMessage.contains('invalid otp') ||
+        cleanMessage.contains('token has expired') ||
+        cleanMessage.contains('invalid token') ||
+        cleanMessage.contains('expired token') ||
+        cleanMessage.contains('token has expired or is invalid') ||
+        cleanMessage.contains('kode verifikasi salah') ||
+        cleanMessage.contains('otp salah')) {
+      return 'Kode verifikasi salah atau kedaluwarsa.';
+    }
+
+    if (cleanMessage.contains('otp expired') ||
+        cleanMessage.contains('kode verifikasi kedaluwarsa') ||
+        cleanMessage.contains('otp kedaluwarsa')) {
+      return 'Kode verifikasi telah kedaluwarsa.';
+    }
+
+    if (cleanMessage.contains('cancelled') ||
+        cleanMessage.contains('canceled') ||
+        cleanMessage.contains('dibatalkan')) {
+      return 'Proses masuk dibatalkan.';
+    }
+
+    // Default fallback for any other/technical/server errors
+    return 'Terjadi kesalahan pada server.';
+  }
+
   static void showSuccess(String message) {
     _showSnackbar(
       title: 'Berhasil',
