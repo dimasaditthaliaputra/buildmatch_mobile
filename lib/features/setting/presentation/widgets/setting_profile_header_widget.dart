@@ -8,13 +8,13 @@ import '../../../../../core/utils/screen_size.dart';
 class SettingProfileHeaderWidget extends StatelessWidget {
   final String? avatarUrl;
   final String displayName;
-  final String roleName;
+  final int? roleId;
 
   const SettingProfileHeaderWidget({
     super.key,
     this.avatarUrl,
     required this.displayName,
-    required this.roleName,
+    required this.roleId,
   });
 
   @override
@@ -64,7 +64,7 @@ class SettingProfileHeaderWidget extends StatelessWidget {
 
         // ---- Role badge ----
         Text(
-          _roleLabel(roleName),
+          _roleLabel(roleId),
           style: AppTextStyles.bodyMedium.copyWith(
             color: AppColors.textSecondaryDark,
           ),
@@ -84,11 +84,11 @@ class SettingProfileHeaderWidget extends StatelessWidget {
     );
   }
 
-  String _roleLabel(String role) {
-    switch (role.toLowerCase()) {
-      case 'arsitek':
+  String _roleLabel(int? role) {
+    switch (role) {
+      case 3:
         return 'Arsitek';
-      case 'kontraktor':
+      case 4:
         return 'Kontraktor';
       default:
         return 'Klien';

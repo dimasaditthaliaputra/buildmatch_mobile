@@ -134,7 +134,13 @@ class _RegisterFormViewState extends State<RegisterFormView> {
                                     ? null
                                     : () {
                                         if (_formKey.currentState!.validate()) {
-                                          context.go('/otp');
+                                          context.read<AuthBloc>().add(
+                                            AuthRegisterRequested(
+                                              email: _emailController.text,
+                                              password: _passwordController.text,
+                                              name: _namaPenggunaController.text,
+                                            ),
+                                          );
                                         }
                                       },
                                 style: ElevatedButton.styleFrom(
@@ -155,7 +161,7 @@ class _RegisterFormViewState extends State<RegisterFormView> {
                                         ),
                                       )
                                     : Text(
-                                        'Masuk',
+                                        'Daftar',
                                         style: GoogleFonts.inter(
                                           fontSize: 16,
                                           fontWeight: FontWeight.w600,
@@ -196,7 +202,7 @@ class _RegisterFormViewState extends State<RegisterFormView> {
 
                         ElevatedButton(
                           onPressed: () {
-                            context.go('/dashboard-client');
+                            context.read<AuthBloc>().add(AuthGoogleRegisterRequested());
                           },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.white,

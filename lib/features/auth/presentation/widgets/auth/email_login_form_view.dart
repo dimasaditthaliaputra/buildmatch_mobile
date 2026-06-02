@@ -136,7 +136,12 @@ class _EmailLoginFormViewState extends State<EmailLoginFormView> {
                                     ? null
                                     : () {
                                         if (_formKey.currentState!.validate()) {
-                                          context.go('/dashboard-client');
+                                          context.read<AuthBloc>().add(
+                                            AuthLoginRequested(
+                                              email: _emailController.text.trim(),
+                                              password: _passwordController.text.trim(),
+                                            ),
+                                          );
                                         }
                                       },
                                 style: ElevatedButton.styleFrom(

@@ -9,6 +9,7 @@ abstract class AuthRepository {
     String password,
     String name,
   );
+  Future<Either<Failure, UserEntity>> loginWithGoogle();
   Future<Either<Failure, void>> logout();
   Future<Either<Failure, UserEntity?>> getCurrentUser();
 }

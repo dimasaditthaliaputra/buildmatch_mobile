@@ -10,6 +10,10 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/screen_size.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/global_header_background.dart';
+import '../../../../core/widgets/global_alert_dialog.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 import '../bloc/setting_bloc.dart';
 import '../bloc/setting_event.dart';
 import '../bloc/setting_state.dart';
@@ -22,8 +26,15 @@ class SettingPageProvider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<SettingBloc>(
-      create: (_) => sl<SettingBloc>()..add(const LoadUserProfileEvent()),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<SettingBloc>(
+          create: (_) => sl<SettingBloc>()..add(const LoadUserProfileEvent()),
+        ),
+        BlocProvider<AuthBloc>(
+          create: (_) => sl<AuthBloc>(),
+        ),
+      ],
       child: const SettingPage(),
     );
   }
@@ -34,17 +45,31 @@ class SettingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<SettingBloc, SettingState>(
-      listener: (context, state) {
-        if (state is SettingUpdateSuccess) {
-          SnackbarUtils.showSuccess('Profil berhasil diperbarui.');
-          context.read<SettingBloc>().add(const LoadUserProfileEvent());
-        } else if (state is SettingUpdateError) {
-          SnackbarUtils.showError(state.message);
-        } else if (state is SettingError) {
-          SnackbarUtils.showError(state.message);
-        }
-      },
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<SettingBloc, SettingState>(
+          listener: (context, state) {
+            if (state is SettingUpdateSuccess) {
+              SnackbarUtils.showSuccess('Profil berhasil diperbarui.');
+              context.read<SettingBloc>().add(const LoadUserProfileEvent());
+            } else if (state is SettingUpdateError) {
+              SnackbarUtils.showError(state.message);
+            } else if (state is SettingError) {
+              SnackbarUtils.showError(state.message);
+            }
+          },
+        ),
+        BlocListener<AuthBloc, AuthState>(
+          listener: (context, state) {
+            if (state is AuthLoggedOut) {
+              SnackbarUtils.showSuccess('Berhasil keluar akun.');
+              context.go('/auth');
+            } else if (state is AuthError) {
+              SnackbarUtils.showError(state.message);
+            }
+          },
+        ),
+      ],
       child: Scaffold(
         backgroundColor: AppColors.background,
         body: BlocBuilder<SettingBloc, SettingState>(
@@ -55,24 +80,24 @@ class SettingPage extends StatelessWidget {
 
             final SettingUserEntity user;
             final bool notifEnabled;
-            final String roleName;
+            final int? roleId;
 
             if (state is SettingLoaded) {
               user = state.user;
               notifEnabled = state.notificationEnabled;
-              roleName = user.roleName ?? 'client';
+              roleId = user.roleId;
             } else if (state is SettingUpdateLoading) {
               user = state.user;
               notifEnabled = true;
-              roleName = user.roleName ?? 'client';
+              roleId = user.roleId;
             } else if (state is SettingUpdateSuccess) {
               user = state.user;
               notifEnabled = true;
-              roleName = user.roleName ?? 'client';
+              roleId = user.roleId;
             } else if (state is SettingUpdateError) {
               user = state.user;
               notifEnabled = true;
-              roleName = user.roleName ?? 'client';
+              roleId = user.roleId;
             } else {
               // SettingError or SettingInitial: Show beautiful default placeholder view
               user = const SettingUserEntity(
@@ -82,11 +107,11 @@ class SettingPage extends StatelessWidget {
                 avatarUrl: null,
                 phoneNumber: '-',
                 address: '-',
-                roleId: 1,
+                roleId: 2,
                 roleName: 'client',
               );
               notifEnabled = true;
-              roleName = 'client';
+              roleId = 2;
             }
 
             return CustomScrollView(
@@ -95,7 +120,7 @@ class SettingPage extends StatelessWidget {
                   child: _SettingHeader(
                     avatarUrl: user.avatarUrl,
                     displayName: user.fullName ?? user.email,
-                    roleName: roleName,
+                    roleId: roleId,
                   ),
                 ),
 
@@ -108,7 +133,6 @@ class SettingPage extends StatelessWidget {
                   ),
                   sliver: SliverList(
                     delegate: SliverChildListDelegate([
-                      // ---- Bantuan & Dukungan ----
                       _SectionLabel(label: 'Bantuan & Dukungan'),
                       const SizedBox(height: 10),
                       CustomerServiceBannerWidget(
@@ -118,7 +142,6 @@ class SettingPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 24),
 
-                      // ---- Profil Saya ----
                       _SectionLabel(label: 'Profil Saya'),
                       const SizedBox(height: 10),
                       SettingMenuCardWidget(children: [
@@ -135,8 +158,8 @@ class SettingPage extends StatelessWidget {
                             extra: user,
                           ),
                         ),
-                        if (roleName == 'arsitek' ||
-                            roleName == 'kontraktor') ...[
+                        if (roleId == 3 ||
+                            roleId == 4) ...[
                           SettingMenuItemWidget(
                             icon: LucideIcons.folderOpen,
                             title: 'Portofolio',
@@ -193,6 +216,35 @@ class SettingPage extends StatelessWidget {
                       ]),
                       const SizedBox(height: 24),
 
+                      // ---- Sesi ----
+                      _SectionLabel(label: 'Sesi'),
+                      const SizedBox(height: 10),
+                      SettingMenuCardWidget(children: [
+                        SettingMenuItemWidget(
+                          icon: LucideIcons.logOut,
+                          iconColor: AppColors.error,
+                          iconBackgroundColor: AppColors.error.withValues(alpha: 0.1),
+                          title: 'Keluar Akun',
+                          titleColor: AppColors.error,
+                          subtitle: 'Keluar dari aplikasi BuildMatch',
+                          onTap: () {
+                            GlobalAlertDialog.show(
+                              context: context,
+                              title: 'Keluar Akun',
+                              message: 'Apakah Anda yakin ingin keluar dari akun BuildMatch Anda?',
+                              confirmText: 'Keluar',
+                              cancelText: 'Batal',
+                              isDangerous: true,
+                              icon: LucideIcons.logOut,
+                              onConfirm: () {
+                                context.read<AuthBloc>().add(AuthLogoutRequested());
+                              },
+                            );
+                          },
+                        ),
+                      ]),
+                      const SizedBox(height: 32),
+
                       // ---- App Version ----
                       Center(
                         child: Text(
@@ -221,12 +273,12 @@ class SettingPage extends StatelessWidget {
 class _SettingHeader extends StatelessWidget {
   final String? avatarUrl;
   final String displayName;
-  final String roleName;
+  final int? roleId;
 
   const _SettingHeader({
     required this.avatarUrl,
     required this.displayName,
-    required this.roleName,
+    required this.roleId,
   });
 
   @override
@@ -248,7 +300,7 @@ class _SettingHeader extends StatelessWidget {
           child: SettingProfileHeaderWidget(
             avatarUrl: avatarUrl,
             displayName: displayName,
-            roleName: roleName,
+            roleId: roleId,
           ),
         ),
       ],

@@ -27,6 +27,8 @@ import 'package:buildmatch_mobile/features/milestone/domain/usecases/get_archite
 import 'package:buildmatch_mobile/features/milestone/presentation/bloc/milestone_architect_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:buildmatch_mobile/services/local_storage_service.dart';
 
 // Profile Feature Clean Architecture Imports
 import '../features/contractor/data/datasources/contractor_milestone_local_data_source.dart';
@@ -36,6 +38,7 @@ import '../features/contractor/domain/usecases/contractor_get_system_milestones_
 import '../features/contractor/domain/usecases/contractor_publikasi_milestone_usecase.dart';
 
 import '../features/profile/data/datasources/profile_local_data_source.dart';
+import '../features/profile/data/datasources/profile_remote_data_source.dart';
 import '../features/profile/data/repositories/profile_repository_impl.dart';
 import '../features/profile/domain/repositories/profile_repository.dart';
 import '../features/profile/domain/usecases/setup_profile_usecase.dart';
@@ -49,6 +52,7 @@ import '../features/auth/domain/repositories/auth_repository.dart';
 import '../features/auth/domain/usecases/login_usecase.dart';
 import '../features/auth/domain/usecases/register_usecase.dart';
 import '../features/auth/domain/usecases/logout_usecase.dart';
+import '../features/auth/domain/usecases/login_with_google_usecase.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 
 // Roles Feature Clean Architecture Imports
@@ -228,11 +232,17 @@ import '../features/milestone/presentation/bloc/client_milestone_bloc.dart';
 final sl = GetIt.instance;
 
 Future<void> init() async {
+  // Local Storage Service
+  final sharedPreferences = await SharedPreferences.getInstance();
+  sl.registerLazySingleton(() => sharedPreferences);
+  sl.registerLazySingleton(() => LocalStorageService(sl()));
+
   sl.registerFactory(
     () => AuthBloc(
       loginUseCase: sl(),
       registerUseCase: sl(),
       logoutUseCase: sl(),
+      loginWithGoogleUseCase: sl(),
     ),
   );
 
@@ -258,6 +268,7 @@ Future<void> init() async {
   sl.registerLazySingleton(() => LoginUseCase(sl()));
   sl.registerLazySingleton(() => RegisterUseCase(sl()));
   sl.registerLazySingleton(() => LogoutUseCase(sl()));
+  sl.registerLazySingleton(() => LoginWithGoogleUseCase(sl()));
 
   sl.registerLazySingleton<AuthRepository>(
     () => AuthRepositoryImpl(remoteDataSource: sl()),
@@ -414,10 +425,16 @@ void initProfileSetup() {
   sl.registerFactory(() => ProfileBloc(setupProfileUseCase: sl()));
   sl.registerLazySingleton(() => SetupProfileUseCase(sl()));
   sl.registerLazySingleton<ProfileRepository>(
-    () => ProfileRepositoryImpl(localDataSource: sl()),
+    () => ProfileRepositoryImpl(
+      localDataSource: sl(),
+      remoteDataSource: sl(),
+    ),
   );
   sl.registerLazySingleton<ProfileLocalDataSource>(
     () => ProfileLocalDataSourceImpl(),
+  );
+  sl.registerLazySingleton<ProfileRemoteDataSource>(
+    () => ProfileRemoteDataSourceImpl(),
   );
 }
 
@@ -674,7 +691,10 @@ void initSetting() {
   sl.registerLazySingleton(() => UpdateUserProfileUseCase(sl()));
   // Repository
   sl.registerLazySingleton<SettingRepository>(
-    () => SettingRepositoryImpl(remoteDataSource: sl()),
+    () => SettingRepositoryImpl(
+      remoteDataSource: sl(),
+      localStorageService: sl(),
+    ),
   );
   // Data Source
   sl.registerLazySingleton<SettingRemoteDataSource>(

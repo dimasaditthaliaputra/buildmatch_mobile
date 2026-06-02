@@ -1,7 +1,8 @@
 import 'package:buildmatch_mobile/core/theme/app_text_styles.dart';
 import 'package:buildmatch_mobile/core/widgets/logo.dart';
-import 'package:buildmatch_mobile/core/widgets/error_state_view.dart';
 import 'package:buildmatch_mobile/core/utils/snackbar_utils.dart';
+import 'package:buildmatch_mobile/core/utils/permission_utils.dart';
+import 'package:buildmatch_mobile/core/routes/app_router.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -60,9 +61,21 @@ class _SplashScreenState extends State<SplashScreen> {
       return;
     }
 
+    // Meminta izin sistem bawaan (Kamera, Lokasi, Media)
+    await PermissionUtils.requestInitialPermissions();
+
     if (mounted) {
       SnackbarUtils.suppressSnackbars = false;
-      context.go('/onboarding');
+      try {
+        final destination = await AppRouter.getHomeRouteForCurrentUser();
+        if (mounted) {
+          context.go(destination);
+        }
+      } catch (e) {
+        if (mounted) {
+          context.go('/auth');
+        }
+      }
     }
   }
 

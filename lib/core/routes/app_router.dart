@@ -1,4 +1,10 @@
 import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_list_entity.dart';
+import 'dart:convert';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:buildmatch_mobile/config/injection_container.dart';
+import 'package:buildmatch_mobile/services/local_storage_service.dart';
+import 'package:buildmatch_mobile/features/setting/domain/repositories/setting_repository.dart';
+import 'package:buildmatch_mobile/features/waiting_approval/domain/repositories/waiting_approval_repository.dart';
 import 'package:buildmatch_mobile/features/auth/presentation/pages/choose_roles_page.dart';
 import 'package:buildmatch_mobile/features/auth/presentation/pages/otp_page.dart';
 import 'package:buildmatch_mobile/features/milestone/presentation/pages/milestone_architect_page.dart';
@@ -88,8 +94,175 @@ import '../../features/milestone/domain/entities/client_milestone_entity.dart';
 class AppRouter {
   AppRouter._();
 
+  static Future<String> getHomeRouteForCurrentUser() async {
+    debugPrint('=== ROUTER DIAGNOSTIC: getHomeRouteForCurrentUser() called ===');
+    final currentUser = Supabase.instance.client.auth.currentUser;
+    debugPrint('Current Auth User: ${currentUser?.id} | Email: ${currentUser?.email}');
+    if (currentUser == null) {
+      final hasShownOnboarding = sl<LocalStorageService>().getBool('has_shown_onboarding') ?? false;
+      return hasShownOnboarding ? '/auth' : '/onboarding';
+    }
+
+    final settingRepository = sl<SettingRepository>();
+    final profileResult = await settingRepository.getUserProfile();
+
+    return profileResult.fold(
+      (failure) {
+        debugPrint('Profile Result: Left (Failure) -> ${failure.message}');
+        final cachedProfileJson = sl<LocalStorageService>().getString('cached_user_profile');
+        debugPrint('Cached Profile fallback: $cachedProfileJson');
+        if (cachedProfileJson != null && cachedProfileJson.isNotEmpty) {
+          try {
+            final Map<String, dynamic> jsonMap = jsonDecode(cachedProfileJson);
+            final roleId = jsonMap['role_id'] as int?;
+            debugPrint('Parsed Cached roleId: $roleId');
+            if (roleId == null) {
+              return '/choose-roles';
+            }
+            if (roleId == 4) { // contractor_vendor
+              if (jsonMap['status'] == 'pending_verification') {
+                return '/verif-contractor';
+              }
+              return '/contractor-dashboard';
+            } else if (roleId == 3) { // architect
+              return '/architect-dashboard';
+            } else if (roleId == 2) { // client
+              return '/client-dashboard';
+            }
+          } catch (e) {
+            debugPrint('Error parsing cached profile: $e');
+          }
+        }
+        return '/auth';
+      },
+      (userProfile) async {
+        debugPrint('Profile Result: Right (Success)');
+        final roleId = userProfile.roleId;
+        debugPrint('Fetched User Profile roleId: $roleId | Name: ${userProfile.fullName}');
+        
+        if (roleId == null) {
+          debugPrint('Redirecting to /choose-roles because roleId is null in database!');
+          return '/choose-roles';
+        }
+
+        if (roleId == 4) { // contractor_vendor
+          final waitingRepo = sl<WaitingApprovalRepository>();
+          final verifResult = await waitingRepo.getVerificationStatus();
+          bool isApproved = false;
+          verifResult.fold(
+            (failure) => isApproved = false,
+            (status) => isApproved = status.status.toLowerCase() == 'approved',
+          );
+
+          if (!isApproved) {
+            final cachedProfileJson = sl<LocalStorageService>().getString('cached_user_profile');
+            if (cachedProfileJson != null) {
+              try {
+                final Map<String, dynamic> jsonMap = jsonDecode(cachedProfileJson);
+                jsonMap['status'] = 'pending_verification';
+                await sl<LocalStorageService>().setString('cached_user_profile', jsonEncode(jsonMap));
+              } catch (_) {}
+            }
+            return '/verif-contractor';
+          } else {
+            final cachedProfileJson = sl<LocalStorageService>().getString('cached_user_profile');
+            if (cachedProfileJson != null) {
+              try {
+                final Map<String, dynamic> jsonMap = jsonDecode(cachedProfileJson);
+                jsonMap['status'] = 'active';
+                await sl<LocalStorageService>().setString('cached_user_profile', jsonEncode(jsonMap));
+              } catch (_) {}
+            }
+            return '/contractor-dashboard';
+          }
+        } else if (roleId == 3) { // architect
+          return '/architect-dashboard';
+        } else if (roleId == 2) { // client
+          return '/client-dashboard';
+        } else {
+          return '/choose-roles';
+        }
+      },
+    );
+  }
+
   static final GoRouter router = GoRouter(
-    initialLocation: '/architect-project-list',
+    initialLocation: '/splash',
+    redirect: (context, state) {
+      final location = state.uri.toString();
+      debugPrint('=== GoRouter redirect triggered ===');
+      debugPrint('Location: $location');
+      
+      final isSplash = location == '/splash';
+      final isOnboarding = location == '/onboarding';
+      final isNoConnection = location == '/no-connection';
+
+      final currentUser = Supabase.instance.client.auth.currentUser;
+      debugPrint('Current Auth User in GoRouter: ${currentUser?.id}');
+
+      if (currentUser == null) {
+        if (isSplash || isOnboarding || isNoConnection) {
+          return null;
+        }
+        
+        final isAuthPage = location == '/auth' || location.startsWith('/otp');
+        if (!isAuthPage) {
+          final hasShownOnboarding = sl<LocalStorageService>().getBool('has_shown_onboarding') ?? false;
+          return hasShownOnboarding ? '/auth' : '/onboarding';
+        }
+        return null;
+      } else {
+        if (isSplash || isOnboarding || location == '/auth') {
+          final cachedProfileJson = sl<LocalStorageService>().getString('cached_user_profile');
+          debugPrint('GoRouter checking cached profile: $cachedProfileJson');
+          if (cachedProfileJson != null) {
+            try {
+              final Map<String, dynamic> jsonMap = jsonDecode(cachedProfileJson);
+              final roleId = jsonMap['role_id'] as int?;
+              debugPrint('GoRouter found cached roleId: $roleId');
+              
+              if (roleId == null) {
+                debugPrint('GoRouter redirecting to /choose-roles due to null cached roleId');
+                return '/choose-roles';
+              }
+              
+              if (roleId == 4) { // contractor_vendor
+                if (jsonMap['status'] == 'pending_verification') {
+                  return '/verif-contractor';
+                } else {
+                  return '/contractor-dashboard';
+                }
+              } else if (roleId == 3) { // architect
+                return '/architect-dashboard';
+              } else if (roleId == 2) { // client
+                return '/client-dashboard';
+              }
+            } catch (e) {
+              debugPrint('GoRouter cache decode error: $e');
+            }
+          }
+          debugPrint('GoRouter returned null, proceeding to $location');
+          return null;
+        }
+
+        if (location == '/contractor-dashboard') {
+          final cachedProfileJson = sl<LocalStorageService>().getString('cached_user_profile');
+          if (cachedProfileJson != null) {
+            try {
+              final Map<String, dynamic> jsonMap = jsonDecode(cachedProfileJson);
+              final roleId = jsonMap['role_id'] as int?;
+              if (roleId == 4) { // contractor_vendor
+                if (jsonMap['status'] == 'pending_verification') {
+                  return '/verif-contractor';
+                }
+              }
+            } catch (_) {}
+          }
+        }
+
+        return null;
+      }
+    },
     routes: [
       // 1. COMMON / GLOBAL ROUTES
       GoRoute(
@@ -118,23 +291,24 @@ class AppRouter {
       GoRoute(
         path: '/auth',
         name: 'auth',
-        pageBuilder: (context, state) => buildFadeTransitionPage(
-          key: state.pageKey,
-          child: const AuthPage(),
-        ),
+        builder: (context, state) {
+          return const AuthPage();
+        },
       ),
       GoRoute(
         path: '/otp',
         name: 'otp',
-        builder: (context, state) => const OtpPage(),
+        builder: (context, state) {
+          final email = state.extra as String? ?? '';
+          return OtpPage(email: email);
+        },
       ),
       GoRoute(
         path: '/choose-roles',
         name: 'choose-roles',
-        pageBuilder: (context, state) => buildFadeTransitionPage(
-          key: state.pageKey,
-          child: const ChooseRolesPage(),
-        ),
+        builder: (context, state) {
+          return const ChooseRolesPage();
+        },
       ),
       GoRoute(
         path: '/setup-profile',
@@ -220,7 +394,8 @@ class AppRouter {
       GoRoute(
         path: '/contractor-proyek-requests',
         name: 'contractor-proyek-requests',
-        builder: (context, state) => const ContractorProjectRequestsPageProvider(),
+        builder: (context, state) =>
+            const ContractorProjectRequestsPageProvider(),
       ),
       GoRoute(
         path: '/contractor-proyek-offer',
@@ -427,7 +602,6 @@ class AppRouter {
           return PortfolioDetailPageProvider(portfolioId: id);
         },
       ),
-
 
       // Contoh CRUD
       GoRoute(

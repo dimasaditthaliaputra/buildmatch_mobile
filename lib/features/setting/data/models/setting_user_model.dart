@@ -24,7 +24,7 @@ class SettingUserModel extends SettingUserEntity {
   factory SettingUserModel.fromJson(Map<String, dynamic> json) {
     // 'roles' is the joined table; role_name is inside it.
     final rolesMap = json['roles'] as Map<String, dynamic>?;
-    final rawRoleName = rolesMap?['role_name'] as String?;
+    final rawRoleName = rolesMap?['role_name'] as String? ?? json['role_name'] as String?;
 
     return SettingUserModel(
       id: json['id'] as String,
@@ -47,6 +47,7 @@ class SettingUserModel extends SettingUserEntity {
       'phone_number': phoneNumber,
       'address': address,
       'role_id': roleId,
+      'role_name': roleName,
     };
   }
 
