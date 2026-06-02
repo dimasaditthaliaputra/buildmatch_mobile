@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:go_router/go_router.dart';
 import 'package:buildmatch_mobile/core/theme/app_colors.dart';
 import 'package:buildmatch_mobile/core/utils/screen_size.dart';
 import 'package:buildmatch_mobile/core/widgets/main_button.dart';
@@ -129,7 +130,9 @@ class _CardContent extends StatelessWidget {
               fontSize: context.widthPct(0.035).clamp(12.0, 14.0),
               fontWeight: FontWeight.w900,
               padding: EdgeInsets.zero,
-              onPressed: () {},
+              onPressed: () {
+                context.push('/contractor-proyek-offer');
+              },
             ),
           ),
         ],
