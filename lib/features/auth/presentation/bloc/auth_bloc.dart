@@ -49,44 +49,48 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     emit(AuthLoading());
-    // Clear old cache to avoid race conditions
     try {
-      await sl<LocalStorageService>().remove('cached_user_profile');
-    } catch (_) {}
+      // Clear old cache to avoid race conditions
+      try {
+        await sl<LocalStorageService>().remove('cached_user_profile');
+      } catch (_) {}
 
-    final result = await registerUseCase(
-      event.email,
-      event.password,
-      event.name,
-    );
-    
-    bool shouldAttemptLogin = false;
-    dynamic registerFailure;
-    dynamic registerUser;
-
-    result.fold(
-      (failure) {
-        registerFailure = failure;
-        final String errorMsg = failure.message.toLowerCase();
-        if (errorMsg.contains('already registered') || errorMsg.contains('already exists')) {
-          shouldAttemptLogin = true;
-        }
-      },
-      (user) {
-        registerUser = user;
-      },
-    );
-
-    if (shouldAttemptLogin) {
-      final loginResult = await loginUseCase(event.email, event.password);
-      loginResult.fold(
-        (loginFailure) => emit(AuthError(registerFailure.message)),
-        (user) => emit(AuthSuccess(user)),
+      final result = await registerUseCase(
+        event.email,
+        event.password,
+        event.name,
       );
-    } else if (registerFailure != null) {
-      emit(AuthError(registerFailure.message));
-    } else if (registerUser != null) {
-      emit(AuthRegisterSuccess(registerUser));
+      
+      bool shouldAttemptLogin = false;
+      dynamic registerFailure;
+      dynamic registerUser;
+
+      result.fold(
+        (failure) {
+          registerFailure = failure;
+          final String errorMsg = failure.message.toLowerCase();
+          if (errorMsg.contains('already registered') || errorMsg.contains('already exists')) {
+            shouldAttemptLogin = true;
+          }
+        },
+        (user) {
+          registerUser = user;
+        },
+      );
+
+      if (shouldAttemptLogin) {
+        final loginResult = await loginUseCase(event.email, event.password);
+        loginResult.fold(
+          (loginFailure) => emit(AuthError(registerFailure.message)),
+          (user) => emit(AuthSuccess(user)),
+        );
+      } else if (registerFailure != null) {
+        emit(AuthError(registerFailure.message));
+      } else if (registerUser != null) {
+        emit(AuthRegisterSuccess(registerUser));
+      }
+    } catch (e) {
+      emit(AuthError('Terjadi kesalahan tidak terduga: ${e.toString()}'));
     }
   }
 
