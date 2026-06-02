@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:buildmatch_mobile/core/utils/screen_size.dart';
+import 'package:buildmatch_mobile/services/local_storage_service.dart';
 import 'package:buildmatch_mobile/core/widgets/global_background.dart';
 import 'package:buildmatch_mobile/core/widgets/logo.dart';
 import 'package:flutter/material.dart';
@@ -49,6 +52,7 @@ class _VerifContractorPageState extends State<VerifContractorPage>
     with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
+  Timer? _statusTimer;
 
   @override
   void initState() {
@@ -65,10 +69,18 @@ class _VerifContractorPageState extends State<VerifContractorPage>
 
     // Fetch initial status on load
     context.read<WaitingApprovalBloc>().add(GetVerificationStatusEvent());
+    
+    // Auto-refresh status every 10 seconds
+    _statusTimer = Timer.periodic(const Duration(seconds: 10), (timer) {
+      if (mounted) {
+        context.read<WaitingApprovalBloc>().add(GetVerificationStatusEvent());
+      }
+    });
   }
 
   @override
   void dispose() {
+    _statusTimer?.cancel();
     _animationController.dispose();
     super.dispose();
   }
@@ -90,6 +102,27 @@ class _VerifContractorPageState extends State<VerifContractorPage>
           listener: (context, state) {
             if (state is AuthInitial) {
               context.go('/auth');
+            }
+          },
+        ),
+        BlocListener<WaitingApprovalBloc, WaitingApprovalState>(
+          listener: (context, state) async {
+            if (state is WaitingApprovalLoaded) {
+              final status = state.status.status.toLowerCase();
+              if (status == 'approved' || status == 'active') {
+                // Update cache locally before redirecting
+                final localCache = sl<LocalStorageService>().getString('cached_user_profile');
+                if (localCache != null) {
+                  try {
+                    final Map<String, dynamic> jsonMap = jsonDecode(localCache);
+                    jsonMap['status'] = 'active';
+                    await sl<LocalStorageService>().setString('cached_user_profile', jsonEncode(jsonMap));
+                  } catch (_) {}
+                }
+                if (context.mounted) {
+                  context.go('/contractor-dashboard');
+                }
+              }
             }
           },
         ),
