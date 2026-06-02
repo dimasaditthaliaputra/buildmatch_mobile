@@ -11,6 +11,7 @@ import '../widgets/auth/email_login_form_view.dart';
 import '../widgets/auth/register_form_view.dart';
 
 import '../../../../core/routes/app_router.dart';
+import '../../../../core/utils/snackbar_utils.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -42,9 +43,7 @@ class _AuthPageState extends State<AuthPage> {
             } else if (state is AuthGoogleRegisterSuccess) {
               context.go('/choose-roles');
             } else if (state is AuthError) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(state.message)));
+              SnackbarUtils.showAuthError(state.message);
             }
           },
           child: GlobalBackground(
