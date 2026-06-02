@@ -1,3 +1,8 @@
+import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_project_request_bloc.dart';
+import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_project_request_event.dart';
+import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_project_request_state.dart';
+import 'package:buildmatch_mobile/features/architect/presentation/widgets/dashboard/filter_bottom_sheet.dart';
+import 'package:buildmatch_mobile/features/architect/presentation/widgets/dashboard/project_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -9,44 +14,41 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/screen_size.dart';
 import '../../../../core/widgets/global_app_bar.dart';
+import '../../../../core/widgets/global_skeleton.dart';
 import '../../../../core/widgets/search_bar_widget.dart';
 
-import '../widgets/dashboard/project_card.dart';
-import '../widgets/dashboard/filter_bottom_sheet.dart';
-import '../bloc/architect_project_request_bloc.dart';
-import '../bloc/architect_project_request_event.dart';
-import '../bloc/architect_project_request_state.dart';
 
-class ArchitectProjectRequestsPage extends StatelessWidget {
-  const ArchitectProjectRequestsPage({super.key});
+class ArchitectProjectRequestsPageProvider extends StatelessWidget {
+  const ArchitectProjectRequestsPageProvider({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          sl<ArchitectProjectRequestBloc>()
-            ..add(LoadArchitectProjectRequests()),
-      child: const _ArchitectProjectRequestsView(),
+      create: (_) => sl<ArchitectProjectRequestBloc>(),
+      child: const ArchitectProjectRequestsPage(),
     );
   }
 }
 
-class _ArchitectProjectRequestsView extends StatefulWidget {
-  const _ArchitectProjectRequestsView();
+class ArchitectProjectRequestsPage extends StatefulWidget {
+  const ArchitectProjectRequestsPage({super.key});
 
   @override
-  State<_ArchitectProjectRequestsView> createState() =>
-      _ArchitectProjectRequestsViewState();
+  State<ArchitectProjectRequestsPage> createState() =>
+      _ArchitectProjectRequestsPageState();
 }
 
-class _ArchitectProjectRequestsViewState
-    extends State<_ArchitectProjectRequestsView> {
+class _ArchitectProjectRequestsPageState
+    extends State<ArchitectProjectRequestsPage> {
   late final TextEditingController _searchController;
 
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController();
+    context.read<ArchitectProjectRequestBloc>().add(
+      LoadArchitectProjectRequests(),
+    );
   }
 
   @override
@@ -59,9 +61,12 @@ class _ArchitectProjectRequestsViewState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const GlobalAppBar(
+      appBar: GlobalAppBar(
         title: 'Penawaran Proyek',
         showBackButton: true,
+        onBackPressed: () {
+          context.push('/architect-dashboard');
+        },
       ),
       body: Column(
         children: [
@@ -110,7 +115,11 @@ class _ArchitectProjectRequestsViewState
                     SearchArchitectProjectRequests(value),
                   );
                 },
-                onClear: () {},
+                onClear: () {
+                  context.read<ArchitectProjectRequestBloc>().add(
+                    SearchArchitectProjectRequests(''),
+                  );
+                },
               ),
             ),
           ),
@@ -134,98 +143,179 @@ class _ArchitectProjectRequestsViewState
     >(
       builder: (context, state) {
         if (state.isLoading) {
-          //
-          return const Center(
-            child: CircularProgressIndicator(color: AppColors.primary),
-          );
-        }
-
-        if (state.filteredRequests.isEmpty) {
-          //
-          return _buildEmptyState();
-        }
-
-        return ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
-          child: ListView.builder(
+          return ListView.builder(
+            physics: const NeverScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(
               listPadH,
               listPadV,
               listPadH,
               listPadV * 3 + context.bottomPadding,
             ),
-            itemCount: state.filteredRequests.length, 
+            itemCount: 3,
             itemBuilder: (context, index) {
-              final request = state.filteredRequests[index]; 
-
               return Padding(
                 padding: EdgeInsets.only(
                   bottom: context.heightPct(0.03).clamp(6.0, 12.0),
                 ),
-                child: ProjectCard(
-                  imageUrl: request.imageUrl,
-                  onTap: () =>
-                      context.push('/architect-project-request/${request.id}'),
-                  infoItems: [
-                    AppCardInfo(
-                      label: 'Rentang Harga',
-                      value: '${request.priceMin} - ${request.priceMax}',
-                    ),
-                    AppCardInfo(
-                      label: 'Luas Bangunan',
-                      value: request.buildingArea,
-                    ),
-                  ],
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          _buildTag(context, request.category),
-                          SizedBox(
-                            width: context.widthPct(0.015).clamp(6.0, 10.0),
-                          ),
-                          Icon(
-                            LucideIcons.mapPin,
-                            size: locIconSize,
-                            color: AppColors.primaryDark,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              request.city,
-                              style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.primaryDark,
-                                fontWeight: FontWeight.w600,
-                                fontSize: locTextSize,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
+                child: GlobalSkeleton(
+                  borderRadius: 16.0,
+                  child: ProjectCard(
+                    imageUrl: '',
+                    onTap: null,
+                    infoItems: const [
+                      AppCardInfo(
+                        label: 'Rentang Harga',
+                        value: 'Rp 00.000.000 - Rp 00.000.000',
                       ),
-                      SizedBox(
-                        height: context.heightPct(0.01).clamp(8.0, 12.0),
-                      ),
-                      Text(
-                        request.title,
-                        style: AppTextStyles.heading3.copyWith(
-                          fontSize: titleSize,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      SizedBox(
-                        height: context.heightPct(0.015).clamp(12.0, 16.0),
-                      ),
+                      AppCardInfo(label: 'Luas Bangunan', value: '000 m²'),
                     ],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            _buildTag(context, 'Kategori'),
+                            SizedBox(
+                              width: context.widthPct(0.015).clamp(6.0, 10.0),
+                            ),
+                            Icon(
+                              LucideIcons.mapPin,
+                              size: locIconSize,
+                              color: AppColors.primaryDark,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                'Nama Lokasi Kota',
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: AppColors.primaryDark,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: locTextSize,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(
+                          height: context.heightPct(0.01).clamp(8.0, 12.0),
+                        ),
+                        Text(
+                          'Judul Proyek Skeleton Loading Panjang Dan Dinamis',
+                          style: AppTextStyles.heading3.copyWith(
+                            fontSize: titleSize,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(
+                          height: context.heightPct(0.015).clamp(12.0, 16.0),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               );
             },
+          );
+        }
+
+        if (state.filteredRequests.isEmpty) {
+          return _buildEmptyState(context);
+        }
+
+        return RefreshIndicator(
+          onRefresh: () async {
+            context.read<ArchitectProjectRequestBloc>().add(
+              LoadArchitectProjectRequests(),
+            );
+          },
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(
+                listPadH,
+                listPadV,
+                listPadH,
+                listPadV * 3 + context.bottomPadding,
+              ),
+              itemCount: state.filteredRequests.length,
+              itemBuilder: (context, index) {
+                final request = state.filteredRequests[index];
+
+                return Padding(
+                  padding: EdgeInsets.only(
+                    bottom: context.heightPct(0.03).clamp(6.0, 12.0),
+                  ),
+                  child: ProjectCard(
+                    imageUrl: request.imageUrl,
+                    onTap: () =>
+                        context.push('/architect-project-detail/${request.id}', extra: true),
+                    infoItems: [
+                      AppCardInfo(
+                        label: 'Rentang Harga',
+                        value: '${request.priceMin} - ${request.priceMax}',
+                      ),
+                      AppCardInfo(
+                        label: 'Luas Bangunan',
+                        value: request.buildingArea,
+                      ),
+                    ],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            _buildTag(context, request.category),
+                            SizedBox(
+                              width: context.widthPct(0.015).clamp(6.0, 10.0),
+                            ),
+                            Icon(
+                              LucideIcons.mapPin,
+                              size: locIconSize,
+                              color: AppColors.primaryDark,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                request.city,
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: AppColors.primaryDark,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: locTextSize,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(
+                          height: context.heightPct(0.01).clamp(8.0, 12.0),
+                        ),
+                        Text(
+                          request.title,
+                          style: AppTextStyles.heading3.copyWith(
+                            fontSize: titleSize,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(
+                          height: context.heightPct(0.015).clamp(12.0, 16.0),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         );
       },
@@ -255,32 +345,44 @@ class _ArchitectProjectRequestsViewState
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            LucideIcons.folderOpen,
-            size: 64,
-            color: AppColors.textSecondary.withValues(alpha: 0.5),
+  Widget _buildEmptyState(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: () async {
+        context.read<ArchitectProjectRequestBloc>().add(
+          LoadArchitectProjectRequests(),
+        );
+      },
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Container(
+          height: MediaQuery.of(context).size.height * 0.6,
+          alignment: Alignment.center,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                LucideIcons.folderOpen,
+                size: 64,
+                color: AppColors.textSecondary.withValues(alpha: 0.5),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Belum ada penawaran proyek',
+                style: AppTextStyles.bodyLarge.copyWith(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Penawaran proyek akan muncul di sini',
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
-          Text(
-            'Belum ada penawaran proyek',
-            style: AppTextStyles.bodyLarge.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Penawaran proyek akan muncul di sini',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

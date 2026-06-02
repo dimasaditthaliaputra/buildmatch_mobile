@@ -13,13 +13,13 @@ import '../../../../core/widgets/filter_bar_widget.dart';
 import '../../../../core/widgets/global_app_bar.dart';
 import '../../../../core/widgets/main_button.dart';
 import '../../../../core/utils/idr_formatter.dart';
+import '../../../../core/widgets/global_skeleton.dart';
 import '../../domain/entities/architect_milestone_entity.dart';
 import '../../domain/usecases/get_architect_system_milestones_usecase.dart';
 import '../../domain/usecases/get_architect_publikasi_milestone_usecase.dart';
 import '../bloc/architect_milestone_bloc.dart';
 import '../bloc/architect_milestone_event.dart';
 import '../bloc/architect_milestone_state.dart';
-
 
 class ArchitectMilestoneFormPage extends StatelessWidget {
   final double totalNilaiKontrak;
@@ -70,7 +70,7 @@ class _ArchitectMilestoneFormView extends StatelessWidget {
       builder: (context, state) {
         return Scaffold(
           backgroundColor: AppColors.background,
-          appBar: GlobalAppBar(
+          appBar: const GlobalAppBar(
             showBackButton: true,
             title: 'Buat Milestone Project',
           ),
@@ -86,15 +86,67 @@ class _ArchitectMilestoneFormView extends StatelessWidget {
   }
 
   Widget _buildBody(BuildContext context, ArchitectMilestoneState state) {
+    // Menampilkan efek skeleton saat state sedang loading
     if (state is ArchitectMilestoneLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
+      return _buildSkeleton(context);
     }
     if (state is ArchitectMilestoneLoaded) {
       return _ArchitectMilestoneContent(state: state);
     }
     return const SizedBox.shrink();
+  }
+
+  // --- Fungsi Render Skeleton ---
+  Widget _buildSkeleton(BuildContext context) {
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Skeleton untuk FilterBar (Dari Sistem / Input Manual)
+          GlobalSkeleton.card(
+            width: double.infinity,
+            height: 48,
+            borderRadius: 24,
+          ),
+          const SizedBox(height: 16),
+
+          // Skeleton untuk TotalAlokasiWidget
+          GlobalSkeleton.card(
+            width: double.infinity,
+            height: 110,
+            borderRadius: 12,
+          ),
+          const SizedBox(height: 12),
+
+          // Skeleton untuk Sisa Dana Box
+          GlobalSkeleton.card(
+            width: double.infinity,
+            height: 60,
+            borderRadius: 8,
+          ),
+          const SizedBox(height: 16),
+
+          // Skeleton untuk List Card Milestone (Menampilkan 3 dummy card)
+          ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: 3,
+            itemBuilder: (_, i) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: GlobalSkeleton.card(
+                  width: double.infinity,
+                  height: 160, // Perkiraan tinggi satu card milestone
+                  borderRadius: 12,
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -113,8 +165,7 @@ class _ArchitectMilestoneContent extends StatelessWidget {
     final sisaDana = state.totalNilaiKontrak - totalTerpakai;
 
     return SingleChildScrollView(
-      physics:
-          const ClampingScrollPhysics(), 
+      physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,14 +183,14 @@ class _ArchitectMilestoneContent extends StatelessWidget {
           const SizedBox(height: 16),
 
           TotalAlokasiWidget(percentage: state.totalAlokasi),
-          const SizedBox(height: 12), 
+          const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             decoration: BoxDecoration(
-              color: Colors.white, 
-              borderRadius: BorderRadius.circular(8), 
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(
-                color: Colors.grey.shade300, 
+                color: Colors.grey.shade300,
                 width: 1,
               ),
             ),
@@ -150,16 +201,14 @@ class _ArchitectMilestoneContent extends StatelessWidget {
                   'Sisa Dana Keseluruhan:',
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600, 
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 Text(
                   IdrFormatter.formatFull(sisaDana),
                   style: AppTextStyles.bodyLarge.copyWith(
                     color: sisaDana >= 0
-                        ? const Color(
-                            0xFF387C2B,
-                          ) 
+                        ? const Color(0xFF387C2B)
                         : AppColors.error,
                     fontWeight: FontWeight.w700,
                   ),
@@ -293,8 +342,8 @@ class _PublikasiButton extends StatelessWidget {
           icon: isLoading ? null : Icons.send,
           onPressed: canPublish && !isLoading
               ? () => context.read<ArchitectMilestoneBloc>().add(
-                  const ArchitectMilestonePublished(),
-                )
+                    const ArchitectMilestonePublished(),
+                  )
               : null,
           backgroundColor: canPublish && !isLoading
               ? AppColors.primary
