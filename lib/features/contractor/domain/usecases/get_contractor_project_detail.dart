@@ -1,12 +1,14 @@
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
 import '../entities/contractor_project_detail_entity.dart';
 import '../repositories/contractor_project_detail_repository.dart';
 
-class GetContractorProjectDetail {
+class GetContractorProjectDetailUseCase {
   final ContractorProjectDetailRepository repository;
 
-  GetContractorProjectDetail(this.repository);
+  GetContractorProjectDetailUseCase(this.repository);
 
-  ContractorProjectDetailEntity execute(String id) {
+  Future<Either<Failure, ContractorProjectDetailEntity>> call(String id) {
     return repository.getProjectDetail(id);
   }
 }

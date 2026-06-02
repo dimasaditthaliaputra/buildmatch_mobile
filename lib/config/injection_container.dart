@@ -319,15 +319,12 @@ void initContractorDashboard() {
 
 void initContractorProjectDetail() {
   sl.registerFactory(() => ContractorProjectDetailBloc(sl()));
-  sl.registerLazySingleton(() => GetContractorProjectDetail(sl()));
-  sl.registerLazySingleton<ContractorProjectRequestDetailLocalDataSourceImpl>(
-    () => ContractorProjectRequestDetailLocalDataSourceImpl(),
-  );
-  sl.registerLazySingleton<ContractorProjectRequestDetailLocalDataSource>(
-    () => sl<ContractorProjectRequestDetailLocalDataSourceImpl>(),
-  );
+  sl.registerLazySingleton(() => GetContractorProjectDetailUseCase(sl()));
   sl.registerLazySingleton<ContractorProjectDetailRepository>(
-    () => ContractorProjectDetailRepositoryImpl(sl()),
+    () => ContractorProjectDetailRepositoryImpl(remoteDataSource: sl()),
+  );
+  sl.registerLazySingleton<ContractorProjectDetailRemoteDataSource>(
+    () => ContractorProjectDetailRemoteDataSourceImpl(),
   );
 }
 

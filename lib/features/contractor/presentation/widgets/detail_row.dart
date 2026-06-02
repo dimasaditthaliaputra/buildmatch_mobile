@@ -17,32 +17,38 @@ class DetailRow extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: context.heightPct(0.010)),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             width: dotSize,
             height: dotSize,
-            margin: EdgeInsets.only(right: context.widthPct(0.03)),
+            margin: EdgeInsets.only(
+              right: context.widthPct(0.03),
+              top: (fontSize - dotSize) / 2 + 2, // Centered with the first line of text
+            ),
             decoration: const BoxDecoration(
               color: AppColors.surfaceCream,
               shape: BoxShape.circle,
             ),
           ),
-          Expanded(
-            child: Text(
-              label,
-              style: GoogleFonts.inter(
-                fontSize: fontSize,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textMid, 
-              ),
-            ),
-          ),
           Text(
-            value,
+            label,
             style: GoogleFonts.inter(
               fontSize: fontSize,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textDark, 
+              fontWeight: FontWeight.w600,
+              color: AppColors.textMid, 
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: GoogleFonts.inter(
+                fontSize: fontSize,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textDark, 
+              ),
             ),
           ),
         ],
