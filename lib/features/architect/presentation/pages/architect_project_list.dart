@@ -7,12 +7,13 @@ import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../../core/utils/screen_size.dart';
 import '../../../../../core/widgets/search_bar_widget.dart';
 import '../../../../../core/widgets/filter_bar_widget.dart';
+import '../../../../../core/widgets/global_app_bar.dart';
+import '../../../../../core/widgets/error_state_view.dart';
+import '../../../../../core/widgets/global_skeleton.dart'; 
+
 import '../bloc/architect_project_list_bloc.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/widgets/project/empty_project_list_state.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/widgets/project/project_architect_card.dart';
-
-import '../../../../../core/widgets/global_app_bar.dart';
-import '../../../../../core/widgets/error_state_view.dart';
 
 class ProjectArchitectListPageWrapper extends StatelessWidget {
   const ProjectArchitectListPageWrapper({super.key});
@@ -69,13 +70,10 @@ class _ProjectArchitectListPageState extends State<ProjectArchitectListPage> {
           Expanded(
             child: BlocBuilder<ArchitectProjectListBloc, ArchitectProjectListState>(
               builder: (context, state) {
+                // Berubah: Menggunakan skeleton list saat loading / initial state
                 if (state is ProjectArchitectListLoading ||
                     state is ProjectArchitectListInitial) {
-                  return const Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.primary,
-                    ),
-                  );
+                  return _buildSkeletonList(context);
                 }
 
                 if (state is ProjectArchitectListError) {
@@ -180,7 +178,6 @@ class _ProjectArchitectListPageState extends State<ProjectArchitectListPage> {
     );
   }
 
-
   Widget _buildProjectList(BuildContext context, ProjectArchitectListLoaded state) {
     final double padHorizontal = context.widthPct(0.04).clamp(16.0, 24.0);
     final double padVertical = context.heightPct(0.015).clamp(12.0, 20.0);
@@ -200,6 +197,27 @@ class _ProjectArchitectListPageState extends State<ProjectArchitectListPage> {
           onTap: () {
             // context.push('/project/${project.id}');
           },
+        );
+      },
+    );
+  }
+
+  Widget _buildSkeletonList(BuildContext context) {
+    final double padHorizontal = context.widthPct(0.04).clamp(16.0, 24.0);
+    final double padVertical = context.heightPct(0.015).clamp(12.0, 20.0);
+
+    return ListView.builder(
+      padding: EdgeInsets.fromLTRB(
+        padHorizontal,
+        padVertical,
+        padHorizontal,
+        padVertical + context.bottomPadding,
+      ),
+      itemCount: 5, // Jumlah card bayangan yang muncul saat memuat data
+      itemBuilder: (context, index) {
+        return Padding(
+          padding: EdgeInsets.only(bottom: padVertical),
+          child: GlobalSkeleton.card(), // Menggunakan factory card bawaan komponen skeleton kamu
         );
       },
     );

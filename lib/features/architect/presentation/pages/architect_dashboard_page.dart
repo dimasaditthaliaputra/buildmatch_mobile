@@ -13,6 +13,7 @@ import '../widgets/dashboard/active_project_section.dart';
 import '../widgets/dashboard/project_listing_section.dart';
 import '../widgets/dashboard/chart_widgets.dart';
 import '../../../../core/widgets/dashboard_background_global_widget.dart';
+import '../../../../core/widgets/global_skeleton.dart';
 
 class ArchitectDashboardProvider extends StatelessWidget {
   const ArchitectDashboardProvider({super.key});
@@ -61,7 +62,7 @@ class _ArchitectDashboardPageState extends State<ArchitectDashboardPage> {
       body: BlocBuilder<ArchitectDashboardBloc, ArchitectDashboardState>(
         builder: (context, state) {
           if (state is ArchitectDashboardLoading) {
-            return _buildLoadingState();
+            return _buildSkeletonState(context); // Menggunakan Skeleton saat loading
           }
           if (state is ArchitectDashboardError) {
             return _buildErrorState(state.message);
@@ -69,19 +70,116 @@ class _ArchitectDashboardPageState extends State<ArchitectDashboardPage> {
           if (state is ArchitectDashboardLoaded) {
             return _buildLoadedState(state);
           }
-          return _buildLoadingState();
+          return _buildSkeletonState(context); // Fallback ke Skeleton
         },
       ),
     );
   }
 
-  Widget _buildLoadingState() {
-    return Column(
+  Widget _buildSkeletonState(BuildContext context) {
+    return Stack(
       children: [
-        _buildOrangeHeader(),
-        Expanded(
-          child: Center(
-            child: CircularProgressIndicator(color: AppColors.primary, strokeWidth: 2.5),
+        const DashboardBackgroundGlobalWidget(),
+        SafeArea(
+          bottom: false,
+          child: SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(), // Matikan scroll saat loading
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+                  child: Row(
+                    children: [
+                      GlobalSkeleton.avatar(size: 56),
+                      const SizedBox(width: 16),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          GlobalSkeleton.text(width: 140, height: 20, borderRadius: 6),
+                          const SizedBox(height: 8),
+                          GlobalSkeleton.text(width: 100, height: 14, borderRadius: 4),
+                        ],
+                      ),
+                      const Spacer(),
+                      GlobalSkeleton.avatar(size: 44), // Icon Notifikasi
+                    ],
+                  ),
+                ),
+                
+                const SizedBox(height: 16),
+
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: GlobalSkeleton.card(height: 120, borderRadius: 16),
+                ),
+
+                const SizedBox(height: 24),
+
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      GlobalSkeleton.text(width: 120, height: 20),
+                      GlobalSkeleton.text(width: 60, height: 14),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: List.generate(2, (index) => Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: GlobalSkeleton.card(width: 280, height: 160, borderRadius: 16),
+                    )),
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      GlobalSkeleton.text(width: 120, height: 20),
+                      GlobalSkeleton.text(width: 60, height: 14),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: List.generate(2, (index) => Padding(
+                      padding: const EdgeInsets.only(right: 12),
+                      child: GlobalSkeleton.card(width: 280, height: 180, borderRadius: 16),
+                    )),
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: GlobalSkeleton.text(width: 100, height: 24),
+                ),
+                const SizedBox(height: 12),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: GlobalSkeleton.card(width: double.infinity, height: 220, borderRadius: 16),
+                ),
+                
+                const SizedBox(height: 32),
+              ],
+            ),
           ),
         ),
       ],
@@ -94,7 +192,7 @@ class _ArchitectDashboardPageState extends State<ArchitectDashboardPage> {
         _buildOrangeHeader(),
         Expanded(
           child: Center(
-            child: Text('Error: $message', style: TextStyle(color: AppColors.primary)),
+            child: Text('Error: $message', style: const TextStyle(color: AppColors.primary)),
           ),
         ),
       ],

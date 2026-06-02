@@ -14,6 +14,7 @@ import '../../../../core/utils/screen_size.dart';
 import '../../../../core/widgets/main_button.dart';
 import '../../../../core/widgets/file_row.dart';
 import '../../../../core/widgets/global_card.dart';
+import '../../../../core/widgets/global_skeleton.dart';
 
 import '../bloc/architect_project_detail_bloc.dart';
 import '../bloc/architect_project_detail_event.dart';
@@ -52,13 +53,9 @@ class _ArchitectProjectDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<ArchitectProjectDetailBloc, ArchitectProjectDetailState>(
       builder: (context, state) {
+        // Tampilkan Skeleton saat loading
         if (state.isLoading) {
-          return const Scaffold(
-            backgroundColor: AppColors.background,
-            body: Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            ),
-          );
+          return _buildSkeleton(context);
         }
 
         if (state.project == null) {
@@ -73,6 +70,113 @@ class _ArchitectProjectDetailPage extends StatelessWidget {
           isFromRequest: isFromRequest,
         );
       },
+    );
+  }
+
+  Widget _buildSkeleton(BuildContext context) {
+    final double heroHeight = context.heightPct(0.30).clamp(200.0, 320.0);
+    final double bottomButtonHeight = context.heightPct(0.11).clamp(80.0, 110.0);
+    final double cardMargin = context.widthPct(0.05);
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: Stack(
+        children: [
+          SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+               
+                GlobalSkeleton.card(
+                  width: double.infinity,
+                  height: heroHeight,
+                  borderRadius: 0,
+                ),
+                SizedBox(height: context.heightPct(0.02)),
+                
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: context.widthPct(0.04)),
+                  child: Row(
+                    children: List.generate(4, (index) => Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: context.widthPct(0.01)),
+                        child: GlobalSkeleton.card(height: 60, borderRadius: 10),
+                      ),
+                    )),
+                  ),
+                ),
+                SizedBox(height: context.heightPct(0.02)),
+
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: cardMargin),
+                  child: GlobalSkeleton.card(height: 220, borderRadius: 16),
+                ),
+                SizedBox(height: context.heightPct(0.02)),
+
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: cardMargin),
+                  child: GlobalSkeleton.card(height: 140, borderRadius: 16),
+                ),
+                SizedBox(height: context.heightPct(0.02)),
+
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: cardMargin),
+                  child: GlobalSkeleton.card(height: 160, borderRadius: 16),
+                ),
+                SizedBox(height: context.heightPct(0.02)),
+                
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: cardMargin),
+                  child: Row(
+                    children: [
+                      GlobalSkeleton.avatar(size: context.widthPct(0.14).clamp(48.0, 64.0)),
+                      SizedBox(width: context.widthPct(0.04)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            GlobalSkeleton.text(width: 150, height: 18),
+                            const SizedBox(height: 8),
+                            GlobalSkeleton.text(width: 200, height: 14),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                
+                SizedBox(height: bottomButtonHeight + 20),
+              ],
+            ),
+          ),
+          
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              padding: EdgeInsets.fromLTRB(
+                context.widthPct(0.04),
+                context.heightPct(0.015),
+                context.widthPct(0.04),
+                context.heightPct(0.034),
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.shadowDark.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: GlobalSkeleton.card(height: 56, borderRadius: 24),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -342,7 +446,7 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
             ),
           ),
           SizedBox(height: context.heightPct(0.016)),
-          DetailRow(label: 'Judul Projek', value: shortTitle),
+          DetailRow(label: 'Judul Proyek', value: shortTitle),
           DetailRow(label: 'Lokasi Proyek', value: project.city),
           DetailRow(label: 'Luas Bangunan', value: project.buildingArea),
           DetailRow(label: 'Tinggi Bangunan', value: project.buildingHeight),

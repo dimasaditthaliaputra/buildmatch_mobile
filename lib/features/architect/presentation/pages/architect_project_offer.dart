@@ -1,5 +1,5 @@
 import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_project_offer_bloc.dart';
-import 'package:buildmatch_mobile/features/architect/presentation/widgets/project/budget_range_input.dart';
+import 'package:buildmatch_mobile/features/architect/presentation/widgets/dashboard/budget_range_input.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/widgets/project/estimasi_waktu_picker.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/widgets/project/project_info_card.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +13,8 @@ import '../../../../core/widgets/global_text_field.dart';
 import '../../../../core/utils/screen_size.dart';
 import '../../../../core/widgets/global_card.dart';
 import '../../../../core/widgets/global_app_bar.dart';
+import '../../../../core/widgets/global_skeleton.dart';
+import '../../../../core/utils/snackbar_utils.dart';
 
 
 class ArchitectProjectOfferPageProvider extends StatelessWidget {
@@ -37,7 +39,7 @@ class ArchitectProjectOfferPage extends StatelessWidget {
 }
 
 class ArchitectProjectOfferView extends StatefulWidget {
-  const ArchitectProjectOfferView({super.key});
+  const ArchitectProjectOfferView();
 
   @override
   State<ArchitectProjectOfferView> createState() =>
@@ -58,17 +60,7 @@ class _ArchitectProjectOfferViewState
 
   void _onSubmit(BuildContext context, ArchitectProjectOfferState state) {
     if (!state.isFormValid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Lengkapi semua data penawaran (Pesan min. 10 karakter)',
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textLight),
-          ),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-      );
+      SnackbarUtils.showError('Lengkapi semua data penawaran (Pesan min. 10 karakter)');
       return;
     }
 
@@ -95,17 +87,7 @@ class _ArchitectProjectOfferViewState
             previous.submitStatus != current.submitStatus,
         listener: (context, state) {
           if (state.submitStatus == ProjectOfferSubmitStatus.success) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Penawaran berhasil diajukan!',
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textLight,
-                  ),
-                ),
-                backgroundColor: AppColors.success,
-              ),
-            );
+            SnackbarUtils.showSuccess('Penawaran berhasil diajukan!');
             Future.delayed(const Duration(milliseconds: 800), () {
               if (context.mounted) context.pop();
             });
@@ -143,7 +125,7 @@ class _ArchitectProjectOfferViewState
                             budgetMax: 500000000.0,
                             batasWaktu: DateTime(2024, 12, 2),
                             deskripsi:
-                                'Mencari Arsitek untuk villa 3 kamar tidur dengan konsep industrial-tropical. Fokus pada sirkulasi udara alami, pencahayaan natural, dan material lokal Bali. Diutamakan yang berpengalaman dan memiliki portofolio',
+                                'Mencari kontraktor untuk villa 3 kamar tidur konsep industrial-tropical. Fokus pada sirkulasi udara alami dan pencahayaan.',
                             isAktif: true,
                           ),
                         ),
@@ -225,7 +207,6 @@ class _ArchitectProjectOfferViewState
                 ),
               ),
 
-
               Positioned(
                 bottom: 0,
                 left: 0,
@@ -249,10 +230,14 @@ class _ArchitectProjectOfferViewState
                     ],
                   ),
                   child: isLoading
-                      ? const MainButton(
-                          text: 'Mengirim...',
-                          backgroundColor: AppColors.primary, 
-                          padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+                      ? GlobalSkeleton(
+                          child: const MainButton(
+                            text: 'Kirim Penawaran',
+                            icon: Icons.send_rounded,
+                            backgroundColor: AppColors.primary, 
+                            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+                            onPressed: null,
+                          ),
                         )
                       : MainButton(
                           text: 'Kirim Penawaran',
