@@ -9,6 +9,7 @@ import '../../../../core/widgets/global_card.dart';
 class AppCardInfo {
   final String label;
   final String value;
+  
 
   const AppCardInfo({required this.label, required this.value});
 }
@@ -18,6 +19,7 @@ class ProjectCard extends StatelessWidget {
   final List<AppCardInfo> infoItems;
   final Widget? child;
   final VoidCallback? onTap;
+  final String buttonText;
 
   const ProjectCard({
     super.key,
@@ -25,6 +27,7 @@ class ProjectCard extends StatelessWidget {
     required this.infoItems,
     this.child,
     this.onTap,
+    this.buttonText = 'Lihat Detail',
   });
 
   @override
@@ -40,11 +43,7 @@ class ProjectCard extends StatelessWidget {
           children: [
             if (imageUrl != null && imageUrl!.isNotEmpty)
               _CardImage(imageUrl: imageUrl!),
-            _CardContent(
-              infoItems: infoItems,
-              child: child,
-              onTap: onTap, 
-            ),
+            _CardContent(infoItems: infoItems, child: child, onTap: onTap, buttonText: buttonText,),
           ],
         ),
       ),
@@ -87,9 +86,10 @@ class _CardImage extends StatelessWidget {
 class _CardContent extends StatelessWidget {
   final List<AppCardInfo> infoItems;
   final Widget? child;
-  final VoidCallback? onTap; 
+  final VoidCallback? onTap;
+  final String buttonText;
 
-  const _CardContent({required this.infoItems, this.child, this.onTap});
+  const _CardContent({required this.infoItems, this.child, this.onTap, required this.buttonText});
 
   @override
   Widget build(BuildContext context) {
@@ -126,12 +126,12 @@ class _CardContent extends StatelessWidget {
             width: double.infinity,
             height: btnHeight,
             child: MainButton(
-              text: 'Lihat Detail',
+              text: buttonText,
               borderRadius: 25,
               fontSize: context.widthPct(0.035).clamp(12.0, 14.0),
               fontWeight: FontWeight.w900,
               padding: EdgeInsets.zero,
-              onPressed: onTap, 
+              onPressed: onTap,
             ),
           ),
         ],
