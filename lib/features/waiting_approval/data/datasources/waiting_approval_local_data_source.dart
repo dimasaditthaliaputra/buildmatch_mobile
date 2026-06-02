@@ -1,3 +1,4 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/entities/verification_status.dart';
 
 abstract class WaitingApprovalLocalDataSource {
@@ -7,13 +8,25 @@ abstract class WaitingApprovalLocalDataSource {
 class WaitingApprovalLocalDataSourceImpl implements WaitingApprovalLocalDataSource {
   @override
   Future<VerificationStatus> getVerificationStatus() async {
-    // Simulate API network call delay
-    await Future.delayed(const Duration(seconds: 1));
+    final client = Supabase.instance.client;
+    final currentUser = client.auth.currentUser;
+    if (currentUser == null) {
+      throw Exception('User not logged in');
+    }
     
-    // Return dummy verification status: 'pending' as shown in the mockup
+    final response = await client
+        .from('users')
+        .select('status, full_name')
+        .eq('id', currentUser.id)
+        .maybeSingle();
+        
+    if (response == null) {
+      throw Exception('User not found');
+    }
+    
     return VerificationStatus(
-      status: 'pending',
-      companyName: 'PT BuildMatch Indonesia',
+      status: response['status'] ?? 'pending_verification',
+      companyName: response['full_name'] ?? 'Perusahaan Anda',
       remarks: 'Menunggu dokumen Anda divalidasi oleh Tim Admin kami.',
       verifiedAt: null,
     );
