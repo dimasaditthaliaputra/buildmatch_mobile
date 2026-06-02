@@ -1,4 +1,6 @@
 import 'package:buildmatch_mobile/features/architect/domain/entities/Architect_project_detail_entity.dart';
+import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_list_entity.dart';
+import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_request_entity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -22,20 +24,29 @@ import '../widgets/project/insight_item.dart';
 
 class ArchitectProjectDetailPage extends StatelessWidget {
   final String projectId;
+  final bool isFromRequest;
 
-  const ArchitectProjectDetailPage({super.key, required this.projectId});
+  const ArchitectProjectDetailPage({
+    super.key,
+    required this.projectId,
+    this.isFromRequest = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => sl<ArchitectProjectDetailBloc>()..add(LoadArchitectProjectDetail(projectId)),
-      child: const _ArchitectProjectDetailPage(),
+      create: (_) =>
+          sl<ArchitectProjectDetailBloc>()
+            ..add(LoadArchitectProjectDetail(projectId)),
+      child: _ArchitectProjectDetailPage(isFromRequest: isFromRequest),
     );
   }
 }
 
 class _ArchitectProjectDetailPage extends StatelessWidget {
-  const _ArchitectProjectDetailPage();
+  final bool isFromRequest;
+
+  const _ArchitectProjectDetailPage({required this.isFromRequest});
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +68,10 @@ class _ArchitectProjectDetailPage extends StatelessWidget {
           );
         }
 
-        return _ArchitectProjectDetailContent(project: state.project!);
+        return _ArchitectProjectDetailContent(
+          project: state.project!,
+          isFromRequest: isFromRequest,
+        );
       },
     );
   }
@@ -65,8 +79,12 @@ class _ArchitectProjectDetailPage extends StatelessWidget {
 
 class _ArchitectProjectDetailContent extends StatelessWidget {
   final ArchitectProjectDetailEntity project;
+  final bool isFromRequest;
 
-  const _ArchitectProjectDetailContent({required this.project});
+  const _ArchitectProjectDetailContent({
+    required this.project,
+    required this.isFromRequest,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -242,14 +260,16 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: context.widthPct(0.04)),
       child: Row(
         children: stats
-            .map((s) => Expanded(
-                  child: _buildStatChip(
-                    context,
-                    value: s.value,
-                    label: s.label,
-                    isHighlight: s.isHighlight,
-                  ),
-                ))
+            .map(
+              (s) => Expanded(
+                child: _buildStatChip(
+                  context,
+                  value: s.value,
+                  label: s.label,
+                  isHighlight: s.isHighlight,
+                ),
+              ),
+            )
             .toList(),
       ),
     );
@@ -269,9 +289,7 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
       margin: EdgeInsets.symmetric(horizontal: context.widthPct(0.01)),
       padding: EdgeInsets.symmetric(vertical: chipPadV),
       decoration: BoxDecoration(
-        color: isHighlight
-            ? AppColors.textOrangeDark
-            : AppColors.surfaceCream,
+        color: isHighlight ? AppColors.textOrangeDark : AppColors.surfaceCream,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -633,11 +651,31 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
         child: SizedBox(
           width: double.infinity,
           child: MainButton(
-            text: 'Buat Milestone',
+            text: isFromRequest ? 'Kirim Penawaran' : 'Lihat Milestone',
             borderRadius: 24,
             fontSize: btnFontSize,
             padding: EdgeInsets.symmetric(vertical: btnVertPad),
-            onPressed: () {},
+            onPressed: () {
+              if (isFromRequest) {
+                context.pushNamed('architect-proyek-offer');
+              } else {
+                final projectListEntity = ArchitectProjectListEntity(
+                  id: project.id,
+                  name: project.title,
+                  location: project.city,
+                  startDate:
+                      DateTime.tryParse(project.startDate) ?? DateTime.now(),
+                  clientName: project.client.name,
+                  status: project.status == ProjectRequestStatus.ongoing
+                      ? ProjectStatus.berjalan
+                      : ProjectStatus.selesai,
+                );
+                context.pushNamed(
+                  'milestone-architect',
+                  extra: projectListEntity,
+                );
+              }
+            },
           ),
         ),
       ),
