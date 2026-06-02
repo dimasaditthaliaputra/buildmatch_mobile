@@ -1130,7 +1130,7 @@ class _ProjectDetailContent extends StatelessWidget {
 
     final VoidCallback onPressed = () {
       if (effectiveIsFromRequest) {
-        context.pushNamed('contractor-proyek-offer');
+        context.pushNamed('contractor-proyek-offer', extra: project);
       } else {
         final projectListEntity = ContractorProjectListEntity(
           id: project.id,

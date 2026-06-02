@@ -17,24 +17,24 @@ class ContractorProjectOfferModel extends ContractorProjectOfferEntity {
     return ContractorProjectOfferModel(
       id: json['id'] as String,
       projectId: json['project_id'] as String,
-      contractorId: json['contractor_id'] as String,
-      budgetMin: (json['budget_min'] as num).toInt(),
-      budgetMax: (json['budget_max'] as num).toInt(),
-      pesan: json['pesan'] as String,
-      estimasiWaktu: DateTime.parse(json['estimasi_waktu'] as String),
-      status: _statusFromString(json['status'] as String? ?? 'menunggu'),
-      createdAt: DateTime.parse(json['created_at'] as String),
+      contractorId: json['professional_id'] as String? ?? json['contractor_id'] as String? ?? '',
+      budgetMin: (json['budget_min'] as num?)?.toInt() ?? 0,
+      budgetMax: (json['budget_max'] as num?)?.toInt() ?? 0,
+      pesan: json['cover_letter'] as String? ?? json['pesan'] as String? ?? '',
+      estimasiWaktu: json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now(),
+      status: _statusFromString(json['status'] as String? ?? 'pending'),
+      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now(),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
       'project_id': projectId,
-      'contractor_id': contractorId,
+      'professional_id': contractorId,
       'budget_min': budgetMin,
       'budget_max': budgetMax,
-      'pesan': pesan,
-      'estimasi_waktu': estimasiWaktu.toIso8601String(),
+      'cover_letter': pesan,
+      'status': status.name,
     };
   }
 

@@ -1,4 +1,5 @@
 import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_list_entity.dart';
+import '../../features/contractor/domain/entities/contractor_project_detail_entity.dart';
 import 'dart:convert';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:buildmatch_mobile/config/injection_container.dart';
@@ -412,7 +413,10 @@ class AppRouter {
       GoRoute(
         path: '/contractor-proyek-offer',
         name: 'contractor-proyek-offer',
-        builder: (context, state) => const ContractorProjectOfferPageProvider(),
+        builder: (context, state) {
+          final project = state.extra as ContractorProjectDetailEntity;
+          return ContractorProjectOfferPageProvider(project: project);
+        },
       ),
       GoRoute(
         path: '/proyek-detail/:id',
