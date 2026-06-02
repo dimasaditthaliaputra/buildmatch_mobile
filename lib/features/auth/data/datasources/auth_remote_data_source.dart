@@ -1,12 +1,16 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/constants/supabase_constants.dart';
 import '../../../../core/error/exceptions.dart' hide AuthException;
 import '../../../../services/supabase_service.dart';
 import '../models/user_model.dart';
+
+import 'package:google_sign_in/google_sign_in.dart';
 
 /// Kontrak data source remote untuk fitur Auth.
 abstract class AuthRemoteDataSource {
   Future<UserModel> login(String email, String password);
   Future<UserModel> register(String email, String password, String name);
+  Future<UserModel> loginWithGoogle();
   Future<void> logout();
   UserModel? getCurrentUser();
 }
@@ -68,5 +72,45 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     final user = _client.auth.currentUser;
     if (user == null) return null;
     return UserModel.fromSupabaseUser(user);
+  }
+
+  @override
+  Future<UserModel> loginWithGoogle() async {
+    try {
+      final googleClientId = SupabaseConstants.googleWebClientId;
+      final GoogleSignIn googleSignIn = GoogleSignIn(
+        serverClientId: googleClientId.isEmpty ? null : googleClientId,
+      );
+      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+      
+      if (googleUser == null) {
+        throw const AuthException('Login Google dibatalkan oleh pengguna');
+      }
+
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final String? idToken = googleAuth.idToken;
+      final String? accessToken = googleAuth.accessToken;
+
+      if (idToken == null) {
+        throw const AuthException('ID Token Google tidak ditemukan');
+      }
+
+      final response = await _client.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+        accessToken: accessToken,
+      );
+
+      if (response.user == null) {
+        throw const AuthException('Gagal masuk ke Supabase via Google');
+      }
+
+      return UserModel.fromSupabaseUser(response.user!);
+    } on AuthApiException catch (e) {
+      throw AuthException(e.message);
+    } catch (e) {
+      if (e is AuthException) rethrow;
+      throw ServerException(e.toString());
+    }
   }
 }

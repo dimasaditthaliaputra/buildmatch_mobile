@@ -53,6 +53,9 @@ class SettingMenuItemWidget extends StatelessWidget {
   final String subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
+  final Color? iconColor;
+  final Color? iconBackgroundColor;
+  final Color? titleColor;
 
   const SettingMenuItemWidget({
     super.key,
@@ -61,6 +64,9 @@ class SettingMenuItemWidget extends StatelessWidget {
     required this.subtitle,
     this.trailing,
     this.onTap,
+    this.iconColor,
+    this.iconBackgroundColor,
+    this.titleColor,
   });
 
   @override
@@ -77,10 +83,10 @@ class SettingMenuItemWidget extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppColors.surfacePale,
+                color: iconBackgroundColor ?? AppColors.surfacePale,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: AppColors.textPrimary, size: 20),
+              child: Icon(icon, color: iconColor ?? AppColors.textPrimary, size: 20),
             ),
             const SizedBox(width: 14),
 
@@ -93,7 +99,7 @@ class SettingMenuItemWidget extends StatelessWidget {
                     title,
                     style: AppTextStyles.bodyMedium.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: titleColor ?? AppColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),

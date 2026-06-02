@@ -21,6 +21,25 @@ class AuthSuccess extends AuthState {
   List<Object?> get props => [user];
 }
 
+class AuthRegisterSuccess extends AuthState {
+  final UserEntity user;
+
+  const AuthRegisterSuccess(this.user);
+
+  @override
+  List<Object?> get props => [user];
+}
+
+/// Diemit saat register via Google SSO berhasil (tidak perlu OTP).
+class AuthGoogleRegisterSuccess extends AuthState {
+  final UserEntity user;
+
+  const AuthGoogleRegisterSuccess(this.user);
+
+  @override
+  List<Object?> get props => [user];
+}
+
 class AuthLoggedOut extends AuthState {}
 
 class AuthError extends AuthState {

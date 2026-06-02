@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../config/injection_container.dart';
 import '../../domain/entities/profile_entity.dart';
@@ -60,6 +61,22 @@ class _SetupProfileViewState extends State<SetupProfileView> {
   @override
   void initState() {
     super.initState();
+
+    // Pre-populate with logged in user's default details (except avatar_url)
+    final currentUser = Supabase.instance.client.auth.currentUser;
+    if (currentUser != null) {
+      final String? defaultName = currentUser.userMetadata?['name'] ?? 
+                                  currentUser.userMetadata?['full_name'];
+      if (defaultName != null && defaultName.isNotEmpty) {
+        _nameController.text = defaultName;
+      }
+      
+      final String? defaultPhone = currentUser.userMetadata?['phone'] ?? 
+                                   currentUser.userMetadata?['phone_number'];
+      if (defaultPhone != null && defaultPhone.isNotEmpty) {
+        _phoneController.text = defaultPhone;
+      }
+    }
 
     // Set up listeners for real-time validation / active button updates
     _nameController.addListener(_onFieldChanged);
@@ -147,12 +164,12 @@ class _SetupProfileViewState extends State<SetupProfileView> {
             SnackbarUtils.showSuccess('Profil Anda berhasil dikonfigurasi!');
 
             final roleLower = widget.role.toLowerCase();
-            if (roleLower == 'contractor') {
+            if (roleLower.contains('contractor')) {
               context.go('/contractor-dashboard');
-            } else if (roleLower == 'architect') {
+            } else if (roleLower.contains('architect')) {
               context.go('/architect-dashboard');
             } else {
-              context.go('/dashboard-client');
+              context.go('/client-dashboard');
             }
           } else if (state is ProfileSubmitFailure) {
             SnackbarUtils.showError(state.errorMessage);

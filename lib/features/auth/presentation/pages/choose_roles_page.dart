@@ -67,7 +67,14 @@ class _ChooseRolesViewState extends State<ChooseRolesView> {
       body: BlocConsumer<RolesBloc, RolesState>(
         listener: (context, state) {
           if (state is RolesSubmitSuccess) {
-            context.go('/setup-profile', extra: state.chosenRole.rolesName.toLowerCase());
+            final roleId = state.chosenRole.id;
+            if (roleId == 4) {
+              context.go('/verif-contractor');
+            } else if (roleId == 3) {
+              context.go('/setup-profile', extra: 'architect');
+            } else {
+              context.go('/setup-profile', extra: 'client');
+            }
           } else if (state is RolesFailure) {
             SnackbarUtils.showError(state.errorMessage);
           }

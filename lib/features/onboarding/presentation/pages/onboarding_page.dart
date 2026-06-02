@@ -16,6 +16,8 @@ import '../bloc/onboarding_bloc.dart';
 import '../bloc/onboarding_event.dart';
 import '../bloc/onboarding_state.dart';
 
+import '../../../../services/local_storage_service.dart';
+
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
 
@@ -42,8 +44,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
-  void _skip() {
-    context.go('/auth');
+  void _skip() async {
+    await sl<LocalStorageService>().setBool('has_shown_onboarding', true);
+    if (mounted) {
+      context.go('/auth');
+    }
   }
 
   @override

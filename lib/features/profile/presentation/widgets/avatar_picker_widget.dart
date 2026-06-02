@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:buildmatch_mobile/core/theme/app_colors.dart';
 import 'package:buildmatch_mobile/core/theme/app_text_styles.dart';
+import 'package:buildmatch_mobile/core/utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -27,7 +28,7 @@ class AvatarPickerWidget extends StatelessWidget {
         onImageSelected(image.path);
       }
     } catch (e) {
-      // Handle picker error gracefully
+      SnackbarUtils.showError('Gagal membuka kamera/galeri: $e');
     }
   }
 

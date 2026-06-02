@@ -129,7 +129,7 @@ class _SettingProfilePageState extends State<SettingProfilePage> {
             // Fallback to the initially passed user
             user ??= widget.initialUser;
 
-            final roleName = user?.roleName ?? 'client';
+            final roleId = user?.roleId;
             final displayName = user?.fullName ?? user?.email ?? '';
             final avatarUrl = user?.avatarUrl;
 
@@ -139,7 +139,7 @@ class _SettingProfilePageState extends State<SettingProfilePage> {
                   child: SingleChildScrollView(
                     child: Column(
                       children: [
-                        _buildOrangeHeader(context, avatarUrl, displayName, roleName),
+                        _buildOrangeHeader(context, avatarUrl, displayName, roleId),
                         Padding(
                           padding: EdgeInsets.symmetric(
                             horizontal: context.widthPct(0.05),
@@ -248,7 +248,7 @@ class _SettingProfilePageState extends State<SettingProfilePage> {
     BuildContext context,
     String? avatarUrl,
     String displayName,
-    String roleName,
+    int? roleId,
   ) {
     final double avatarRadius = context.widthPct(0.15).clamp(48.0, 72.0);
     final double topPadding = MediaQuery.of(context).padding.top;
@@ -267,7 +267,7 @@ class _SettingProfilePageState extends State<SettingProfilePage> {
           child: SettingProfileHeaderWidget(
             avatarUrl: avatarUrl,
             displayName: displayName,
-            roleName: roleName,
+            roleId: roleId,
           ),
         ),
       ],

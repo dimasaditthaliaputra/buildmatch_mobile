@@ -1,7 +1,9 @@
 import 'package:buildmatch_mobile/core/utils/screen_size.dart';
 import 'package:buildmatch_mobile/core/widgets/logo.dart';
+import 'package:buildmatch_mobile/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:buildmatch_mobile/features/auth/presentation/bloc/auth_event.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -58,7 +60,7 @@ class LoginOptionsView extends StatelessWidget {
                 // Google Login Button
                 ElevatedButton(
                   onPressed: () {
-                    context.go('/dashboard-client');
+                    context.read<AuthBloc>().add(AuthGoogleLoginRequested());
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
@@ -164,7 +166,7 @@ class LoginOptionsView extends StatelessWidget {
             text: TextSpan(
               style: GoogleFonts.inter(
                 fontSize: 12,
-                color: AppColors.textPrimary.withOpacity(0.6),
+                color: AppColors.textPrimary.withValues(alpha: 0.6),
               ),
               children: [
                 const TextSpan(text: 'Dengan mendaftar, Anda menyetujui '),

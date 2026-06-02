@@ -10,6 +10,8 @@ import '../widgets/auth/login_options_view.dart';
 import '../widgets/auth/email_login_form_view.dart';
 import '../widgets/auth/register_form_view.dart';
 
+import '../../../../core/routes/app_router.dart';
+
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
 
@@ -30,7 +32,15 @@ class _AuthPageState extends State<AuthPage> {
         body: BlocListener<AuthBloc, AuthState>(
           listener: (context, state) {
             if (state is AuthSuccess) {
-              context.go('/dashboard-client');
+              AppRouter.getHomeRouteForCurrentUser().then((destination) {
+                if (context.mounted) {
+                  context.go(destination);
+                }
+              });
+            } else if (state is AuthRegisterSuccess) {
+              context.go('/otp', extra: state.user.email);
+            } else if (state is AuthGoogleRegisterSuccess) {
+              context.go('/choose-roles');
             } else if (state is AuthError) {
               ScaffoldMessenger.of(
                 context,

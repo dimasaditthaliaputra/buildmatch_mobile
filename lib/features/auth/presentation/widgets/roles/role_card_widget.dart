@@ -24,9 +24,9 @@ class RoleCardWidget extends StatelessWidget {
     final double titleFontSize = (context.screenWidth * 0.045).clamp(24.0, 26.0);
     final double descriptionFontSize = (context.screenWidth * 0.033).clamp(18, 20.0);
 
-    // Curated styling based on role name
-    final bool isClient = role.rolesName == 'Client';
-    final bool isArchitect = role.rolesName == 'Architect';
+    // Curated styling based on role ID
+    final bool isClient = role.id == 2;
+    final bool isArchitect = role.id == 3;
     
     // Colors customization
     Color primaryColor;
