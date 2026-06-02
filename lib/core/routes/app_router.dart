@@ -89,7 +89,7 @@ class AppRouter {
   AppRouter._();
 
   static final GoRouter router = GoRouter(
-    initialLocation: '/splash',
+    initialLocation: '/architect-project-list',
     routes: [
       // 1. COMMON / GLOBAL ROUTES
       GoRoute(

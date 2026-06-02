@@ -1,5 +1,6 @@
 import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_list_entity.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../../core/utils/date_formatter.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
@@ -164,11 +165,13 @@ class ProjectArchitectCard extends StatelessWidget {
             child: MainButton(
               backgroundColor: AppColors.primary,
               text: 'Lihat Detail Proyek',
-              onPressed: onTap,
               borderRadius: 12,
               padding: const EdgeInsets.symmetric(vertical: 0), 
               fontSize: titleSize,
               fontWeight: FontWeight.w600,
+              onPressed: () {
+                context.push('/architect-project-detail/${project.id}', extra: false);
+              },
             ),
           ),
         ],
