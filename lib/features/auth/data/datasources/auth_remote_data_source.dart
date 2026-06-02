@@ -1,6 +1,7 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthException;
+import 'package:supabase_flutter/supabase_flutter.dart' as supa show AuthException;
 import '../../../../core/constants/supabase_constants.dart';
-import '../../../../core/error/exceptions.dart' hide AuthException;
+import '../../../../core/error/exceptions.dart';
 import '../../../../services/supabase_service.dart';
 import '../models/user_model.dart';
 
@@ -32,8 +33,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       return UserModel.fromSupabaseUser(response.user!);
     } on AuthApiException catch (e) {
       throw AuthException(e.message);
+    } on supa.AuthException catch (e) {
+      throw AuthException(e.message);
     } catch (e) {
-      if (e is AuthException) rethrow;
       throw ServerException(e.toString());
     }
   }
@@ -52,8 +54,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       return UserModel.fromSupabaseUser(response.user!);
     } on AuthApiException catch (e) {
       throw AuthException(e.message);
+    } on supa.AuthException catch (e) {
+      throw AuthException(e.message);
     } catch (e) {
-      if (e is AuthException) rethrow;
       throw ServerException(e.toString());
     }
   }
@@ -62,6 +65,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<void> logout() async {
     try {
       await _client.auth.signOut();
+    } on AuthApiException catch (e) {
+      throw AuthException(e.message);
+    } on supa.AuthException catch (e) {
+      throw AuthException(e.message);
     } catch (e) {
       throw ServerException(e.toString());
     }
@@ -108,8 +115,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       return UserModel.fromSupabaseUser(response.user!);
     } on AuthApiException catch (e) {
       throw AuthException(e.message);
+    } on supa.AuthException catch (e) {
+      throw AuthException(e.message);
     } catch (e) {
-      if (e is AuthException) rethrow;
       throw ServerException(e.toString());
     }
   }

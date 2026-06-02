@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
+import '../../../../../core/utils/screen_size.dart';
 
 class OtpInputField extends StatefulWidget {
   final int length;
@@ -101,23 +102,41 @@ class _OtpInputFieldState extends State<OtpInputField> with SingleTickerProvider
               widget.length,
               (index) {
                 final isError = widget.hasError;
+                
+                // Menghitung ukuran container secara presisi agar tidak overflow
+                // Asumsi ada padding layar sekitar 48 pixel kiri-kanan
+                final double horizontalPadding = 48.0; 
+                final double margin = widget.length > 4 ? 4.0 : 8.0;
+                final double totalMarginSpace = (margin * 2) * widget.length;
+                
+                // Lebar maksimal kotak yang tersedia dibagi jumlah kotak
+                final double availableWidth = context.screenWidth - horizontalPadding - totalMarginSpace;
+                final double calculatedBoxSize = availableWidth / widget.length;
+                
+                // Batasi agar kotak tidak terlalu besar di tablet atau terlalu kecil di HP sempit
+                final double boxSize = calculatedBoxSize.clamp(35.0, 60.0);
+
                 return Container(
-                  width: 64,
-                  height: 64,
-                  margin: EdgeInsets.symmetric(horizontal: widget.length > 4 ? 4 : 8),
+                  width: boxSize,
+                  height: boxSize,
+                  margin: EdgeInsets.symmetric(horizontal: margin),
                   child: TextField(
                     controller: _controllers[index],
                     focusNode: _focusNodes[index],
                     keyboardType: TextInputType.number,
                     textAlign: TextAlign.center,
+                    textAlignVertical: TextAlignVertical.center,
                     maxLength: 1,
-                    style: AppTextStyles.heading1,
+                    style: AppTextStyles.heading1.copyWith(
+                      fontSize: boxSize * 0.5,
+                      height: 1.0,
+                    ),
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
                     ],
                     decoration: InputDecoration(
                       counterText: '',
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                      contentPadding: EdgeInsets.zero,
                       filled: true,
                       fillColor: AppColors.surface,
                       enabledBorder: OutlineInputBorder(
