@@ -6,7 +6,7 @@ import '../../../../core/utils/idr_formatter.dart';
 import '../../domain/entities/contractor_dashboard_entity.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../../core/widgets/badge_widget.dart';
-import 'project_card.dart'; 
+import 'project_card.dart';
 
 class ProjectListingSection extends StatelessWidget {
   final List<ProjectListingEntity> listings;
@@ -25,7 +25,7 @@ class ProjectListingSection extends StatelessWidget {
     return Column(
       children: [
         SectionHeader(
-          title: 'Daftar Proyek', 
+          title: 'Daftar Penawaran',
           actionText: 'LIHAT SEMUA',
           onActionTap: () {
             context.push('/contractor-proyek-requests');
@@ -37,7 +37,9 @@ class ProjectListingSection extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 12),
             child: ProjectListingCard(
               listing: listing,
-              onDetailTap: onDetailTap != null ? () => onDetailTap!(listing) : null,
+              onDetailTap: onDetailTap != null
+                  ? () => onDetailTap!(listing)
+                  : null,
             ),
           ),
         ),
@@ -61,7 +63,8 @@ class ProjectListingCard extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: ProjectCard(
-        onTap: onDetailTap, 
+        onTap: onDetailTap,
+        buttonText: 'Lihat Detail',
         infoItems: [
           AppCardInfo(
             label: 'Rentang Harga',
@@ -109,14 +112,14 @@ class ProjectListingCard extends StatelessWidget {
                 ),
                 if (listing.isNew)
                   BadgeWidget(
-                    text: 'New', 
-                    textColor: AppColors.primary, 
-                    backgroundColor: AppColors.primary.withOpacity(0.12), 
-                    borderColor: AppColors.primary.withOpacity(0.4)
-                  )   
+                    text: 'New',
+                    textColor: AppColors.primary,
+                    backgroundColor: AppColors.primary.withOpacity(0.12),
+                    borderColor: AppColors.primary.withOpacity(0.4),
+                  ),
               ],
             ),
-            const SizedBox(height: 12), 
+            const SizedBox(height: 12),
           ],
         ),
       ),
