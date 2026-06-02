@@ -72,7 +72,6 @@ class ClientProjectCard extends StatelessWidget {
               ],
             ),
 
-            // Progress bar (only for non-waiting projects)
             if (!project.isWaiting) ...[
               const SizedBox(height: 12),
               Row(
@@ -116,10 +115,10 @@ class ClientProjectCard extends StatelessWidget {
             Row(
               children: [
                 _MetaColumn(
-                  label: project.isDone ? 'SELESAI PADA' : 'MULAI',
+                  label: project.isDone ? 'SELESAI PADA' : 'DEADLINE',
                   value: project.isDone
                       ? (project.endDate ?? project.startDate)
-                      : project.startDate,
+                      : project.deadline ?? project.startDate,
                   valueColor: AppColors.textPrimary,
                 ),
                 const SizedBox(width: 24),

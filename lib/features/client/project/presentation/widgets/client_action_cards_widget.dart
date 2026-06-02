@@ -55,9 +55,9 @@ class ClientActionCardsWidget extends StatelessWidget {
                 SizedBox(height: context.widthPct(0.033).clamp(8.0, 12.0)),
                 _buildMainActionCard(
                   context,
-                  tag: 'Sudah Punya Desain',
-                  title: 'Cari Kontraktor',
-                  subtitle: 'Lihat Rekomendasi',
+                  tag: 'Butuh Kontraktor',
+                  title: 'Mulai Proyek',
+                  subtitle: 'Dapatkan Penawaran',
                   onTap: onCariKontraktor,
                   isPrimary: false,
                 ),

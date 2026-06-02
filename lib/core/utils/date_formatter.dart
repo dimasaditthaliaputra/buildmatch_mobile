@@ -20,4 +20,14 @@ class DateFormatter {
     if (diff.inDays < 7) return '${diff.inDays} hari yang lalu';
     return formatDate(date);
   }
+
+  static String formatString(String? dateStr) {
+    if (dateStr == null || dateStr.trim().isEmpty) return '';
+    try {
+      final date = DateTime.parse(dateStr);
+      return DateFormat('d MMMM yyyy', 'id').format(date);
+    } catch (_) {
+      return dateStr;
+    }
+  }
 }

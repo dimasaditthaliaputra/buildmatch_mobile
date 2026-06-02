@@ -1,9 +1,13 @@
+import 'dart:io';
 import 'package:buildmatch_mobile/core/theme/app_colors.dart';
 import 'package:buildmatch_mobile/core/theme/app_text_styles.dart';
 import 'package:buildmatch_mobile/core/utils/screen_size.dart';
+import 'package:buildmatch_mobile/core/utils/snackbar_utils.dart';
 import 'package:buildmatch_mobile/core/widgets/icon_widget.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class FileUploadWidget extends StatefulWidget {
   final String label;
@@ -33,29 +37,74 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
   bool _isUploading = false;
   double _uploadProgress = 0.0;
 
-  void _simulateUpload() async {
-    setState(() {
-      _isUploading = true;
-      _uploadProgress = 0.0;
-    });
-
-    // Simulate progress updates for a rich UX
-    for (int i = 1; i <= 10; i++) {
-      await Future.delayed(const Duration(milliseconds: 120));
-      if (!mounted) return;
-      setState(() {
-        _uploadProgress = i * 0.1;
-      });
+  String get _displayFileName {
+    if (widget.fileName == null) return '';
+    final name = widget.fileName!;
+    if (name.startsWith('http')) {
+      final decoded = Uri.decodeFull(name.split('/').last);
+      final underscoreIndex = decoded.indexOf('_');
+      if (underscoreIndex != -1 && underscoreIndex < decoded.length - 1) {
+        return decoded.substring(underscoreIndex + 1);
+      }
+      return decoded;
     }
+    return name;
+  }
 
-    if (!mounted) return;
-    setState(() {
-      _isUploading = false;
-    });
+  Future<void> _pickAndUploadFile() async {
+    try {
+      final FilePickerResult? result = await FilePicker.pickFiles(
+        type: widget.fileExtension == 'any' ? FileType.any : FileType.custom,
+        allowedExtensions: widget.fileExtension == 'pdf' 
+            ? ['pdf'] 
+            : (widget.fileExtension == 'mixed' ? ['pdf', 'jpg', 'jpeg', 'png'] : null),
+      );
 
-    final simulatedName =
-        '${widget.label.replaceAll(" ", "_")}_Dokumen.${widget.fileExtension}';
-    widget.onFileChanged(simulatedName);
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.first;
+      final path = file.path;
+      if (path == null) return;
+
+      setState(() {
+        _isUploading = true;
+        _uploadProgress = 0.0;
+      });
+
+      final supabase = Supabase.instance.client;
+      final uniqueName = '${DateTime.now().microsecondsSinceEpoch}_${file.name}';
+      final storagePath = 'requests/$uniqueName';
+
+      // Start upload task
+      final uploadFuture = supabase.storage.from('storage_public').upload(
+        storagePath,
+        File(path),
+        fileOptions: const FileOptions(cacheControl: '3600', upsert: false),
+      );
+
+      // Simulate UI progress indicator
+      for (int i = 1; i <= 9; i++) {
+        if (!_isUploading) break;
+        await Future.delayed(const Duration(milliseconds: 150));
+        setState(() {
+          _uploadProgress = i * 0.1;
+        });
+      }
+
+      await uploadFuture;
+
+      setState(() {
+        _uploadProgress = 1.0;
+        _isUploading = false;
+      });
+
+      final publicUrl = supabase.storage.from('storage_public').getPublicUrl(storagePath);
+      widget.onFileChanged(publicUrl);
+    } catch (e) {
+      setState(() {
+        _isUploading = false;
+      });
+      SnackbarUtils.showError('Gagal mengunggah berkas: ${e.toString()}');
+    }
   }
 
   void _removeFile() {
@@ -90,7 +139,7 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6.0),
                     child: Text(
-                      widget.fileName!,
+                      _displayFileName,
                       style: AppTextStyles.bodyMedium.copyWith(
                         fontSize: 9,
                         fontWeight: FontWeight.w600,
@@ -151,7 +200,7 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.fileName!,
+                    _displayFileName,
                     style: AppTextStyles.bodyMedium.copyWith(
                       fontSize: textFontSize,
                       fontWeight: FontWeight.w600,
@@ -263,7 +312,9 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
               if (!widget.isReadOnly) ...[
                 const SizedBox(height: 4),
                 Text(
-                  'PDF (Maks. 10MB)',
+                  widget.fileExtension == 'pdf' 
+                      ? 'PDF (Maks. 10MB)' 
+                      : (widget.fileExtension == 'mixed' ? 'PDF, JPG, PNG (Maks. 10MB)' : 'Klik untuk unggah (Maks. 10MB)'),
                   style: AppTextStyles.bodyMedium.copyWith(
                     fontSize: 12,
                     color: AppColors.textSecondaryDark.withValues(alpha: 0.9),
@@ -312,7 +363,7 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
         ),
         const SizedBox(height: 8),
         GestureDetector(
-          onTap: (widget.isReadOnly || _isUploading || hasFile) ? null : _simulateUpload,
+          onTap: (widget.isReadOnly || _isUploading || hasFile) ? null : _pickAndUploadFile,
           child: _isUploading
               ? Container(
                   padding: const EdgeInsets.all(16),

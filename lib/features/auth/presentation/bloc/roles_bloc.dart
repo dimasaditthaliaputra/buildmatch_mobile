@@ -12,14 +12,13 @@ class RolesBloc extends Bloc<RolesEvent, RolesState> {
     on<SubmitRoleEvent>(_onSubmitRole);
   }
 
-  void _onGetRoles(GetRolesEvent event, Emitter<RolesState> emit) {
+  void _onGetRoles(GetRolesEvent event, Emitter<RolesState> emit) async {
     emit(RolesLoading());
-    try {
-      final roles = getRolesDataUseCase();
-      emit(RolesLoaded(roles: roles, selectedRole: null));
-    } catch (e) {
-      emit(RolesFailure("Gagal memuat peran user: ${e.toString()}"));
-    }
+    final result = await getRolesDataUseCase();
+    result.fold(
+      (failure) => emit(RolesFailure("Gagal memuat peran user: ${failure.message}")),
+      (roles) => emit(RolesLoaded(roles: roles, selectedRole: null)),
+    );
   }
 
   void _onSelectRole(SelectRoleEvent event, Emitter<RolesState> emit) {

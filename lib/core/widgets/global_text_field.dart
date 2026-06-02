@@ -18,6 +18,8 @@ class GlobalTextField extends StatelessWidget {
   final List<TextInputFormatter>? inputFormatters;
   final bool isDense;
   final bool enabled;
+  final Widget? prefixIcon;
+  final Widget? suffixIcon;
 
   const GlobalTextField({
     super.key,
@@ -35,6 +37,8 @@ class GlobalTextField extends StatelessWidget {
     this.textStyle,
     this.isDense = false,
     this.enabled = true,
+    this.prefixIcon,
+    this.suffixIcon,
   });
 
   @override
@@ -73,6 +77,8 @@ class GlobalTextField extends StatelessWidget {
         border: border ?? defaultBorder,
         enabledBorder: border ?? defaultBorder,
         focusedBorder: border ?? defaultBorder,
+        prefixIcon: prefixIcon,
+        suffixIcon: suffixIcon,
       ),
       onChanged: onChanged,
     );

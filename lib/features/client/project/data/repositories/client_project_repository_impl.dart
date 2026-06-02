@@ -1,20 +1,20 @@
 import '../../domain/entities/client_project_entity.dart';
 import '../../domain/repositories/client_project_repository.dart';
-import '../datasources/client_project_local_data_source.dart';
+import '../datasources/client_project_remote_data_source.dart';
 
 class ClientProjectRepositoryImpl implements ClientProjectRepository {
-  final ClientProjectLocalDataSource localDataSource;
+  final ClientProjectRemoteDataSource remoteDataSource;
 
-  ClientProjectRepositoryImpl({required this.localDataSource});
+  ClientProjectRepositoryImpl({required this.remoteDataSource});
 
   @override
   Future<List<ClientProjectEntity>> getPenawaranProjects(
       String clientId) async {
-    return await localDataSource.getPenawaranProjects(clientId);
+    return await remoteDataSource.getPenawaranProjects(clientId);
   }
 
   @override
   Future<List<ClientProjectEntity>> getAllProjects(String clientId) async {
-    return await localDataSource.getAllProjects(clientId);
+    return await remoteDataSource.getAllProjects(clientId);
   }
 }

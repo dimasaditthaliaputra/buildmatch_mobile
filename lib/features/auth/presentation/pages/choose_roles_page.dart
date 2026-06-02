@@ -15,19 +15,23 @@ import '../bloc/roles_state.dart';
 import '../widgets/roles/role_card_widget.dart';
 
 class ChooseRolesPage extends StatelessWidget {
-  const ChooseRolesPage({super.key});
+  final Map<String, dynamic>? tempData;
+
+  const ChooseRolesPage({super.key, this.tempData});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider<RolesBloc>(
       create: (context) => sl<RolesBloc>()..add(GetRolesEvent()),
-      child: const ChooseRolesView(),
+      child: ChooseRolesView(tempData: tempData),
     );
   }
 }
 
 class ChooseRolesView extends StatefulWidget {
-  const ChooseRolesView({super.key});
+  final Map<String, dynamic>? tempData;
+
+  const ChooseRolesView({super.key, this.tempData});
 
   @override
   State<ChooseRolesView> createState() => _ChooseRolesViewState();
@@ -68,19 +72,16 @@ class _ChooseRolesViewState extends State<ChooseRolesView> {
         listener: (context, state) {
           if (state is RolesSubmitSuccess) {
             final roleId = state.chosenRole.id;
-            if (roleId == 4) {
-              context.go('/verif-contractor');
-            } else if (roleId == 3) {
-              context.go('/setup-profile', extra: 'architect');
-            } else {
-              context.go('/setup-profile', extra: 'client');
-            }
+            final dataToPass = widget.tempData ?? {};
+            dataToPass['roleId'] = roleId;
+
+            // All roles must go to setup profile before anything else
+            context.go('/setup-profile', extra: dataToPass);
           } else if (state is RolesFailure) {
             SnackbarUtils.showAuthError(state.errorMessage);
           }
         },
         builder: (context, state) {
-          // Update cached values based on incoming loaded/submitting states
           if (state is RolesLoaded) {
             _cachedRoles = state.roles;
             _selectedRole = state.selectedRole;
@@ -91,7 +92,6 @@ class _ChooseRolesViewState extends State<ChooseRolesView> {
             _selectedRole = state.chosenRole;
           }
 
-          // Show loader only if we have no cached data to display
           if (_cachedRoles.isEmpty && (state is RolesLoading || state is RolesInitial)) {
             return const Center(
               child: CircularProgressIndicator(

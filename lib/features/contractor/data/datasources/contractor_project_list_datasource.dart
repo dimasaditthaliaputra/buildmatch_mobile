@@ -15,8 +15,6 @@ class ContractorProjectRemoteDataSourceImpl
 
   ContractorProjectRemoteDataSourceImpl();
 
-  final String _testContractorId = 'e4444444-4444-4444-d444-444444444444';
-
   @override
   Future<List<ContractorProjectListModel>> getProjects() async {
     try {

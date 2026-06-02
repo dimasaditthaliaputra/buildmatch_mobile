@@ -68,7 +68,6 @@ class SettingUpdateSuccess extends SettingState {
   List<Object?> get props => [user];
 }
 
-/// Emitted when the update operation fails.
 class SettingUpdateError extends SettingState {
   final SettingUserEntity user;
   final String message;
