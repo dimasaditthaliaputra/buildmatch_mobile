@@ -20,6 +20,11 @@ import 'package:buildmatch_mobile/features/architect/domain/usecases/get_archite
 import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_project_detail_bloc.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_project_offer_bloc.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_project_request_bloc.dart';
+import 'package:buildmatch_mobile/features/milestone/data/datasources/milestone_architect_local_data_source.dart';
+import 'package:buildmatch_mobile/features/milestone/data/repositories/milestone_architect_repository_impl.dart';
+import 'package:buildmatch_mobile/features/milestone/domain/repositories/milestone_architect_repository.dart';
+import 'package:buildmatch_mobile/features/milestone/domain/usecases/get_architect_milestones_usecase.dart';
+import 'package:buildmatch_mobile/features/milestone/presentation/bloc/milestone_architect_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 
@@ -287,6 +292,7 @@ Future<void> init() async {
   initArchitectProjectRequest();
   initArchitectProjectOffer();
   initArchitectMilestone();
+  initMilestoneArchitectPage();
   initProjectOffers();
   initNotifications();
   initInbox();
@@ -602,6 +608,17 @@ void initClientMilestone() {
   );
   sl.registerLazySingleton<ClientMilestoneRemoteDataSource>(
     () => ClientMilestoneRemoteDataSourceImpl(),
+  );
+}
+
+void initMilestoneArchitectPage() {
+  sl.registerFactory(() => MilestoneArchitectBloc(getMilestonesUseCase: sl()));
+  sl.registerLazySingleton(() => GetArchitectMilestonesUseCase(sl()));
+  sl.registerLazySingleton<MilestoneArchitectRepository>(
+    () => MilestoneArchitectRepositoryImpl(localDataSource: sl()),
+  );
+  sl.registerLazySingleton<MilestoneArchitectLocalDataSource>(
+    () => MilestoneArchitectLocalDataSourceImpl(),
   );
 }
 

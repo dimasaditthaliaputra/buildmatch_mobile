@@ -1,3 +1,4 @@
+import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_list_entity.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -10,12 +11,14 @@ class MilestoneHeaderWidget extends StatelessWidget {
   final MilestoneEntity? activeMilestone;
   final int remainingPhases;
   final ContractorProjectListEntity? project;
+  final ArchitectProjectListEntity? architectProject;
 
   const MilestoneHeaderWidget({
     super.key,
     this.activeMilestone,
     this.remainingPhases = 0,
     this.project,
+    this.architectProject,
   });
 
   @override
@@ -26,6 +29,10 @@ class MilestoneHeaderWidget extends StatelessWidget {
     
     final completionPct = activeMilestone?.completionPercentage ?? 0.0;
     final progressText = '${(completionPct * 100).toInt()}%';
+
+    // Logika pembagian data: Cek dari contractor project dulu, kalau null ambil dari architect project
+    final String displayProjectName = project?.name ?? architectProject?.name ?? 'Modern Villa';
+    final String displayLocation = project?.location ?? architectProject?.location ?? 'Uluwatu, Bali - Luas 4.200 m²';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -47,7 +54,7 @@ class MilestoneHeaderWidget extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                project?.name ?? 'Modern Villa',
+                displayProjectName,
                 style: AppTextStyles.heading1.copyWith(
                   color: Colors.white,
                 ),
@@ -58,7 +65,7 @@ class MilestoneHeaderWidget extends StatelessWidget {
                   const Icon(Icons.location_on_outlined, color: Colors.white, size: 16),
                   const SizedBox(width: 4),
                   Text(
-                    project?.location ?? 'Uluwatu, Bali - Luas 4.200 m²',
+                    displayLocation,
                     style: AppTextStyles.bodyMedium.copyWith(color: Colors.white),
                   ),
                 ],
