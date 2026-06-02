@@ -31,6 +31,14 @@ class SearchClientProjects extends ClientProjectEvent {
   List<Object?> get props => [query];
 }
 
+class FilterClientProjects extends ClientProjectEvent {
+  final String category; // 'Semua', 'Design', 'Pembangunan'
+  const FilterClientProjects({required this.category});
+
+  @override
+  List<Object?> get props => [category];
+}
+
 class SwitchProjectTab extends ClientProjectEvent {
   final int tabIndex; // 0 = Penawaran, 1 = Semua Proyek
   const SwitchProjectTab({required this.tabIndex});

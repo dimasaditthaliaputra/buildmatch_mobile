@@ -16,11 +16,15 @@ import 'global_bottom_navigation_bar.dart';
 class MainLayoutShell extends StatefulWidget {
   final UserRole role;
   final int initialTab;
+  final int? innerTab;
+  final String? statusFilter;
 
   const MainLayoutShell({
     super.key,
     required this.role,
     this.initialTab = 0,
+    this.innerTab,
+    this.statusFilter,
   });
 
   @override
@@ -61,7 +65,10 @@ class _MainLayoutShellState extends State<MainLayoutShell> {
       case UserRole.client:
         return [
           const ClientDashboardProvider(),
-          const ClientProjectProvider(),
+          ClientProjectProvider(
+            initialTab: widget.innerTab ?? 0,
+            initialStatusFilter: widget.statusFilter,
+          ),
           const ListContactChatPage(),
           const SettingPageProvider(),
         ];

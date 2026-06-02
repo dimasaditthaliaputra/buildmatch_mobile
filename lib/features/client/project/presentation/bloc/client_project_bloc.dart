@@ -19,6 +19,7 @@ class ClientProjectBloc extends Bloc<ClientProjectEvent, ClientProjectState> {
     on<LoadClientPenawaran>(_onLoadPenawaran);
     on<LoadAllClientProjects>(_onLoadAllProjects);
     on<SearchClientProjects>(_onSearchProjects);
+    on<FilterClientProjects>(_onFilterProjects);
     on<SwitchProjectTab>(_onSwitchTab);
   }
 
@@ -33,6 +34,8 @@ class ClientProjectBloc extends Bloc<ClientProjectEvent, ClientProjectState> {
         projects: _penawaranCache,
         filteredProjects: _penawaranCache,
         currentTab: 1,
+        searchQuery: '',
+        filterCategory: 'Semua',
       ));
     } catch (e) {
       emit(ClientProjectError(message: e.toString()));
@@ -50,6 +53,8 @@ class ClientProjectBloc extends Bloc<ClientProjectEvent, ClientProjectState> {
         projects: _allProjectsCache,
         filteredProjects: _allProjectsCache,
         currentTab: 0,
+        searchQuery: '',
+        filterCategory: 'Semua',
       ));
     } catch (e) {
       emit(ClientProjectError(message: e.toString()));
@@ -79,24 +84,27 @@ class ClientProjectBloc extends Bloc<ClientProjectEvent, ClientProjectState> {
             _penawaranCache = fetched;
           }
 
-          emit(ClientProjectLoaded(
-            projects: fetched,
-            filteredProjects: fetched,
-            currentTab: event.tabIndex,
-          ));
-        } catch (e) {
-          emit(ClientProjectError(message: e.toString()));
-        }
-        return;
+        emit(ClientProjectLoaded(
+          projects: fetched,
+          filteredProjects: fetched,
+          currentTab: event.tabIndex,
+          searchQuery: '',
+          filterCategory: 'Semua',
+        ));
+      } catch (e) {
+        emit(ClientProjectError(message: e.toString()));
       }
-
-      emit(currentState.copyWith(
-        projects: targetProjects,
-        filteredProjects: targetProjects,
-        currentTab: event.tabIndex,
-        searchQuery: '',
-      ));
+      return;
     }
+
+    emit(currentState.copyWith(
+      projects: targetProjects,
+      filteredProjects: _applyFilters(targetProjects, '', 'Semua'),
+      currentTab: event.tabIndex,
+      searchQuery: '',
+      filterCategory: 'Semua',
+    ));
+  }
   }
 
   void _onSearchProjects(
@@ -106,18 +114,51 @@ class ClientProjectBloc extends Bloc<ClientProjectEvent, ClientProjectState> {
     final currentState = state;
     if (currentState is ClientProjectLoaded) {
       final query = event.query.toLowerCase();
-      final filtered = query.isEmpty
-          ? currentState.projects
-          : currentState.projects
-              .where((p) =>
-                  p.name.toLowerCase().contains(query) ||
-                  p.location.toLowerCase().contains(query))
-              .toList();
+      final filtered = _applyFilters(currentState.projects, query, currentState.filterCategory);
 
       emit(currentState.copyWith(
         filteredProjects: filtered,
-        searchQuery: event.query,
+        searchQuery: query,
       ));
     }
+  }
+
+  void _onFilterProjects(
+    FilterClientProjects event,
+    Emitter<ClientProjectState> emit,
+  ) {
+    final currentState = state;
+    if (currentState is ClientProjectLoaded) {
+      final filtered = _applyFilters(currentState.projects, currentState.searchQuery, event.category);
+
+      emit(currentState.copyWith(
+        filteredProjects: filtered,
+        filterCategory: event.category,
+      ));
+    }
+  }
+
+  List<ClientProjectEntity> _applyFilters(
+    List<ClientProjectEntity> projects,
+    String query,
+    String category,
+  ) {
+    var filtered = projects;
+
+    if (category == 'Design') {
+      filtered = filtered.where((p) => p.professionalType == 'ARSITEK').toList();
+    } else if (category == 'Pembangunan') {
+      filtered = filtered.where((p) => p.professionalType == 'KONTRAKTOR').toList();
+    }
+
+    if (query.isNotEmpty) {
+      filtered = filtered
+          .where((p) =>
+              p.name.toLowerCase().contains(query) ||
+              p.location.toLowerCase().contains(query))
+          .toList();
+    }
+
+    return filtered;
   }
 }

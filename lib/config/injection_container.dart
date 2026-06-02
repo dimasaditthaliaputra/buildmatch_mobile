@@ -158,7 +158,10 @@ import '../features/milestone/domain/usecases/get_milestones_contractor_usecase.
 import '../features/milestone/presentation/bloc/milestone_contractor_bloc.dart';
 
 // Project Offers Feature
-import '../features/client/project_offers/data/datasources/project_offer_local_data_source.dart';
+import '../features/client/project_offers/data/datasources/project_offers_remote_data_source.dart';
+import '../features/client/project_offers/data/repositories/project_offers_repository_impl.dart';
+import '../features/client/project_offers/domain/repositories/project_offers_repository.dart';
+import '../features/client/project_offers/domain/usecases/project_offers_usecases.dart';
 import '../features/client/project_offers/presentation/bloc/project_offers_bloc.dart';
 
 // Notifications Feature
@@ -665,9 +668,17 @@ void initMilestoneArchitectPage() {
 }
 
 void initProjectOffers() {
-  sl.registerFactory(() => ProjectOffersBloc(localDataSource: sl()));
-  sl.registerLazySingleton<ProjectOfferLocalDataSource>(
-    () => ProjectOfferLocalDataSourceImpl(),
+  sl.registerFactory(() => ProjectOffersBloc(
+    getProjectOffersUseCase: sl(),
+    acceptBidUseCase: sl(),
+  ));
+  sl.registerLazySingleton(() => GetProjectOffersUseCase(sl()));
+  sl.registerLazySingleton(() => AcceptBidUseCase(sl()));
+  sl.registerLazySingleton<ProjectOffersRepository>(
+    () => ProjectOffersRepositoryImpl(remoteDataSource: sl()),
+  );
+  sl.registerLazySingleton<ProjectOffersRemoteDataSource>(
+    () => ProjectOffersRemoteDataSourceImpl(),
   );
 }
 
@@ -779,6 +790,7 @@ void initMitraProfile() {
       getProfileDetail: sl(),
       getPortfolios: sl(),
       getReviews: sl(),
+      acceptBidUseCase: sl(),
     ),
   );
   

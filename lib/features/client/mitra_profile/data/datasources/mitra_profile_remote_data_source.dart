@@ -57,12 +57,56 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
     }
 
     try {
-      final response = await client
+      final profResponse = await client
           .from('professional_profiles')
-          .select()
+          .select('''
+            id,
+            bio,
+            years_of_experience,
+            total_completed_projects,
+            specialization,
+            users!professional_profiles_id_fkey (
+              id,
+              full_name,
+              avatar_url,
+              address,
+              role_id
+            )
+          ''')
           .eq('id', professionalId)
           .single();
-      return ProfessionalModel.fromJson(response);
+
+      double rating = 0.0;
+      try {
+        final statsResponse = await client
+            .from('user_rating_stats')
+            .select('average_rating')
+            .eq('reviewee_id', professionalId)
+            .maybeSingle();
+
+        if (statsResponse != null) {
+          rating = (statsResponse['average_rating'] as num?)?.toDouble() ?? 0.0;
+        }
+      } catch (_) {}
+
+      final userMap = profResponse['users'] as Map<String, dynamic>? ?? {};
+      final roleId = userMap['role_id'] as int? ?? 4;
+      final roleText = roleId == 3 ? 'Arsitek' : 'Kontraktor';
+
+      final mappedJson = {
+        'id': profResponse['id'],
+        'user_id': userMap['id'] ?? '',
+        'name': userMap['full_name'] ?? 'Pengguna',
+        'role': roleText,
+        'avatar_url': userMap['avatar_url'],
+        'rating': rating,
+        'completed_projects': profResponse['total_completed_projects'] ?? 0,
+        'experience_years': profResponse['years_of_experience'] ?? 0,
+        'location': userMap['address'] ?? 'Tidak ada lokasi',
+        'bio': profResponse['bio'] ?? '-',
+      };
+
+      return ProfessionalModel.fromJson(mappedJson);
     } catch (e) {
       throw ServerException(e.toString());
     }

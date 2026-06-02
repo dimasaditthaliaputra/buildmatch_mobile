@@ -3,13 +3,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/widgets/dashboard_background_global_widget.dart';
+import '../../../../../core/widgets/global_skeleton.dart';
 import '../../../../../config/injection_container.dart';
 import '../bloc/client_dashboard_bloc.dart';
 import '../bloc/client_dashboard_event.dart';
 import '../bloc/client_dashboard_state.dart';
 import '../../../project/presentation/widgets/client_header_widget.dart';
 import '../../../project/presentation/widgets/client_action_cards_widget.dart';
-import '../../../project/presentation/widgets/popular_projects_section.dart';
+import '../../../project/presentation/widgets/ongoing_projects_section.dart';
 
 // --- Provider Wrapper ---
 class ClientDashboardProvider extends StatelessWidget {
@@ -72,16 +73,35 @@ class _ClientDashboardPageState extends State<ClientDashboardPage> {
   }
 
   Widget _buildLoadingState() {
-    return Column(
-      children: [
-        const DashboardBackgroundGlobalWidget(heightPct: 0.18, minHeight: 120),
-        Expanded(
-          child: Center(
-            child: CircularProgressIndicator(
-                color: AppColors.primary, strokeWidth: 2.5),
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const DashboardBackgroundGlobalWidget(heightPct: 0.3, minHeight: 220),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 16),
+                GlobalSkeleton.card(height: 140),
+                const SizedBox(height: 28),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    GlobalSkeleton.text(width: 150, height: 24),
+                    GlobalSkeleton.text(width: 80, height: 16),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                GlobalSkeleton.card(height: 180),
+                const SizedBox(height: 14),
+                GlobalSkeleton.card(height: 180),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -92,7 +112,7 @@ class _ClientDashboardPageState extends State<ClientDashboardPage> {
         Expanded(
           child: Center(
             child: Text(
-              'Error: $message',
+              'Terjadi kesalahan',
               style: TextStyle(color: AppColors.error),
             ),
           ),
@@ -152,16 +172,22 @@ class _ClientDashboardPageState extends State<ClientDashboardPage> {
                     onCariKontraktor: () {
                       context.push('/build-request');
                     },
-                    onListPenawaran: () {},
-                    onProyekBerjalan: () {},
+                    onListPenawaran: () {
+                      context.push('/client-proyek?tab=1&innerTab=1');
+                    },
+                    onProyekBerjalan: () {
+                      context.push('/client-proyek?tab=1&innerTab=0&status=BERJALAN');
+                    },
                   ),
 
                   const SizedBox(height: 28),
 
-                  // Popular Projects Section
-                  PopularProjectsSection(
-                    projects: dashboard.popularProjects,
-                    onSeeAll: () {},
+                  // Ongoing Projects Section
+                  OngoingProjectsSection(
+                    projects: dashboard.ongoingProjects,
+                    onSeeAll: () {
+                      context.push('/client-proyek?tab=1&innerTab=0&status=BERJALAN');
+                    },
                   ),
 
                   const SizedBox(height: 24),

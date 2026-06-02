@@ -6,26 +6,47 @@ import '../../../../../core/utils/screen_size.dart';
 import '../../../../../core/widgets/global_app_bar.dart';
 import '../../../../../config/injection_container.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../../core/utils/snackbar_utils.dart';
 import '../bloc/mitra_profile_bloc.dart';
 import '../bloc/mitra_profile_event.dart';
 import '../bloc/mitra_profile_state.dart';
 
 class MitraProfileDetailPageProvider extends StatelessWidget {
   final String professionalId;
-  const MitraProfileDetailPageProvider({super.key, required this.professionalId});
+  final String? projectId;
+  final String? bidId;
+
+  const MitraProfileDetailPageProvider({
+    super.key,
+    required this.professionalId,
+    this.projectId,
+    this.bidId,
+  });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<MitraProfileBloc>()..add(LoadMitraProfileDetail(professionalId)),
-      child: MitraProfileDetailPage(professionalId: professionalId),
+      child: MitraProfileDetailPage(
+        professionalId: professionalId,
+        projectId: projectId,
+        bidId: bidId,
+      ),
     );
   }
 }
 
 class MitraProfileDetailPage extends StatelessWidget {
   final String professionalId;
-  const MitraProfileDetailPage({super.key, required this.professionalId});
+  final String? projectId;
+  final String? bidId;
+
+  const MitraProfileDetailPage({
+    super.key,
+    required this.professionalId,
+    this.projectId,
+    this.bidId,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -36,14 +57,34 @@ class MitraProfileDetailPage extends StatelessWidget {
         backgroundColor: AppColors.background,
         showBackButton: true,
       ),
-      body: BlocBuilder<MitraProfileBloc, MitraProfileState>(
+      body: BlocConsumer<MitraProfileBloc, MitraProfileState>(
+        listenWhen: (prev, curr) =>
+            curr is MitraProfileError || curr is MitraBidAccepted,
+        listener: (context, state) {
+          if (state is MitraProfileError) {
+            SnackbarUtils.showError('Terjadi kesalahan');
+          } else if (state is MitraBidAccepted) {
+            SnackbarUtils.showSuccess('Mitra berhasil terpilih!');
+            // Redirect ke mainshell pada tab proyek (initialTab: 1, innerTab: 0)
+            context.go('/client-proyek?tab=1&innerTab=0');
+          }
+        },
         builder: (context, state) {
           if (state is MitraProfileLoading || state is MitraProfileInitial) {
             return const Center(child: CircularProgressIndicator(color: AppColors.primary));
           } else if (state is MitraProfileError) {
             return Center(child: Text(state.message, style: AppTextStyles.bodyMedium));
-          } else if (state is MitraProfileLoaded) {
-            final profile = state.profile;
+          } else if (state is MitraProfileLoaded || state is MitraBidChoosing) {
+            final profile = state is MitraProfileLoaded
+                ? state.profile
+                : (state as MitraBidChoosing).profile;
+            final portfolios = state is MitraProfileLoaded
+                ? state.portfolios
+                : (state as MitraBidChoosing).portfolios;
+            final reviews = state is MitraProfileLoaded
+                ? state.reviews
+                : (state as MitraBidChoosing).reviews;
+
             return Stack(
               children: [
                 SingleChildScrollView(
@@ -75,11 +116,11 @@ class MitraProfileDetailPage extends StatelessWidget {
                       SizedBox(height: context.heightPct(0.03)),
                       
                       // Portfolio
-                      _buildPortfolioSection(context, state.portfolios),
+                      _buildPortfolioSection(context, portfolios),
                       SizedBox(height: context.heightPct(0.03)),
                       
                       // Reviews
-                      _buildReviewsSection(context, state.reviews),
+                      _buildReviewsSection(context, reviews),
                     ],
                   ),
                 ),
@@ -87,7 +128,7 @@ class MitraProfileDetailPage extends StatelessWidget {
                 // Bottom Bar
                 Align(
                   alignment: Alignment.bottomCenter,
-                  child: _buildBottomBar(context, profile.role),
+                  child: _buildBottomBar(context, profile.role, state),
                 ),
               ],
             );
@@ -173,14 +214,16 @@ class MitraProfileDetailPage extends StatelessWidget {
             style: AppTextStyles.heading3.copyWith(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _buildInfoCard(context, profile.rating.toString(), 'Rating', isPrimary: true),
-              _buildInfoCard(context, profile.completedProjects.toString(), 'Proyek Selesai'),
-              _buildInfoCard(context, profile.experienceYears.toString(), 'Pengalaman'),
-              _buildInfoCard(context, profile.location, 'Jakarta', isIcon: true, icon: Icons.location_on_outlined),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildInfoCard(context, profile.rating.toString(), 'Rating', isPrimary: true),
+                _buildInfoCard(context, profile.completedProjects.toString(), 'Proyek Selesai'),
+                _buildInfoCard(context, profile.experienceYears.toString(), 'Pengalaman'),
+                _buildInfoCard(context, '', profile.location, isIcon: true, icon: Icons.location_on_outlined),
+              ],
+            ),
           ),
         ],
       ),
@@ -188,34 +231,39 @@ class MitraProfileDetailPage extends StatelessWidget {
   }
 
   Widget _buildInfoCard(BuildContext context, String title, String subtitle, {bool isPrimary = false, bool isIcon = false, IconData? icon}) {
-    return Container(
-      width: context.widthPct(0.2),
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        color: isPrimary ? AppColors.primary : AppColors.surfaceCream,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          if (isIcon) Icon(icon, color: AppColors.primary, size: 20)
-          else Text(
-            title,
-            style: AppTextStyles.heading3.copyWith(
-              color: isPrimary ? AppColors.textLight : AppColors.primary,
-              fontWeight: FontWeight.bold,
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        decoration: BoxDecoration(
+          color: isPrimary ? AppColors.primary : AppColors.surfaceCream,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (isIcon) Icon(icon, color: AppColors.primary, size: 20)
+            else Text(
+              title,
+              style: AppTextStyles.heading3.copyWith(
+                color: isPrimary ? AppColors.textLight : AppColors.primary,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: AppTextStyles.bodySmall.copyWith(
-              color: isPrimary ? AppColors.textLight : AppColors.textBrown,
-              fontSize: 10,
-              fontWeight: FontWeight.w500,
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: isPrimary ? AppColors.textLight : AppColors.textBrown,
+                fontSize: 10,
+                fontWeight: FontWeight.w500,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
             ),
-            textAlign: TextAlign.center,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -362,7 +410,13 @@ class MitraProfileDetailPage extends StatelessWidget {
     );
   }
 
-  Widget _buildBottomBar(BuildContext context, String role) {
+  Widget _buildBottomBar(BuildContext context, String role, MitraProfileState state) {
+    if (projectId == null || bidId == null) {
+      return const SizedBox.shrink();
+    }
+
+    final isChoosing = state is MitraBidChoosing;
+
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: context.widthPct(0.05),
@@ -380,39 +434,65 @@ class MitraProfileDetailPage extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight.withOpacity(0.2),
-              shape: BoxShape.circle,
+          InkWell(
+            onTap: () {
+              // TODO: Implementasi chat
+            },
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.primaryLight.withValues(alpha: 0.2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
             ),
-            child: const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: ElevatedButton(
-              onPressed: () {},
+              onPressed: isChoosing
+                  ? null
+                  : () {
+                      context.read<MitraProfileBloc>().add(
+                            AcceptMitraBid(
+                              bidId: bidId!,
+                              projectId: projectId!,
+                              professionalId: professionalId,
+                              role: role,
+                            ),
+                          );
+                    },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
+                disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30),
                 ),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Pilih $role',
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: AppColors.textLight,
-                      fontWeight: FontWeight.bold,
+              child: isChoosing
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Pilih $role',
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: AppColors.textLight,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(Icons.arrow_forward, color: AppColors.textLight, size: 20),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.arrow_forward, color: AppColors.textLight, size: 20),
-                ],
-              ),
             ),
           ),
         ],

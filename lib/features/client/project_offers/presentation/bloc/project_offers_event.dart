@@ -16,6 +16,15 @@ class LoadProjectOffers extends ProjectOffersEvent {
   List<Object?> get props => [projectId];
 }
 
+class RefreshProjectOffers extends ProjectOffersEvent {
+  final String projectId;
+
+  const RefreshProjectOffers({required this.projectId});
+
+  @override
+  List<Object?> get props => [projectId];
+}
+
 class SearchProjectOffers extends ProjectOffersEvent {
   final String query;
 
@@ -23,4 +32,14 @@ class SearchProjectOffers extends ProjectOffersEvent {
 
   @override
   List<Object?> get props => [query];
+}
+
+class AcceptProjectBid extends ProjectOffersEvent {
+  final String bidId;
+  final String projectId;
+
+  const AcceptProjectBid({required this.bidId, required this.projectId});
+
+  @override
+  List<Object?> get props => [bidId, projectId];
 }
