@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../config/injection_container.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/global_app_bar.dart';
 import '../bloc/inbox_list_bloc.dart';
 import '../bloc/inbox_list_event.dart';
 import '../bloc/inbox_list_state.dart';
@@ -39,9 +38,35 @@ class _ListContactChatBody extends StatefulWidget {
 class _ListContactChatBodyState extends State<_ListContactChatBody> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  RealtimeChannel? _realtimeChannel;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscribeToRealtime();
+  }
+
+  void _subscribeToRealtime() {
+    final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
+    _realtimeChannel = Supabase.instance.client.channel('inbox_list_realtime');
+    
+    _realtimeChannel!.onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'chat_messages',
+      callback: (payload) {
+        if (mounted) {
+          context.read<InboxListBloc>().add(LoadInboxRoomsEvent(currentUserId));
+        }
+      },
+    ).subscribe();
+  }
 
   @override
   void dispose() {
+    if (_realtimeChannel != null) {
+      Supabase.instance.client.removeChannel(_realtimeChannel!);
+    }
     _searchController.dispose();
     super.dispose();
   }

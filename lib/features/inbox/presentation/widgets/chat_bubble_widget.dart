@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -190,10 +189,10 @@ class ChatBubbleWidget extends StatelessWidget {
     final type = message.attachmentType ?? '';
     if (type == 'image') {
       final url = message.attachmentUrl;
-      final isNetwork = url != null && (url.startsWith('http://') || url.startsWith('https://'));
+      final isValidNetwork = url != null && (url.startsWith('http://') || url.startsWith('https://'));
       return GestureDetector(
         onTap: () {
-          if (url != null) {
+          if (url != null && isValidNetwork) {
             Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => FullScreenAttachmentViewer(
@@ -211,12 +210,9 @@ class ChatBubbleWidget extends StatelessWidget {
             height: 180,
             width: double.infinity,
             color: AppColors.surfaceCream,
-            child: url != null
-                ? (isNetwork
-                    ? Image.network(url, fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _attachmentPlaceholder())
-                    : Image.file(File(url), fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _attachmentPlaceholder()))
+            child: isValidNetwork
+                ? Image.network(url, fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => _attachmentPlaceholder())
                 : _attachmentPlaceholder(),
           ),
         ),

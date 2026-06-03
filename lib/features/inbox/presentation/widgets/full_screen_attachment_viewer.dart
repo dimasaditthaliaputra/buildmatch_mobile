@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -62,14 +61,10 @@ class FullScreenAttachmentViewer extends StatelessWidget {
                             size: 64,
                           ),
                         )
-                      : Image.file(
-                          File(url),
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, __, ___) => const Icon(
-                            Icons.broken_image_rounded,
-                            color: Colors.white54,
-                            size: 64,
-                          ),
+                      : const Icon(
+                          Icons.broken_image_rounded,
+                          color: Colors.white54,
+                          size: 64,
                         ),
                 )
               : _buildVideoPlaceholder(),

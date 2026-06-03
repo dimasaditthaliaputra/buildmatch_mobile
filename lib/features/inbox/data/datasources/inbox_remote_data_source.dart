@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/error/exceptions.dart';
 import '../models/consultation_room_model.dart';
@@ -64,7 +65,7 @@ class InboxRemoteDataSourceImpl implements InboxRemoteDataSource {
             project:projects(title),
             client:users!client_id(full_name, avatar_url),
             professional:users!professional_id(full_name, avatar_url),
-            chat_messages:chat_messages(message, created_at, sender_id, is_read)
+            chat_messages:chat_messages(message, created_at, sender_id, is_read, metadata)
           ''')
           .eq(comparisonColumn, currentUserId)
           .order('updated_at', ascending: false);
@@ -86,7 +87,24 @@ class InboxRemoteDataSourceImpl implements InboxRemoteDataSource {
             return aTimeStr.compareTo(bTimeStr);
           });
           final lastMsg = sorted.last;
-          lastMessage = lastMsg['message'] as String?;
+          
+          final msgText = lastMsg['message'] as String?;
+          final metadata = lastMsg['metadata'] as Map<String, dynamic>?;
+          final attachmentUrl = metadata?['attachment_url'] as String?;
+          final attachmentType = metadata?['attachment_type'] as String?;
+
+          if (msgText != null && msgText.trim().isNotEmpty) {
+            lastMessage = msgText;
+          } else if (attachmentUrl != null && attachmentUrl.isNotEmpty) {
+            if (attachmentType == 'image') {
+              lastMessage = '📷 Foto';
+            } else {
+              lastMessage = '📁 Dokumen';
+            }
+          } else {
+            lastMessage = msgText;
+          }
+
           if (lastMsg['created_at'] != null) {
             lastMessageTime = DateTime.parse(lastMsg['created_at'] as String);
           }
@@ -137,6 +155,24 @@ class InboxRemoteDataSourceImpl implements InboxRemoteDataSource {
         .map((list) => list.map((json) => ChatMessageModel.fromJson(json)).toList());
   }
 
+  Future<String> _uploadAttachment(String localPath) async {
+    final file = File(localPath);
+    if (!await file.exists()) {
+      return localPath;
+    }
+
+    final fileName = '${DateTime.now().microsecondsSinceEpoch}_${localPath.split(RegExp(r'[/\\]')).last}';
+    final storagePath = 'chat/$fileName';
+
+    await client.storage.from('storage_public').upload(
+      storagePath,
+      file,
+      fileOptions: const FileOptions(cacheControl: '3600', upsert: false),
+    );
+
+    return client.storage.from('storage_public').getPublicUrl(storagePath);
+  }
+
   @override
   Future<ChatMessageModel> sendMessage({
     required String roomId,
@@ -150,6 +186,11 @@ class InboxRemoteDataSourceImpl implements InboxRemoteDataSource {
     String? attachmentName,
   }) async {
     try {
+      String? finalAttachmentUrl = attachmentUrl;
+      if (attachmentUrl != null && attachmentUrl.isNotEmpty && !attachmentUrl.startsWith('http')) {
+        finalAttachmentUrl = await _uploadAttachment(attachmentUrl);
+      }
+
       final response = await client.from('chat_messages').insert({
         'room_id': roomId,
         'sender_id': senderId,
@@ -159,7 +200,7 @@ class InboxRemoteDataSourceImpl implements InboxRemoteDataSource {
           'reply_to_id': replyToId,
           'reply_to_message': replyToMessage,
           'reply_to_sender_id': replyToSenderId,
-          'attachment_url': attachmentUrl,
+          'attachment_url': finalAttachmentUrl,
           'attachment_type': attachmentType,
           'attachment_name': attachmentName,
         }

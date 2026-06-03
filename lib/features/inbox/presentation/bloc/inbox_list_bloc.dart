@@ -13,12 +13,16 @@ class InboxListBloc extends Bloc<InboxListEvent, InboxListState> {
 
   Future<void> _onLoadRooms(
       LoadInboxRoomsEvent event, Emitter<InboxListState> emit) async {
-    emit(InboxListLoading());
+    if (state is! InboxListLoaded) {
+      emit(InboxListLoading());
+    }
     try {
       final rooms = await getConsultationRoomsUseCase(event.currentUserId);
       emit(InboxListLoaded(rooms));
     } catch (e) {
-      emit(InboxListError('Terjadi kesalahan'));
+      if (state is! InboxListLoaded) {
+        emit(InboxListError('Terjadi kesalahan'));
+      }
     }
   }
 }

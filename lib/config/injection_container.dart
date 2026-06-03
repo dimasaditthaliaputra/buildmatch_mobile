@@ -179,6 +179,7 @@ import '../features/inbox/domain/usecases/get_chat_messages_usecase.dart';
 import '../features/inbox/domain/usecases/send_message_usecase.dart';
 import '../features/inbox/domain/usecases/edit_message_usecase.dart';
 import '../features/inbox/domain/usecases/get_or_create_chat_room_usecase.dart';
+import '../features/inbox/domain/usecases/mark_messages_as_read_usecase.dart';
 import '../features/inbox/presentation/bloc/inbox_list_bloc.dart';
 import '../features/inbox/presentation/bloc/chat_room_bloc.dart';
 
@@ -695,6 +696,7 @@ void initInbox() {
       getChatMessagesUseCase: sl(),
       sendMessageUseCase: sl(),
       editMessageUseCase: sl(),
+      markMessagesAsReadUseCase: sl(),
     ),
   );
   // Use Cases
@@ -703,6 +705,7 @@ void initInbox() {
   sl.registerLazySingleton(() => SendMessageUseCase(sl()));
   sl.registerLazySingleton(() => EditMessageUseCase(sl()));
   sl.registerLazySingleton(() => GetOrCreateChatRoomUseCase(sl()));
+  sl.registerLazySingleton(() => MarkMessagesAsReadUseCase(sl()));
   // Repository
   sl.registerLazySingleton<InboxRepository>(
     () => InboxRepositoryImpl(remoteDataSource: sl()),

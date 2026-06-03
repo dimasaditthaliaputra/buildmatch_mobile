@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/utils/snackbar_utils.dart';
 import '../../domain/entities/chat_message_entity.dart';
 import '../../domain/usecases/get_chat_messages_usecase.dart';
 import '../../domain/usecases/send_message_usecase.dart';
 import '../../domain/usecases/edit_message_usecase.dart';
+import '../../domain/usecases/mark_messages_as_read_usecase.dart';
 import 'chat_room_event.dart';
 import 'chat_room_state.dart';
 
@@ -11,6 +13,7 @@ class ChatRoomBloc extends Bloc<ChatRoomEvent, ChatRoomState> {
   final GetChatMessagesUseCase getChatMessagesUseCase;
   final SendMessageUseCase sendMessageUseCase;
   final EditMessageUseCase editMessageUseCase;
+  final MarkMessagesAsReadUseCase markMessagesAsReadUseCase;
   
   StreamSubscription<List<ChatMessageEntity>>? _messagesSubscription;
 
@@ -18,6 +21,7 @@ class ChatRoomBloc extends Bloc<ChatRoomEvent, ChatRoomState> {
     required this.getChatMessagesUseCase,
     required this.sendMessageUseCase,
     required this.editMessageUseCase,
+    required this.markMessagesAsReadUseCase,
   }) : super(ChatRoomInitial()) {
     on<LoadChatMessagesEvent>(_onLoadMessages);
     on<SendChatMessageEvent>(_onSendMessage);
@@ -40,7 +44,10 @@ class ChatRoomBloc extends Bloc<ChatRoomEvent, ChatRoomState> {
     emit(ChatRoomLoading());
     await emit.forEach<List<ChatMessageEntity>>(
       getChatMessagesUseCase(event.roomId),
-      onData: (messages) => ChatRoomLoaded(messages),
+      onData: (messages) {
+        markMessagesAsReadUseCase(event.roomId, event.currentUserId).catchError((_) {});
+        return ChatRoomLoaded(messages);
+      },
       onError: (_, __) => const ChatRoomError('Terjadi kesalahan'),
     );
   }
@@ -71,6 +78,7 @@ class ChatRoomBloc extends Bloc<ChatRoomEvent, ChatRoomState> {
       emit(currentState.copyWith(messages: updated, isSending: false, clearReply: true, clearEditing: true));
     } catch (e) {
       emit(currentState.copyWith(isSending: false));
+      SnackbarUtils.showError('Terjadi kesalahan');
     }
   }
 
