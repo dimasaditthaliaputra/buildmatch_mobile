@@ -16,7 +16,7 @@ class PortofolioModel extends PortofolioEntity {
         : [];
 
     return PortofolioModel(
-      id: json['id'] as String,
+      id: json['id']?.toString() ?? '',
       judul: json['title'] as String? ?? '',
       deskripsi: json['description'] as String? ?? '',
       imagePaths: paths,

@@ -85,7 +85,6 @@ class PortofolioBloc extends Bloc<PortofolioEvent, PortofolioState> {
 
     final professionalId = event.professionalId ?? await _resolveProfessionalId();
     
-    // Dapatkan role pengguna (gunakan dari event jika ada, jika tidak cari dinamis)
     String activeRole = event.role ?? 'arsitek';
     if (event.role == null) {
       final roleResult = await getUserRoleUsecase(professionalId);
@@ -129,7 +128,6 @@ class PortofolioBloc extends Bloc<PortofolioEvent, PortofolioState> {
   ) async {
     final professionalId = await _resolveProfessionalId();
     
-    // Memuat secara dinamis peran aktif agar formulir mengadaptasi skema warna/brand yang tepat
     String activeRole = 'arsitek';
     final roleResult = await getUserRoleUsecase(professionalId);
     roleResult.fold((_) {}, (role) => activeRole = role);

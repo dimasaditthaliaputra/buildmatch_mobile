@@ -80,6 +80,18 @@ class PortofolioRemoteDataSourceImpl implements PortofolioRemoteDataSource {
   @override
   Future<PortofolioModel> createPortofolio(PortofolioModel model, String professionalId) async {
     try {
+      final userResponse = await client
+          .from('users')
+          .select('full_name')
+          .eq('id', professionalId)
+          .maybeSingle();
+      final String name = userResponse?['full_name'] as String? ?? 'Profesional';
+
+      await client.from('professional_profiles').upsert({
+        'id': professionalId,
+        'bio': 'Profil $name',
+      });
+
       final data = model.toJson();
       data['professional_id'] = professionalId;
       data.remove('id');
