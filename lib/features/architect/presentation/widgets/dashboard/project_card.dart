@@ -44,6 +44,7 @@ class ProjectCard extends StatelessWidget {
             _CardContent(
               infoItems: infoItems,
               child: child,
+              onTap: onTap,
             ),
           ],
         ),
@@ -87,8 +88,9 @@ class _CardImage extends StatelessWidget {
 class _CardContent extends StatelessWidget {
   final List<AppCardInfo> infoItems;
   final Widget? child;
+  final VoidCallback? onTap;
 
-  const _CardContent({required this.infoItems, this.child});
+  const _CardContent({required this.infoItems, this.child, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +133,9 @@ class _CardContent extends StatelessWidget {
               fontWeight: FontWeight.w900,
               padding: EdgeInsets.zero,
               onPressed: () {
-                context.push('/contractor-proyek-offer');
+                if (onTap != null) {
+                  onTap!();
+                }
               },
             ),
           ),
