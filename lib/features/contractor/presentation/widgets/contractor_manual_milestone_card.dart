@@ -37,9 +37,9 @@ class _ContractorManualMilestoneCardState
   @override
   void initState() {
     super.initState();
-    _namaCtrl = TextEditingController(text: widget.milestone.nama);
+    _namaCtrl = TextEditingController(text: widget.milestone.title);
 
-    final uangInt = widget.milestone.jumlahUang.toInt();
+    final uangInt = widget.milestone.amount_due.toInt();
     final uangStr = uangInt == 0
         ? ''
         : NumberFormat.decimalPattern('id_ID').format(uangInt);
@@ -75,7 +75,7 @@ class _ContractorManualMilestoneCardState
     }
 
     widget.onChanged(
-      widget.milestone.copyWith(persentase: persen, jumlahUang: parsedUang),
+      widget.milestone.copyWith(persentase: persen, amount_due: parsedUang),
     );
   }
 
@@ -118,13 +118,13 @@ class _ContractorManualMilestoneCardState
                           ),
                         ),
                         onChanged: (v) => widget.onChanged(
-                          widget.milestone.copyWith(nama: v),
+                          widget.milestone.copyWith(title: v),
                         ),
                         onSubmitted: (_) =>
                             setState(() => _isEditingNama = false),
                       )
                     : Text(
-                        widget.milestone.nama,
+                        widget.milestone.title,
                         style: AppTextStyles.bodyLarge.copyWith(
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary,
@@ -171,9 +171,9 @@ class _ContractorManualMilestoneCardState
           ),
           const SizedBox(height: 6),
           _TipeDropdown(
-            value: widget.milestone.tipe,
+            value: widget.milestone.tipe_milestone_contractor,
             onChanged: (tipe) =>
-                widget.onChanged(widget.milestone.copyWith(tipe: tipe)),
+                widget.onChanged(widget.milestone.copyWith(tipe_milestone_contractor: tipe)),
           ),
           const SizedBox(height: 12),
 
@@ -254,9 +254,9 @@ class _ContractorManualMilestoneCardState
           ),
           const SizedBox(height: 6),
           _DeadlinePickerOnly(
-            selectedDate: widget.milestone.deadline,
+            selectedDate: widget.milestone.due_date,
             onDateSelected: (date) =>
-                widget.onChanged(widget.milestone.copyWith(deadline: date)),
+                widget.onChanged(widget.milestone.copyWith(due_date: date)),
           ),
         ],
       ),

@@ -23,7 +23,7 @@ class ContractorSystemMilestoneCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final persenText = '${(milestone.persentase * 100).toStringAsFixed(0)} %';
-    final jumlahText = IdrFormatter.formatFull(milestone.jumlahUang);
+    final jumlahText = IdrFormatter.formatFull(milestone.amount_due);
 
     return Opacity(
       opacity: isDisabled ? 0.4 : 1.0,
@@ -35,7 +35,7 @@ class ContractorSystemMilestoneCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              milestone.nama,
+              milestone.title,
               style: AppTextStyles.bodyLarge.copyWith(
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
@@ -92,7 +92,7 @@ class ContractorSystemMilestoneCard extends StatelessWidget {
             const SizedBox(height: 14),
 
             _DeadlineRow(
-              selectedDate: milestone.deadline,
+              selectedDate: milestone.due_date,
               onDateSelected: onDeadlineChanged,
               isDisabled: isDisabled,
             ),
