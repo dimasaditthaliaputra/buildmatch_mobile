@@ -95,6 +95,10 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     // Set account status
     final isContractor = profile.role.toLowerCase().contains('contractor') || 
                          profile.role.toLowerCase().contains('kontraktor');
+    final isArchitect = profile.role.toLowerCase().contains('architect') || 
+                        profile.role.toLowerCase().contains('arsitek');
+    final isProfessional = isContractor || isArchitect;
+
     if (isContractor) {
       userUpdates['status'] = 'pending_verification';
     } else {
@@ -103,18 +107,21 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
 
     await client.from('users').update(userUpdates).eq('id', userId);
 
-    // 4. Contractor-specific: Upsert to professional_profiles and contractor_verifications
-    if (isContractor) {
-      // Ensure professional profile exists
+    // 4. Professional-specific: Ensure professional_profiles exists
+    if (isProfessional) {
       try {
         await client.from('professional_profiles').upsert({
           'id': userId,
-          'bio': 'Profil Kontraktor ${profile.name}',
+          'bio': isContractor ? 'Profil Kontraktor ${profile.name}' : 'Profil Arsitek ${profile.name}',
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         });
-      } catch (_) {}
+      } catch (e) {
+        throw Exception('Gagal membuat profil profesional: $e');
+      }
+    }
 
-      // Upsert contractor verification
+    // 5. Contractor-specific: Upsert to contractor_verifications
+    if (isContractor) {
       final verificationData = {
         'professional_id': userId,
         'company_name': profile.name,

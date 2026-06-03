@@ -1,3 +1,4 @@
+import 'package:buildmatch_mobile/features/architect/domain/entities/Architect_project_detail_entity.dart';
 import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_list_entity.dart';
 import '../../features/contractor/domain/entities/contractor_project_detail_entity.dart';
 import 'dart:convert';
@@ -218,7 +219,10 @@ class AppRouter {
           return null;
         }
         
-        final isAuthPage = location == '/auth' || location.startsWith('/otp');
+        final isAuthPage = location == '/auth' || 
+            location.startsWith('/otp') ||
+            location.startsWith('/choose-roles') ||
+            location.startsWith('/setup-profile');
         if (!isAuthPage) {
           final hasShownOnboarding = sl<LocalStorageService>().getBool('has_shown_onboarding') ?? false;
           return hasShownOnboarding ? '/auth' : '/onboarding';
