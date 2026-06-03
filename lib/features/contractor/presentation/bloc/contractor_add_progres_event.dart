@@ -8,7 +8,20 @@ abstract class ContractorAddProgresEvent extends Equatable {
 }
 
 class TambahProgresInitialized extends ContractorAddProgresEvent {
-  const TambahProgresInitialized();
+  final String milestone_id;
+  final double progresSebelumnya;
+  final double paymentAmount;
+  final bool isConstruction;
+
+  const TambahProgresInitialized({
+    required this.milestone_id,
+    required this.progresSebelumnya,
+    required this.paymentAmount,
+    required this.isConstruction,
+  });
+
+  @override
+  List<Object?> get props => [milestone_id, progresSebelumnya, paymentAmount, isConstruction];
 }
 
 class TambahProgresTabChanged extends ContractorAddProgresEvent {

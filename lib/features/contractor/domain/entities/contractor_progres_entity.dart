@@ -1,25 +1,27 @@
 class ContractorProgressEntity {
-  final String jenisPekerjaanId;
-  final String jenisPekerjaanNama;
+  final String milestone_id;
+  final String jenis_pekerjaan_id;
+  final String jenis_pekerjaan_nama;
   final double persentase;
-  final bool isDariSistem;
+  final bool is_dari_sistem;
 
   const ContractorProgressEntity({
-    required this.jenisPekerjaanId,
-    required this.jenisPekerjaanNama,
+    required this.milestone_id,
+    required this.jenis_pekerjaan_id,
+    required this.jenis_pekerjaan_nama,
     required this.persentase,
-    required this.isDariSistem,
+    required this.is_dari_sistem,
   });
 }
 
 class JenisPekerjaanEntity {
   final String id;
   final String nama;
-  final double persentaseOtomatis;
+  final double persentase_otomatis;
 
   const JenisPekerjaanEntity({
     required this.id,
     required this.nama,
-    required this.persentaseOtomatis,
+    required this.persentase_otomatis,
   });
 }

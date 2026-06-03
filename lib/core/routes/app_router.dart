@@ -485,7 +485,19 @@ class AppRouter {
       GoRoute(
         path: '/contractor-add-progres',
         name: 'contractor-add-progres',
-        builder: (context, state) => const ContractorAddProgresPageWrapper(),
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          final milestone_id = extra['milestone_id'] as String? ?? '';
+          final progresSebelumnya = (extra['progresSebelumnya'] as num? ?? 0.0).toDouble();
+          final paymentAmount = (extra['paymentAmount'] as num? ?? 0.0).toDouble();
+          final isConstruction = extra['isConstruction'] as bool? ?? false;
+          return ContractorAddProgresPageWrapper(
+            milestone_id: milestone_id,
+            progresSebelumnya: progresSebelumnya,
+            paymentAmount: paymentAmount,
+            isConstruction: isConstruction,
+          );
+        },
       ),
       GoRoute(
         path: '/contractor-milestone-form',

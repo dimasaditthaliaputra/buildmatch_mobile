@@ -17,10 +17,11 @@ class ContractorProgresRepositoryImpl implements ContractorProgressRepository {
   Future<void> simpanProgres(ContractorProgressEntity progres) {
     return localDataSource.simpanProgres(
       ContractorProgresModel(
-        jenisPekerjaanId: progres.jenisPekerjaanId,
-        jenisPekerjaanNama: progres.jenisPekerjaanNama,
+        milestone_id: progres.milestone_id,
+        jenis_pekerjaan_id: progres.jenis_pekerjaan_id,
+        jenis_pekerjaan_nama: progres.jenis_pekerjaan_nama,
         persentase: progres.persentase,
-        isDariSistem: progres.isDariSistem,
+        is_dari_sistem: progres.is_dari_sistem,
       ),
     );
   }
