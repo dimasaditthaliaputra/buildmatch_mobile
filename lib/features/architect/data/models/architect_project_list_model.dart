@@ -11,26 +11,39 @@ class ArchitectProjectListModel extends ArchitectProjectListEntity {
   });
 
   factory ArchitectProjectListModel.fromJson(Map<String, dynamic> json) {
+    final String title = json['title'] ?? json['name'] ?? '';
+    String clientName = '';
+    if (json['client'] != null && json['client'] is Map) {
+      clientName = json['client']['full_name'] ?? 'Klien';
+    } else {
+      clientName = json['client_name'] ?? 'Klien';
+    }
+
+    final String statusStr = json['status'] ?? '';
+    final ProjectStatus projectStatus = (statusStr == 'in_progress' || statusStr == 'berjalan' || statusStr == 'ongoing' || statusStr == 'active')
+        ? ProjectStatus.berjalan
+        : ProjectStatus.selesai;
+
     return ArchitectProjectListModel(
       id: json['id'] as String,
-      name: json['name'] as String,
-      location: json['location'] as String,
-      startDate: DateTime.parse(json['start_date'] as String),
-      clientName: json['client_name'] as String,
-      status: (json['status'] as String) == 'berjalan'
-          ? ProjectStatus.berjalan
-          : ProjectStatus.selesai,
+      name: title,
+      location: json['location'] ?? 'Lokasi tidak diketahui',
+      startDate: json['start_date'] != null 
+          ? DateTime.tryParse(json['start_date'].toString()) ?? DateTime.now() 
+          : DateTime.now(),
+      clientName: clientName,
+      status: projectStatus,
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'name': name,
+      'title': name,
       'location': location,
       'start_date': startDate.toIso8601String(),
       'client_name': clientName,
-      'status': status == ProjectStatus.berjalan ? 'berjalan' : 'selesai',
+      'status': status == ProjectStatus.berjalan ? 'in_progress' : 'completed',
     };
   }
 }

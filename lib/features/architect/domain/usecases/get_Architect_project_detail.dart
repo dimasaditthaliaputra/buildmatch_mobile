@@ -6,7 +6,7 @@ class GetArchitectProjectDetail {
 
   GetArchitectProjectDetail(this.repository);
 
-  ArchitectProjectDetailEntity execute(String id) {
+  Future<ArchitectProjectDetailEntity> execute(String id) {
     return repository.getProjectDetail(id);
   }
 }

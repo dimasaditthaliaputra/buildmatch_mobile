@@ -1,7 +1,7 @@
 import 'package:buildmatch_mobile/features/architect/data/datasources/architect_milestone_local_data_source.dart';
-import 'package:buildmatch_mobile/features/architect/data/datasources/architect_project_detail_local_data_source.dart';
+import 'package:buildmatch_mobile/features/architect/data/datasources/architect_project_detail_remote_data_source.dart';
 import 'package:buildmatch_mobile/features/architect/data/datasources/architect_project_offer_remote_datasource.dart';
-import 'package:buildmatch_mobile/features/architect/data/datasources/architect_project_request_local_datasource.dart';
+import 'package:buildmatch_mobile/features/architect/data/datasources/architect_project_request_remote_datasource.dart';
 import 'package:buildmatch_mobile/features/architect/data/repositories/architect_milestone_repository_impl.dart';
 import 'package:buildmatch_mobile/features/architect/data/repositories/architect_project_detail_repository_impl.dart';
 import 'package:buildmatch_mobile/features/architect/data/repositories/architect_project_offer_repository_impl.dart';
@@ -482,8 +482,8 @@ void initArchitectProjectDetail() {
   sl.registerLazySingleton<ArchitectProjectDetailRepository>(
     () => ArchitectProjectDetailRepositoryImpl(sl()),
   );
-  sl.registerLazySingleton<ArchitectProjectDetailLocalDataSource>(
-    () => ArchitectProjectDetailLocalDataSourceImpl(),
+  sl.registerLazySingleton<ArchitectProjectDetailRemoteDataSource>(
+    () => ArchitectProjectDetailRemoteDataSourceImpl(),
   );
 }
 
@@ -509,8 +509,8 @@ void initArchitectProjectRequest() {
   sl.registerLazySingleton<ArchitectProjectRequestRepository>(
     () => ArchitectProjectRequestRepositoryImpl(sl()),
   );
-  sl.registerLazySingleton<ArchitectProjectRequestLocalDataSource>(
-    () => ArchitectProjectRequestLocalDataSourceImpl(),
+  sl.registerLazySingleton<ArchitectProjectRequestRemoteDataSource>(
+    () => ArchitectProjectRequestRemoteDataSourceImpl(),
   );
 }
 

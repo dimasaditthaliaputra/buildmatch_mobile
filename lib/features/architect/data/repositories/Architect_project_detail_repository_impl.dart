@@ -1,20 +1,15 @@
-import 'package:buildmatch_mobile/features/architect/data/datasources/architect_project_detail_local_data_source.dart';
-
 import '../../domain/entities/Architect_project_detail_entity.dart';
 import '../../domain/repositories/Architect_project_detail_repository.dart';
+import '../datasources/architect_project_detail_remote_data_source.dart';
 
 class ArchitectProjectDetailRepositoryImpl
     implements ArchitectProjectDetailRepository {
-  final ArchitectProjectDetailLocalDataSource localDataSource;
+  final ArchitectProjectDetailRemoteDataSource remoteDataSource;
 
-  ArchitectProjectDetailRepositoryImpl(this.localDataSource);
-
-  ArchitectProjectDetailEntity getArchitectProjectDetail(String id) {
-    return localDataSource.getArchitectProjectDetail(id);
-  }
+  ArchitectProjectDetailRepositoryImpl(this.remoteDataSource);
 
   @override
-  ArchitectProjectDetailEntity getProjectDetail(String id) {
-    return localDataSource.getArchitectProjectDetail(id);
+  Future<ArchitectProjectDetailEntity> getProjectDetail(String id) async {
+    return await remoteDataSource.getProjectDetail(id);
   }
 }

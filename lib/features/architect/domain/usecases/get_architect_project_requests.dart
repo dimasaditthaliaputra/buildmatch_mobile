@@ -1,3 +1,5 @@
+import 'package:dartz/dartz.dart';
+import '../../../../core/error/failures.dart';
 import '../entities/architect_project_request_entity.dart';
 import '../repositories/architect_project_request_repository.dart';
 
@@ -6,7 +8,7 @@ class GetArchitectProjectRequests {
 
   GetArchitectProjectRequests(this.repository);
 
-  List<ArchitectProjectRequestEntity> execute() {
+  Future<Either<Failure, List<ArchitectProjectRequestEntity>>> execute() async {
     return repository.getArchitectProjectRequests();
   }
 }

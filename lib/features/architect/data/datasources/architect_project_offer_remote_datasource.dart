@@ -1,52 +1,50 @@
-//import 'package:supabase_flutter/supabase_flutter.dart';
-
+import '../../../../../services/supabase_service.dart';
 import '../../../../core/error/exceptions.dart';
 import '../models/architect_project_offer_model.dart';
 import '../../domain/entities/architect_project_offer_entity.dart';
 
-// const _kPenawaranTable = 'penawarans';
+const _kProjectBidsTable = 'project_bids';
 
 abstract class ArchitectProjectOfferRemoteDataSource {
   Future<ArchitectProjectOfferModel> ajukanPenawaran(Map<String, dynamic> data);
 }
 
 class ArchitectPenawaranRemoteDataSourceImpl implements ArchitectProjectOfferRemoteDataSource {
-  // final SupabaseClient supabaseClient;
-
-  // const PenawaranRemoteDataSourceImpl({required this.supabaseClient});
-
   @override
   Future<ArchitectProjectOfferModel> ajukanPenawaran(Map<String, dynamic> data) async {
     try {
-      await Future.delayed(const Duration(milliseconds: 1500));
+      final client = SupabaseService.client;
+      final user = client.auth.currentUser;
+      String architectId;
+      if (user == null) {
+        throw const ServerException('Anda harus login terlebih dahulu');
+      } else {
+        architectId = user.id;
+      }
 
-      return ArchitectProjectOfferModel(
-        id: 'mock-offer-999',
-        projectId: data['project_id'] ?? 'dummy-proj-123',
-        architectId: 'mock-architect-id',
-        budgetMin: data['budget_min'] ?? 0,
-        budgetMax: data['budget_max'] ?? 0,
-        pesan: data['pesan'] ?? '',
-        estimasiWaktu: DateTime.tryParse(data['estimasi_waktu'] ?? '') ?? DateTime.now(),
-        status: PenawaranStatus.menunggu,
-        createdAt: DateTime.now(),
-      );
+      final DateTime estimasiWaktu = DateTime.tryParse(data['estimasi_waktu'] ?? '') ?? DateTime.now();
+      final int durationDays = estimasiWaktu.difference(DateTime.now()).inDays.abs();
       
+      final payload = {
+        'project_id': data['project_id'],
+        'professional_id': architectId,
+        'budget_min': data['budget_min'] ?? 0,
+        'budget_max': data['budget_max'] ?? 0,
+        'cover_letter': data['pesan'] ?? '',
+        'estimated_duration_days': durationDays,
+        'status': 'pending',
+      };
+
+      final response = await client
+          .from(_kProjectBidsTable)
+          .insert(payload)
+          .select()
+          .single();
+
+      return ArchitectProjectOfferModel.fromJson(response);
     } catch (e) {
+      if (e is ServerException) rethrow;
       throw ServerException('Gagal mengirim penawaran: ${e.toString()}');
     }
-    // try {
-    //   // final response = await supabaseClient
-    //   //     .from(_kPenawaranTable)
-    //   //     .insert(data)
-    //   //     .select()
-    //   //     .single();
-
-    //   return ContractorProjectOfferModel.fromJson(data);
-    // } on PostgrestException catch (e) {
-    //   throw ServerException(e.message);
-    // } catch (e) {
-    //   throw ServerException('Gagal mengirim penawaran: ${e.toString()}');
-    // }
   }
 }

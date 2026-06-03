@@ -541,7 +541,10 @@ class AppRouter {
       GoRoute(
         path: '/architect-project-offer',
         name: 'architect-project-offer',
-        builder: (context, state) => const ArchitectProjectOfferPageProvider(),
+        builder: (context, state) {
+          final project = state.extra as ArchitectProjectDetailEntity;
+          return ArchitectProjectOfferPageProvider(project: project);
+        },
       ),
 
       GoRoute(

@@ -15,31 +15,34 @@ import '../../../../core/widgets/global_card.dart';
 import '../../../../core/widgets/global_app_bar.dart';
 import '../../../../core/widgets/global_skeleton.dart';
 import '../../../../core/utils/snackbar_utils.dart';
-
+import '../../domain/entities/Architect_project_detail_entity.dart';
 
 class ArchitectProjectOfferPageProvider extends StatelessWidget {
-  const ArchitectProjectOfferPageProvider({super.key});
+  final ArchitectProjectDetailEntity project;
+  const ArchitectProjectOfferPageProvider({super.key, required this.project});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) => sl<ArchitectProjectOfferBloc>(),
-      child: ArchitectProjectOfferPage(),
+      child: ArchitectProjectOfferPage(project: project),
     );
   }
 }
 
 class ArchitectProjectOfferPage extends StatelessWidget {
-  const ArchitectProjectOfferPage({super.key});
+  final ArchitectProjectDetailEntity project;
+  const ArchitectProjectOfferPage({super.key, required this.project});
 
   @override
   Widget build(BuildContext context) {
-    return const ArchitectProjectOfferView();
+    return ArchitectProjectOfferView(project: project);
   }
 }
 
 class ArchitectProjectOfferView extends StatefulWidget {
-  const ArchitectProjectOfferView();
+  final ArchitectProjectDetailEntity project;
+  const ArchitectProjectOfferView({super.key, required this.project});
 
   @override
   State<ArchitectProjectOfferView> createState() =>
@@ -65,7 +68,7 @@ class _ArchitectProjectOfferViewState
     }
 
     context.read<ArchitectProjectOfferBloc>().add(
-      PenawaranSubmitted(projectId: 'TEST-123'),
+      PenawaranSubmitted(projectId: widget.project.id),
     );
   }
 
@@ -91,6 +94,8 @@ class _ArchitectProjectOfferViewState
             Future.delayed(const Duration(milliseconds: 800), () {
               if (context.mounted) context.pop();
             });
+          } else if (state.submitStatus == ProjectOfferSubmitStatus.failure) {
+            SnackbarUtils.showError(state.errorMessage ?? 'Terjadi kesalahan');
           }
         },
         builder: (context, state) {
@@ -120,12 +125,12 @@ class _ArchitectProjectOfferViewState
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
                           child: ProjectInfoCard(
-                            namaProyek: 'Modern Zen Villa - Pejaten Terrace',
-                            budgetMin: 450000000.0,
-                            budgetMax: 500000000.0,
-                            batasWaktu: DateTime(2024, 12, 2),
-                            deskripsi:
-                                'Mencari kontraktor untuk villa 3 kamar tidur konsep industrial-tropical. Fokus pada sirkulasi udara alami dan pencahayaan.',
+                            namaProyek: widget.project.title,
+                            // RentPriceMin is formatted as string in entity but card takes double? Let's check budgetMin or rentPriceMin
+                            budgetMin: _parseBudgetToDouble(widget.project.budgetMin),
+                            budgetMax: _parseBudgetToDouble(widget.project.budgetMax),
+                            batasWaktu: DateTime.tryParse(widget.project.endDate) ?? DateTime.now().add(const Duration(days: 30)),
+                            deskripsi: widget.project.description,
                             isAktif: true,
                           ),
                         ),
@@ -255,5 +260,23 @@ class _ArchitectProjectOfferViewState
         },
       ),
     );
+  }
+
+  double _parseBudgetToDouble(String budgetStr) {
+    if (budgetStr.isEmpty || budgetStr == '-') return 0.0;
+    
+    String cleanStr = budgetStr.replaceAll('Rp', '').replaceAll(' ', '').toLowerCase();
+    
+    if (cleanStr.contains('m')) {
+      cleanStr = cleanStr.replaceAll('m', '');
+      double? val = double.tryParse(cleanStr);
+      if (val != null) return val * 1000000000;
+    } else if (cleanStr.contains('jt')) {
+      cleanStr = cleanStr.replaceAll('jt', '');
+      double? val = double.tryParse(cleanStr);
+      if (val != null) return val * 1000000;
+    }
+    
+    return double.tryParse(cleanStr) ?? 0.0;
   }
 }

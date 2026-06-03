@@ -8,10 +8,10 @@ class ArchitectProjectDetailBloc extends Bloc<ArchitectProjectDetailEvent, Archi
   final GetArchitectProjectDetail getProjectDetail;
 
   ArchitectProjectDetailBloc(this.getProjectDetail) : super(const ArchitectProjectDetailState()) {
-    on<LoadArchitectProjectDetail>((event, emit) {
+    on<LoadArchitectProjectDetail>((event, emit) async {
       emit(state.copyWith(isLoading: true));
       try {
-        final project = getProjectDetail.execute(event.projectId);
+        final project = await getProjectDetail.execute(event.projectId);
         emit(state.copyWith(isLoading: false, project: project));
       } catch (e) {
         emit(state.copyWith(isLoading: false, error: e.toString()));

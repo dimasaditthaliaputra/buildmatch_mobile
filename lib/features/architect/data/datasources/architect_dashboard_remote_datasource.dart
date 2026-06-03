@@ -1,79 +1,102 @@
 import '../models/architect_dashboard_model.dart';
+import '../../../../../services/supabase_service.dart';
 
 abstract class ArchitectDashboardRemoteDataSource {
-  Future<ArchitectDashboardModel> getDashboardData(String contractorId);
+  Future<ArchitectDashboardModel> getDashboardData(String architectId);
 }
 
 class ArchitectDashboardRemoteDataSourceImpl
     implements ArchitectDashboardRemoteDataSource {
-  // Inject Supabase client here in real implementation
-  // final SupabaseClient supabaseClient;
-
   @override
-  Future<ArchitectDashboardModel> getDashboardData(
-    String architectId
-  ) async {
-    // Replace with actual Supabase call:
-    // final response = await supabaseClient
-    //     .from('architect_dashboard')
-    //     .select('*')
-    //     .eq('architect_id', architectId)
-    //     .single();
-    // return ArchitectDashboardModel.fromJson(response);
+  Future<ArchitectDashboardModel> getDashboardData(String architectId) async {
+    final client = SupabaseService.client;
 
-    // Mock data — replace with real API call
-    await Future.delayed(const Duration(milliseconds: 500));
-    return ArchitectDashboardModel.fromJson(_mockData);
-  }
+    if (architectId == 'current_user') {
+      final user = client.auth.currentUser;
+      if (user == null) {
+        throw Exception('User not logged in');
+      }
+      architectId = user.id;
+    }
 
-  static const Map<String, dynamic> _mockData = {
-    'architect_name': 'UrbanCore',
-    'architect_role': 'buildkedu',
-    'avatar_url': null,
-    'financial_summary': {
-      'total_income': 54000000,
-      'disbursed': 30000000,
-      'not_disbursed': 24000000,
-      'disbursed_transactions': 8,
-      'pending_transactions': 3,
-      'disbursed_count': 8,
-      'not_disbursed_count': 3,
-      'period': 'Tahun 2024',
-    },
-    'active_projects': [
-      {
-        'id': 'proj_001',
-        'name': 'Modern Zen Villa',
-        'location': 'Cibubur',
-        'phase': 'Fase 3: Konstruksi & Pengawasan',
-        'progress_percent': 0.65,
-        'status': 'AKTIF',
-        'target_date': 'Est. 2024',
-        'start_date': 'Mulai Jun 2024',
-        'image_url': null,
-      },
-    ],
-    'project_listings': [
-      {
-        'id': 'list_001',
-        'name': 'Minimalis Studio Office',
-        'location': 'Jakarta Selatan',
-        'min_price': 470000000,
-        'max_price': 900000000,
-        'building_area': 120.0,
+    final userResponse = await client
+        .from('users')
+        .select()
+        .eq('id', architectId)
+        .maybeSingle();
+
+    if (userResponse == null) {
+      throw Exception('Architect not found');
+    }
+
+    final name =
+        userResponse['full_name'] ?? userResponse['username'] ?? 'Architect';
+    final avatarUrl = userResponse['avatar_url'];
+
+    final projectsResponse = await client
+        .from('projects')
+        .select()
+        .eq('architect_id', architectId)
+        .order('created_at', ascending: false);
+
+    final List<dynamic> projectsData = projectsResponse;
+
+    int totalProjects = projectsData.length;
+    int activeProjectsCount = 0;
+    int doneProjectsCount = 0;
+    int pendingProjectsCount = 0;
+
+    List<Map<String, dynamic>> activeProjectsList = [];
+
+    for (var p in projectsData) {
+      final status = p['status'] ?? '';
+      if (status == 'ongoing' || status == 'active' || status == 'in_progress') {
+        activeProjectsCount++;
+        if (activeProjectsList.isEmpty) {
+          activeProjectsList.add({
+            'id': p['id'],
+            'name': p['title'] ?? 'Unknown Project',
+            'location': p['location'] ?? 'Unknown Location',
+            'phase': 'Tahap Desain',
+            'progress_percent': 0.0,
+            'status': 'AKTIF',
+            'target_date': p['deadline'],
+            'start_date': p['start_date'],
+            'image_url': p['thumbnail_url'],
+          });
+        }
+      } else if (status == 'completed' || status == 'done') {
+        doneProjectsCount++;
+      } else {
+        pendingProjectsCount++;
+      }
+    }
+
+    final listingsResponse = await client
+        .from('projects')
+        .select()
+        .isFilter('architect_id', null)
+        .eq('category', 'design_request')
+        .order('created_at', ascending: false)
+        .limit(2);
+
+    final List<dynamic> listingsData = listingsResponse;
+    List<Map<String, dynamic>> projectListingsList = [];
+
+    for (var p in listingsData) {
+      projectListingsList.add({
+        'id': p['id'],
+        'name': p['title'] ?? 'Unknown',
+        'location': p['location'] ?? 'Unknown Location',
+        'min_price': p['budget_min'] ?? 0,
+        'max_price': p['budget_max'] ?? 0,
+        'building_area': p['building_area_m2'] ?? 0,
         'is_new': true,
-      },
-      {
-        'id': 'list_002',
-        'name': 'Tropical Retreat Villa',
-        'location': 'Ubud, Bali',
-        'min_price': 2000000000,
-        'max_price': 3500000000,
-        'building_area': 350.0,
-        'is_new': true,
-      },
-    ],
-    'financial_chart_data': [
+      });
+    }
+
+    // Default mock financial data
+    final financialChartData = [
       {'month': 'JAN', 'income': 20000000, 'expense': 15000000},
       {'month': 'FEB', 'income': 25000000, 'expense': 18000000},
       {'month': 'MAR', 'income': 30000000, 'expense': 22000000},
@@ -81,13 +104,34 @@ class ArchitectDashboardRemoteDataSourceImpl
       {'month': 'MEI', 'income': 35000000, 'expense': 25000000},
       {'month': 'JUN', 'income': 40000000, 'expense': 30000000},
       {'month': 'JUL', 'income': 38000000, 'expense': 28000000},
-    ],
-    'project_stats': {
-      'total': 24,
-      'active': 10,
-      'done': 6,
-      'pending': 8,
-      'average_rating': 4.9,
-    },
-  };
+    ];
+
+    final dashboard = ArchitectDashboardModel.fromJson({
+      'architect_name': name,
+      'architect_role': 'Arsitek',
+      'avatar_url': avatarUrl,
+      'financial_summary': {
+        'total_income': 54000000,
+        'disbursed': 30000000,
+        'not_disbursed': 24000000,
+        'disbursed_transactions': 8,
+        'pending_transactions': 3,
+        'disbursed_count': 8,
+        'not_disbursed_count': 3,
+        'period': 'Tahun 2024',
+      },
+      'active_projects': activeProjectsList,
+      'project_listings': projectListingsList,
+      'financial_chart_data': financialChartData,
+      'project_stats': {
+        'total': totalProjects,
+        'active': activeProjectsCount,
+        'done': doneProjectsCount,
+        'pending': pendingProjectsCount,
+        'average_rating': 4.9,
+      },
+    });
+
+    return dashboard;
+  }
 }
