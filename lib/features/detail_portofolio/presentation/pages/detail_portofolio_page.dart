@@ -127,7 +127,6 @@ class _DetailPortofolioPageState extends State<DetailPortofolioPage> {
           previous.loadStatus != current.loadStatus ||
           previous.deleteStatus != current.deleteStatus,
       listener: (context, state) {
-        // Penanganan status pengiriman data
         if (state.submitStatus == PortofolioSubmitStatus.success) {
           SnackbarUtils.showSuccess(
             widget.portfolio == null 
@@ -135,7 +134,7 @@ class _DetailPortofolioPageState extends State<DetailPortofolioPage> {
                 : 'Portofolio berhasil diperbarui!',
           );
           Future.delayed(const Duration(milliseconds: 800), () {
-            if (context.mounted) context.pop(true); // Return true agar list ter-refresh
+            if (context.mounted) context.pop(true); 
           });
         } else if (state.submitStatus == PortofolioSubmitStatus.failure) {
           SnackbarUtils.showError(
@@ -143,13 +142,12 @@ class _DetailPortofolioPageState extends State<DetailPortofolioPage> {
           );
         }
 
-        // Penanganan status penghapusan data
         if (state.deleteStatus == PortofolioDeleteStatus.success) {
           _judulController.clear();
           _deskripsiController.clear();
           SnackbarUtils.showSuccess('Portofolio berhasil dihapus!');
           Future.delayed(const Duration(milliseconds: 800), () {
-            if (context.mounted) context.pop(true); // Return true agar list ter-refresh
+            if (context.mounted) context.pop(true); 
           });
         } else if (state.deleteStatus == PortofolioDeleteStatus.failure) {
           SnackbarUtils.showError(
@@ -161,7 +159,6 @@ class _DetailPortofolioPageState extends State<DetailPortofolioPage> {
         final bool isEditing = widget.portfolio != null;
         final bool isArchitect = state.roleName == 'arsitek';
         
-        // Menentukan warna branding aktif secara dinamis
         final Color activePrimaryColor = isArchitect 
             ? AppColors.architectPrimary 
             : AppColors.contractorPrimary;
@@ -258,7 +255,7 @@ class _DetailPortofolioPageState extends State<DetailPortofolioPage> {
             text: isEditing ? 'Simpan Perubahan' : 'Publikasi Portofolio',
             icon: isEditing ? LucideIcons.save : LucideIcons.sendHorizontal,
             borderRadius: 24,
-            backgroundColor: activePrimaryColor, // Set warna aktif berdasarkan role
+            backgroundColor: activePrimaryColor, 
             padding: const EdgeInsets.symmetric(vertical: 16),
             onPressed: () => _onSubmit(context, state),
           ),

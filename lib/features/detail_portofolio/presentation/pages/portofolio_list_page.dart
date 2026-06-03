@@ -166,7 +166,6 @@ class _PortofolioListPageState extends State<PortofolioListPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Thumbnail Gambar Portofolio
                 Container(
                   width: 100,
                   color: activeBg,
@@ -186,7 +185,6 @@ class _PortofolioListPageState extends State<PortofolioListPage> {
                         ),
                 ),
                 
-                // Info Portofolio
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
