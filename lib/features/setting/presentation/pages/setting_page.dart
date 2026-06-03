@@ -163,8 +163,8 @@ class SettingPage extends StatelessWidget {
                             }
                           },
                         ),
-                        if (roleId == 3 ||
-                            roleId == 4) ...[
+                        if (roleId != 2 &&
+                            roleId != null) ...[
                           SettingMenuItemWidget(
                             icon: LucideIcons.folderOpen,
                             title: 'Portofolio',
