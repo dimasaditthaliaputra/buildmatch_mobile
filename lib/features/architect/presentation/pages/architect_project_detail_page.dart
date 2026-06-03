@@ -761,7 +761,7 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
             padding: EdgeInsets.symmetric(vertical: btnVertPad),
             onPressed: () {
               if (isFromRequest) {
-                context.pushNamed('architect-proyek-offer');
+                context.pushNamed('architect-project-offer', extra: project);
               } else {
                 final projectListEntity = ArchitectProjectListEntity(
                   id: project.id,

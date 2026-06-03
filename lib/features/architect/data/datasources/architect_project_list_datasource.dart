@@ -1,5 +1,6 @@
-// import 'package:supabase_flutter/supabase_flutter.dart';
-// import '../../../../core/error/exceptions.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/error/exceptions.dart';
+import '../../../../services/supabase_service.dart';
 import '../../domain/entities/architect_project_list_entity.dart';
 import '../models/architect_project_list_model.dart';
 
@@ -10,89 +11,68 @@ abstract class ArchitectProjectListRemoteDataSource {
 
 class ArchitectProjectRemoteDataSourceImpl
     implements ArchitectProjectListRemoteDataSource {
-  // final SupabaseClient supabaseClient;
-
-  // ArchitectProjectRemoteDataSourceImpl({required this.supabaseClient});
+  final SupabaseClient supabaseClient = SupabaseService.client;
 
   ArchitectProjectRemoteDataSourceImpl();
 
-  final List<ArchitectProjectListModel> _dummyProjects = [
-    
-    ArchitectProjectListModel(
-      id: '2',
-      name: 'Proyek Pembangunan PT. Indah',
-      location: 'Lowokwaru, Malang',
-      startDate: DateTime(2026, 4, 18),
-      clientName: 'Diana Maghfiroh',
-      status: ProjectStatus.berjalan,
-    ),
-    
-    ArchitectProjectListModel(
-      id: '3',
-      name: 'Ruang Tidur Anak Kecil',
-      location: 'Polinema, Malang',
-      startDate: DateTime(2024, 7, 18),
-      clientName: 'Ramon Simon',
-      status: ProjectStatus.selesai,
-    ),
-    ArchitectProjectListModel(
-      id: '4',
-      name: 'Rumah Grand Heaven',
-      location: 'Lowokwaru, Malang',
-      startDate: DateTime(2026, 1, 3),
-      clientName: 'Albert Einsten',
-      status: ProjectStatus.selesai,
-    ),
-  ];
-
   @override
   Future<List<ArchitectProjectListModel>> getProjects() async {
-    // try {
-    //   final response = await supabaseClient
-    //       .from('projects')
-    //       .select()
-    //       .order('start_date', ascending: false);
+    try {
+      final user = supabaseClient.auth.currentUser;
+      String currentArchitectId;
+      if (user == null) {
+        throw const ServerException('User belum login');
+      } else {
+        currentArchitectId = user.id;
+      }
 
-    //   return (response as List)
-    //       .map((json) => ProjectArchitectListModel.fromJson(json as Map<String, dynamic>))
-    //       .toList();
-    // } on PostgrestException catch (e) {
-    //   throw ServerException(e.message); 
-    // } catch (e) {
-    //   throw ServerException(e.toString()); 
-    // }
-    await Future.delayed(const Duration(seconds: 1));
-    return _dummyProjects;
+      final response = await supabaseClient
+          .from('projects')
+          .select('id, title, location, start_date, status, client:users!projects_client_id_fkey(full_name)')
+          .eq('architect_id', currentArchitectId)
+          .order('start_date', ascending: false);
+
+      return (response as List)
+          .map((json) => ArchitectProjectListModel.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } on PostgrestException catch (e) {
+      throw ServerException(e.message); 
+    } catch (e) {
+      if (e is ServerException) rethrow;
+      throw ServerException(e.toString()); 
+    }
   }
 
   @override
   Future<List<ArchitectProjectListModel>> getProjectsByStatus(
     ProjectStatus status,
   ) async {
-    // try {
-    //   final statusStr = status.name; 
+    try {
+      final user = supabaseClient.auth.currentUser;
+      String currentArchitectId;
+      if (user == null) {
+        throw const ServerException('User belum login');
+      } else {
+        currentArchitectId = user.id;
+      }
       
-    //   final response = await supabaseClient
-    //       .from('projects')
-    //       .select()
-    //       .eq('status', statusStr)
-    //       .order('start_date', ascending: false);
+      final statusStr = status == ProjectStatus.berjalan ? 'in_progress' : 'completed';
+      
+      final response = await supabaseClient
+          .from('projects')
+          .select('id, title, location, start_date, status, client:users!projects_client_id_fkey(full_name)')
+          .eq('architect_id', currentArchitectId)
+          .eq('status', statusStr)
+          .order('start_date', ascending: false);
 
-    //   return (response as List)
-    //       .map((json) => ProjectArchitectListModel.fromJson(json as Map<String, dynamic>))
-    //       .toList();
-    // } on PostgrestException catch (e) {
-    //   // PERBAIKAN: Tambahkan throw
-    //   throw ServerException(e.message); 
-    // } catch (e) {
-    //   // PERBAIKAN: Tambahkan throw
-    //   throw ServerException(e.toString()); 
-    // }
-    await Future.delayed(const Duration(seconds: 1));
-    final filteredProjects = _dummyProjects.where((project) {
-      return project.status == status;
-    }).toList();
-
-    return filteredProjects;
+      return (response as List)
+          .map((json) => ArchitectProjectListModel.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } on PostgrestException catch (e) {
+      throw ServerException(e.message); 
+    } catch (e) {
+      if (e is ServerException) rethrow;
+      throw ServerException(e.toString()); 
+    }
   }
 }

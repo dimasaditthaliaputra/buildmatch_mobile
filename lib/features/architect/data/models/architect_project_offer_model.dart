@@ -15,35 +15,39 @@ class ArchitectProjectOfferModel extends ArchitectProjectOfferEntity {
 
   factory ArchitectProjectOfferModel.fromJson(Map<String, dynamic> json) {
     return ArchitectProjectOfferModel(
-      id: json['id'] as String,
-      projectId: json['project_id'] as String,
-      architectId: json['architect_id'] as String,
-      budgetMin: (json['budget_min'] as num).toInt(),
-      budgetMax: (json['budget_max'] as num).toInt(),
-      pesan: json['pesan'] as String,
-      estimasiWaktu: DateTime.parse(json['estimasi_waktu'] as String),
-      status: _statusFromString(json['status'] as String? ?? 'menunggu'),
-      createdAt: DateTime.parse(json['created_at'] as String),
+      id: json['id'] as String? ?? '',
+      projectId: json['project_id'] as String? ?? '',
+      architectId: json['professional_id'] as String? ?? '',
+      budgetMin: num.tryParse(json['budget_min']?.toString() ?? '0')?.toInt() ?? 0,
+      budgetMax: num.tryParse(json['budget_max']?.toString() ?? '0')?.toInt() ?? 0,
+      pesan: json['cover_letter'] as String? ?? '',
+      estimasiWaktu: DateTime.now().add(Duration(days: json['estimated_duration_days'] as int? ?? 0)),
+      status: _statusFromString(json['status'] as String? ?? 'pending'),
+      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now(),
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
       'project_id': projectId,
-      'architect_id': architectId,
+      'professional_id': architectId,
       'budget_min': budgetMin,
       'budget_max': budgetMax,
-      'pesan': pesan,
-      'estimasi_waktu': estimasiWaktu.toIso8601String(),
+      'cover_letter': pesan,
+      'estimated_duration_days': estimasiWaktu.difference(DateTime.now()).inDays.abs(),
+      'status': status == PenawaranStatus.diterima ? 'accepted' : (status == PenawaranStatus.ditolak ? 'rejected' : 'pending'),
     };
   }
 
   static PenawaranStatus _statusFromString(String status) {
     switch (status) {
+      case 'accepted':
       case 'diterima':
         return PenawaranStatus.diterima;
+      case 'rejected':
       case 'ditolak':
         return PenawaranStatus.ditolak;
+      case 'pending':
       case 'menunggu':
       default:
         return PenawaranStatus.menunggu;
@@ -53,7 +57,7 @@ class ArchitectProjectOfferModel extends ArchitectProjectOfferEntity {
   ArchitectProjectOfferModel copyWith({
     String? id,
     String? projectId,
-    String? contractorId,
+    String? architectId,
     int? budgetMin,
     int? budgetMax,
     String? pesan,
@@ -64,7 +68,7 @@ class ArchitectProjectOfferModel extends ArchitectProjectOfferEntity {
     return ArchitectProjectOfferModel(
       id: id ?? this.id,
       projectId: projectId ?? this.projectId,
-      architectId: contractorId ?? this.architectId,
+      architectId: architectId ?? this.architectId,
       budgetMin: budgetMin ?? this.budgetMin,
       budgetMax: budgetMax ?? this.budgetMax,
       pesan: pesan ?? this.pesan,
