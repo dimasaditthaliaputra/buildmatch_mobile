@@ -32,7 +32,15 @@ class ContractorAddProgresBloc
     TambahProgresInitialized event,
     Emitter<ContractorAddProgresState> emit,
   ) async {
-    emit(state.copyWith(isLoadingJenisPekerjaan: true, clearError: true));
+    emit(state.copyWith(
+      isLoadingJenisPekerjaan: true,
+      clearError: true,
+      milestone_id: event.milestone_id,
+      progresSebelumnya: event.progresSebelumnya,
+      persentaseManual: event.progresSebelumnya,
+      paymentAmount: event.paymentAmount,
+      isConstruction: event.isConstruction,
+    ));
     try {
       final list = await getJenisPekerjaanUseCase();
       emit(state.copyWith(
@@ -106,14 +114,15 @@ class ContractorAddProgresBloc
     emit(state.copyWith(isSimpanLoading: true, clearError: true));
     try {
       final progres = ContractorProgressEntity(
-        jenisPekerjaanId: state.inputMode == InputMode.dariSistem
+        milestone_id: state.milestone_id,
+        jenis_pekerjaan_id: state.inputMode == InputMode.dariSistem
             ? state.selectedJenisPekerjaan!.id
             : 'manual',
-        jenisPekerjaanNama: state.inputMode == InputMode.dariSistem
+        jenis_pekerjaan_nama: state.inputMode == InputMode.dariSistem
             ? state.selectedJenisPekerjaan!.nama
             : state.jenisPekerjaanManual,
         persentase: state.persentaseAktif,
-        isDariSistem: state.inputMode == InputMode.dariSistem,
+        is_dari_sistem: state.inputMode == InputMode.dariSistem,
       );
       await simpanProgresUseCase(progres);
       emit(state.copyWith(isSimpanLoading: false, isSimpanSuccess: true));
