@@ -57,7 +57,7 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
     }
 
     try {
-      final profResponse = await client
+      var profResponse = await client
           .from('professional_profiles')
           .select('''
             id,
@@ -74,7 +74,26 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
             )
           ''')
           .eq('id', professionalId)
-          .single();
+          .maybeSingle();
+
+      Map<String, dynamic> userMap = {};
+      
+      // Fallback if the professional profile record doesn't exist yet, but the user does.
+      if (profResponse == null) {
+        final userResponse = await client
+            .from('users')
+            .select('id, full_name, avatar_url, address, role_id')
+            .eq('id', professionalId)
+            .maybeSingle();
+            
+        if (userResponse == null) {
+          throw ServerException('Mitra tidak ditemukan');
+        }
+        userMap = userResponse;
+        profResponse = {};
+      } else {
+        userMap = profResponse['users'] as Map<String, dynamic>? ?? {};
+      }
 
       double rating = 0.0;
       try {
@@ -89,13 +108,12 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
         }
       } catch (_) {}
 
-      final userMap = profResponse['users'] as Map<String, dynamic>? ?? {};
       final roleId = userMap['role_id'] as int? ?? 4;
       final roleText = roleId == 3 ? 'Arsitek' : 'Kontraktor';
 
       final mappedJson = {
-        'id': profResponse['id'],
-        'user_id': userMap['id'] ?? '',
+        'id': professionalId,
+        'user_id': userMap['id'] ?? professionalId,
         'name': userMap['full_name'] ?? 'Pengguna',
         'role': roleText,
         'avatar_url': userMap['avatar_url'],
@@ -103,7 +121,7 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
         'completed_projects': profResponse['total_completed_projects'] ?? 0,
         'experience_years': profResponse['years_of_experience'] ?? 0,
         'location': userMap['address'] ?? 'Tidak ada lokasi',
-        'bio': profResponse['bio'] ?? '-',
+        'bio': profResponse['bio'] ?? 'Belum ada bio',
       };
 
       return ProfessionalModel.fromJson(mappedJson);

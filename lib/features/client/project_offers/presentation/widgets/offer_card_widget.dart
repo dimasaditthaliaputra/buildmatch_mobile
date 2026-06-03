@@ -187,6 +187,7 @@ class OfferCardWidget extends StatelessWidget {
 
           // ── Budget & Estimasi ──
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
@@ -199,7 +200,7 @@ class OfferCardWidget extends StatelessWidget {
                     SizedBox(height: 4),
                     Text(
                       _formatBudget(offer.budgetMin, offer.budgetMax),
-                      style: AppTextStyles.heading3.copyWith(
+                      style: AppTextStyles.bodyMedium.copyWith(
                         color: AppColors.primaryDark,
                         fontWeight: FontWeight.bold,
                       ),
@@ -207,7 +208,8 @@ class OfferCardWidget extends StatelessWidget {
                   ],
                 ),
               ),
-              if (offer.estimatedDurationDays != null)
+              if (offer.estimatedDurationDays != null) ...[
+                SizedBox(width: context.widthPct(0.04)),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,7 +221,7 @@ class OfferCardWidget extends StatelessWidget {
                       SizedBox(height: 4),
                       Text(
                         '${offer.estimatedDurationDays} Hari',
-                        style: AppTextStyles.heading3.copyWith(
+                        style: AppTextStyles.bodyMedium.copyWith(
                           color: AppColors.primaryGreen,
                           fontWeight: FontWeight.bold,
                         ),
@@ -227,6 +229,7 @@ class OfferCardWidget extends StatelessWidget {
                     ],
                   ),
                 ),
+              ],
             ],
           ),
 

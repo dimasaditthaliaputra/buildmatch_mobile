@@ -360,8 +360,11 @@ class AppRouter {
       GoRoute(
         path: '/client-dashboard',
         name: 'client-dashboard',
-        builder: (context, state) =>
-            const MainLayoutShell(role: UserRole.client),
+        builder: (context, state) {
+          final tabStr = state.uri.queryParameters['tab'];
+          final initialTab = tabStr != null ? int.tryParse(tabStr) ?? 0 : 0;
+          return MainLayoutShell(role: UserRole.client, initialTab: initialTab);
+        },
       ),
       GoRoute(
         path: '/client-proyek',
@@ -434,8 +437,11 @@ class AppRouter {
       GoRoute(
         path: '/contractor-dashboard',
         name: 'contractor-dashboard',
-        builder: (context, state) =>
-            const MainLayoutShell(role: UserRole.contractor),
+        builder: (context, state) {
+          final tabStr = state.uri.queryParameters['tab'];
+          final initialTab = tabStr != null ? int.tryParse(tabStr) ?? 0 : 0;
+          return MainLayoutShell(role: UserRole.contractor, initialTab: initialTab);
+        },
       ),
       GoRoute(
         path: '/contractor-proyek-requests',
@@ -503,8 +509,11 @@ class AppRouter {
       GoRoute(
         path: '/architect-dashboard',
         name: 'architect-dashboard',
-        builder: (context, state) =>
-            const MainLayoutShell(role: UserRole.architect),
+        builder: (context, state) {
+          final tabStr = state.uri.queryParameters['tab'];
+          final initialTab = tabStr != null ? int.tryParse(tabStr) ?? 0 : 0;
+          return MainLayoutShell(role: UserRole.architect, initialTab: initialTab);
+        },
       ),
 
       GoRoute(

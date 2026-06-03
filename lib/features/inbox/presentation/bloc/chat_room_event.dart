@@ -15,6 +15,13 @@ class LoadChatMessagesEvent extends ChatRoomEvent {
   List<Object?> get props => [roomId, currentUserId];
 }
 
+class UpdateChatMessagesEvent extends ChatRoomEvent {
+  final List<ChatMessageEntity> messages;
+  const UpdateChatMessagesEvent(this.messages);
+  @override
+  List<Object?> get props => [messages];
+}
+
 class SendChatMessageEvent extends ChatRoomEvent {
   final String roomId;
   final String senderId;

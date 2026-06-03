@@ -1,4 +1,5 @@
 import 'dart:developer' as developer;
+import 'package:buildmatch_mobile/features/inbox/domain/usecases/get_or_create_chat_room_usecase.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'mitra_profile_event.dart';
 import 'mitra_profile_state.dart';
@@ -7,18 +8,21 @@ import '../../domain/usecases/get_mitra_portfolios_usecase.dart';
 import '../../domain/usecases/get_mitra_reviews_usecase.dart';
 import '../../../project_offers/domain/usecases/project_offers_usecases.dart';
 import '../../../project_offers/domain/entities/project_offer_entity.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class MitraProfileBloc extends Bloc<MitraProfileEvent, MitraProfileState> {
   final GetMitraProfileDetailUseCase getProfileDetail;
   final GetMitraPortfoliosUseCase getPortfolios;
   final GetMitraReviewsUseCase getReviews;
   final AcceptBidUseCase acceptBidUseCase;
+  final GetOrCreateChatRoomUseCase getOrCreateChatRoomUseCase;
 
   MitraProfileBloc({
     required this.getProfileDetail,
     required this.getPortfolios,
     required this.getReviews,
     required this.acceptBidUseCase,
+    required this.getOrCreateChatRoomUseCase,
   }) : super(MitraProfileInitial()) {
     on<LoadMitraProfileDetail>(_onLoadMitraProfileDetail);
     on<AcceptMitraBid>(_onAcceptMitraBid);
@@ -98,6 +102,17 @@ class MitraProfileBloc extends Bloc<MitraProfileEvent, MitraProfileState> {
           professionalId: event.professionalId,
           role: roleEnum,
         );
+
+        // Generate Chat Room
+        final currentUser = Supabase.instance.client.auth.currentUser;
+        if (currentUser != null) {
+          await getOrCreateChatRoomUseCase(
+            clientId: currentUser.id,
+            professionalId: event.professionalId,
+            projectId: event.projectId,
+          );
+        }
+
         emit(MitraBidAccepted());
       } catch (e, stackTrace) {
         developer.log(

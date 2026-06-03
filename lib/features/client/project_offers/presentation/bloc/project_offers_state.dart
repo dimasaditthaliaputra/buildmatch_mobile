@@ -61,3 +61,13 @@ class ProjectBidAccepted extends ProjectOffersState {
   @override
   List<Object?> get props => [bidId];
 }
+
+class ChatRoomReady extends ProjectOffersState {
+  final String roomId;
+  final dynamic roomEntity;
+
+  const ChatRoomReady({required this.roomId, required this.roomEntity});
+
+  @override
+  List<Object?> get props => [roomId, roomEntity];
+}

@@ -18,7 +18,7 @@ class InboxListBloc extends Bloc<InboxListEvent, InboxListState> {
       final rooms = await getConsultationRoomsUseCase(event.currentUserId);
       emit(InboxListLoaded(rooms));
     } catch (e) {
-      emit(InboxListError(e.toString()));
+      emit(InboxListError('Terjadi kesalahan'));
     }
   }
 }

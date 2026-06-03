@@ -5,7 +5,7 @@ class GetChatMessagesUseCase {
   final InboxRepository repository;
   GetChatMessagesUseCase(this.repository);
 
-  Future<List<ChatMessageEntity>> call(String roomId) {
-    return repository.getChatMessages(roomId);
+  Stream<List<ChatMessageEntity>> call(String roomId) {
+    return repository.streamChatMessages(roomId);
   }
 }

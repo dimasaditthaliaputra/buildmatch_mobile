@@ -1,19 +1,19 @@
 import '../../domain/entities/consultation_room_entity.dart';
 import '../../domain/entities/chat_message_entity.dart';
 import '../../domain/repositories/inbox_repository.dart';
-import '../datasources/inbox_local_data_source.dart';
+import '../datasources/inbox_remote_data_source.dart';
 
 class InboxRepositoryImpl implements InboxRepository {
-  final InboxLocalDataSource localDataSource;
-  InboxRepositoryImpl({required this.localDataSource});
+  final InboxRemoteDataSource remoteDataSource;
+  InboxRepositoryImpl({required this.remoteDataSource});
 
   @override
   Future<List<ConsultationRoomEntity>> getConsultationRooms(String currentUserId) =>
-      localDataSource.getConsultationRooms(currentUserId);
+      remoteDataSource.getConsultationRooms(currentUserId);
 
   @override
   Future<List<ChatMessageEntity>> getChatMessages(String roomId) =>
-      localDataSource.getChatMessages(roomId);
+      remoteDataSource.getChatMessages(roomId);
 
   @override
   Future<ChatMessageEntity> sendMessage({
@@ -27,7 +27,7 @@ class InboxRepositoryImpl implements InboxRepository {
     String? attachmentType,
     String? attachmentName,
   }) =>
-      localDataSource.sendMessage(
+      remoteDataSource.sendMessage(
         roomId: roomId,
         senderId: senderId,
         message: message,
@@ -45,7 +45,7 @@ class InboxRepositoryImpl implements InboxRepository {
     required String messageId,
     required String newMessage,
   }) =>
-      localDataSource.editMessage(
+      remoteDataSource.editMessage(
         roomId: roomId,
         messageId: messageId,
         newMessage: newMessage,
@@ -53,5 +53,21 @@ class InboxRepositoryImpl implements InboxRepository {
 
   @override
   Future<void> markMessagesAsRead(String roomId, String currentUserId) =>
-      localDataSource.markMessagesAsRead(roomId, currentUserId);
+      remoteDataSource.markMessagesAsRead(roomId, currentUserId);
+      
+  @override
+  Stream<List<ChatMessageEntity>> streamChatMessages(String roomId) =>
+      remoteDataSource.streamChatMessages(roomId);
+      
+  @override
+  Future<ConsultationRoomEntity> getOrCreateRoom({
+    required String clientId,
+    required String professionalId,
+    required String projectId,
+  }) =>
+      remoteDataSource.getOrCreateRoom(
+        clientId: clientId,
+        professionalId: professionalId,
+        projectId: projectId,
+      );
 }

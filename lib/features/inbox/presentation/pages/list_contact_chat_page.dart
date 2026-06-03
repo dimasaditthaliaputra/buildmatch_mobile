@@ -11,8 +11,8 @@ import '../bloc/inbox_list_state.dart';
 import '../widgets/inbox_contact_tile_widget.dart';
 import '../../domain/entities/consultation_room_entity.dart';
 
-// Current user ID — ganti dengan auth provider yang sebenarnya
-const String _kCurrentUserId = 'user-client-001';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/utils/snackbar_utils.dart';
 
 class ListContactChatPage extends StatelessWidget {
   const ListContactChatPage({super.key});
@@ -20,8 +20,10 @@ class ListContactChatPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          sl<InboxListBloc>()..add(const LoadInboxRoomsEvent(_kCurrentUserId)),
+      create: (_) {
+        final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
+        return sl<InboxListBloc>()..add(LoadInboxRoomsEvent(currentUserId));
+      },
       child: const _ListContactChatBody(),
     );
   }
@@ -56,7 +58,12 @@ class _ListContactChatBodyState extends State<_ListContactChatBody> {
             _buildSearchBar(),
             const SizedBox(height: 8),
             Expanded(
-              child: BlocBuilder<InboxListBloc, InboxListState>(
+              child: BlocConsumer<InboxListBloc, InboxListState>(
+                listener: (context, state) {
+                  if (state is InboxListError) {
+                    SnackbarUtils.showError('Terjadi kesalahan');
+                  }
+                },
                 builder: (context, state) {
                   if (state is InboxListLoading) {
                     return const Center(
@@ -66,7 +73,7 @@ class _ListContactChatBodyState extends State<_ListContactChatBody> {
                     );
                   }
                   if (state is InboxListError) {
-                    return _buildErrorState(context, state.message);
+                    return _buildErrorState(context);
                   }
                   if (state is InboxListLoaded) {
                     final filtered = _searchQuery.isEmpty
@@ -133,8 +140,8 @@ class _ListContactChatBodyState extends State<_ListContactChatBody> {
 
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(
-              color: AppColors.primaryGrey,
+            borderSide: BorderSide(
+              color: AppColors.primary.withValues(alpha: 0.2),
               width: 0.5,
             ),
           ),
@@ -153,7 +160,7 @@ class _ListContactChatBodyState extends State<_ListContactChatBody> {
       padding: const EdgeInsets.only(top: 4, bottom: 20),
       itemCount: rooms.length,
       separatorBuilder: (_, __) =>
-          const Divider(height: 1, indent: 86, color: AppColors.border),
+          const Divider(height: 1, thickness: 1, indent: 20, endIndent: 20, color: AppColors.border),
       itemBuilder: (context, index) {
         final room = rooms[index];
         return InboxContactTileWidget(
@@ -209,7 +216,7 @@ class _ListContactChatBodyState extends State<_ListContactChatBody> {
     );
   }
 
-  Widget _buildErrorState(BuildContext context, String message) {
+  Widget _buildErrorState(BuildContext context) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -228,9 +235,12 @@ class _ListContactChatBodyState extends State<_ListContactChatBody> {
           ),
           const SizedBox(height: 12),
           ElevatedButton(
-            onPressed: () => context.read<InboxListBloc>().add(
-              const LoadInboxRoomsEvent(_kCurrentUserId),
-            ),
+            onPressed: () {
+              final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
+              context.read<InboxListBloc>().add(
+                LoadInboxRoomsEvent(currentUserId),
+              );
+            },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
               shape: RoundedRectangleBorder(
