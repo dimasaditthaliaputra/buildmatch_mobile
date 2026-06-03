@@ -171,13 +171,14 @@ import '../features/notifications/domain/repositories/notification_repository.da
 import '../features/notifications/presentation/bloc/notification_bloc.dart';
 
 // Inbox Feature
-import '../features/inbox/data/datasources/inbox_local_data_source.dart';
+import '../features/inbox/data/datasources/inbox_remote_data_source.dart';
 import '../features/inbox/data/repositories/inbox_repository_impl.dart';
 import '../features/inbox/domain/repositories/inbox_repository.dart';
 import '../features/inbox/domain/usecases/get_consultation_rooms_usecase.dart';
 import '../features/inbox/domain/usecases/get_chat_messages_usecase.dart';
 import '../features/inbox/domain/usecases/send_message_usecase.dart';
 import '../features/inbox/domain/usecases/edit_message_usecase.dart';
+import '../features/inbox/domain/usecases/get_or_create_chat_room_usecase.dart';
 import '../features/inbox/presentation/bloc/inbox_list_bloc.dart';
 import '../features/inbox/presentation/bloc/chat_room_bloc.dart';
 
@@ -671,6 +672,7 @@ void initProjectOffers() {
   sl.registerFactory(() => ProjectOffersBloc(
     getProjectOffersUseCase: sl(),
     acceptBidUseCase: sl(),
+    getOrCreateChatRoomUseCase: sl(),
   ));
   sl.registerLazySingleton(() => GetProjectOffersUseCase(sl()));
   sl.registerLazySingleton(() => AcceptBidUseCase(sl()));
@@ -707,13 +709,14 @@ void initInbox() {
   sl.registerLazySingleton(() => GetChatMessagesUseCase(sl()));
   sl.registerLazySingleton(() => SendMessageUseCase(sl()));
   sl.registerLazySingleton(() => EditMessageUseCase(sl()));
+  sl.registerLazySingleton(() => GetOrCreateChatRoomUseCase(sl()));
   // Repository
   sl.registerLazySingleton<InboxRepository>(
-    () => InboxRepositoryImpl(localDataSource: sl()),
+    () => InboxRepositoryImpl(remoteDataSource: sl()),
   );
   // Data Source
-  sl.registerLazySingleton<InboxLocalDataSource>(
-    () => InboxLocalDataSourceImpl(),
+  sl.registerLazySingleton<InboxRemoteDataSource>(
+    () => InboxRemoteDataSourceImpl(),
   );
 }
 
@@ -791,6 +794,7 @@ void initMitraProfile() {
       getPortfolios: sl(),
       getReviews: sl(),
       acceptBidUseCase: sl(),
+      getOrCreateChatRoomUseCase: sl(),
     ),
   );
   

@@ -72,7 +72,9 @@ class InboxContactTileWidget extends StatelessWidget {
         ),
         const SizedBox(height: 3),
         Text(
-          room.lastMessage ?? 'Belum ada pesan',
+          (room.lastMessage == null || room.lastMessage!.trim().isEmpty)
+              ? 'Belum ada pesan'
+              : room.lastMessage!,
           style: AppTextStyles.bodySmall.copyWith(
             color: AppColors.textSecondaryDark,
           ),

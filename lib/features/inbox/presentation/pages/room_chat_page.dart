@@ -15,8 +15,9 @@ import '../widgets/chat_bubble_widget.dart';
 import '../widgets/chat_date_divider_widget.dart';
 import '../widgets/chat_input_bar_widget.dart';
 
-// Current user — ganti dengan auth provider yang sebenarnya
-const String _kChatCurrentUserId = 'user-client-001';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/utils/snackbar_utils.dart';
+import '../../../../core/utils/navigation_helper.dart';
 
 class RoomChatPage extends StatelessWidget {
   final String roomId;
@@ -26,10 +27,11 @@ class RoomChatPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
     return BlocProvider(
       create: (_) => sl<ChatRoomBloc>()
         ..add(LoadChatMessagesEvent(
-            roomId: roomId, currentUserId: _kChatCurrentUserId)),
+            roomId: roomId, currentUserId: currentUserId)),
       child: _RoomChatBody(room: room),
     );
   }
@@ -86,9 +88,10 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
           ));
     } else {
       // Send mode
+      final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
       context.read<ChatRoomBloc>().add(SendChatMessageEvent(
             roomId: widget.room?.id ?? '',
-            senderId: _kChatCurrentUserId,
+            senderId: currentUserId,
             message: text,
             replyTo: blocState.replyingTo,
           ));
@@ -118,9 +121,10 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
       );
       if (image != null) {
         if (!context.mounted) return;
+        final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
         context.read<ChatRoomBloc>().add(SendChatMessageEvent(
               roomId: widget.room?.id ?? '',
-              senderId: _kChatCurrentUserId,
+              senderId: currentUserId,
               message: '',
               attachmentType: 'image',
               attachmentName: image.name,
@@ -141,12 +145,13 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
       );
       if (result != null && result.files.isNotEmpty) {
         if (!context.mounted) return;
+        final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
         for (final file in result.files) {
           final ext = file.extension?.toLowerCase() ?? '';
           final isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic'].contains(ext);
           context.read<ChatRoomBloc>().add(SendChatMessageEvent(
                 roomId: widget.room?.id ?? '',
-                senderId: _kChatCurrentUserId,
+                senderId: currentUserId,
                 message: '',
                 attachmentType: isImage ? 'image' : 'video',
                 attachmentName: file.name,
@@ -168,10 +173,11 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
       );
       if (result != null && result.files.isNotEmpty) {
         if (!context.mounted) return;
+        final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
         for (final file in result.files) {
           context.read<ChatRoomBloc>().add(SendChatMessageEvent(
                 roomId: widget.room?.id ?? '',
-                senderId: _kChatCurrentUserId,
+                senderId: currentUserId,
                 message: '',
                 attachmentType: 'document',
                 attachmentName: file.name,
@@ -261,7 +267,8 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
         listener: (context, state) {
           if (state is ChatRoomLoaded) {
             _scrollToBottom();
-            // Fill text field when editing
+          } else if (state is ChatRoomError) {
+            SnackbarUtils.showError('Terjadi kesalahan');
           }
         },
         builder: (context, state) {
@@ -276,12 +283,13 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
                         .copyWith(color: AppColors.textSecondaryDark)));
           }
           if (state is ChatRoomLoaded) {
+            final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
             return Column(
               children: [
                 Expanded(child: _buildMessageList(state)),
                 ChatInputBarWidget(
                   controller: _messageController,
-                  currentUserId: _kChatCurrentUserId,
+                  currentUserId: currentUserId,
                   onSend: () => _onSend(context),
                   onAttachmentTap: () => _showAttachmentSheet(context),
                   isSending: state.isSending,
@@ -316,7 +324,7 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
         child: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded,
               size: 20, color: AppColors.textPrimary),
-          onPressed: () => context.pop(),
+          onPressed: () => NavigationHelper.openInboxTab(context),
         ),
       ),
       title: Column(
@@ -371,6 +379,7 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
     final messages = state.messages;
     if (messages.isEmpty) return _buildEmptyChatState();
 
+    final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
     return ListView.builder(
       controller: _scrollController,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -398,7 +407,7 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
             if (showDivider) ChatDateDividerWidget(label: dividerLabel),
             ChatBubbleWidget(
               message: message,
-              currentUserId: _kChatCurrentUserId,
+              currentUserId: currentUserId,
               showTimestamp: isLast || _isLastInSequence(messages, index),
               senderName: widget.room?.otherUserName,
               onReply: () => _onReply(state, message),
@@ -430,21 +439,24 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
 
   Widget _buildEmptyChatState() {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.waving_hand_rounded,
-              size: 48, color: AppColors.primary),
-          const SizedBox(height: 12),
-          Text('Mulailah percakapan!',
-              style: AppTextStyles.bodyLarge.copyWith(
-                  fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
-          const SizedBox(height: 6),
-          Text('Kirim pesan pertama Anda untuk memulai konsultasi',
-              style: AppTextStyles.bodyMedium
-                  .copyWith(color: AppColors.textSecondaryDark),
-              textAlign: TextAlign.center),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.waving_hand_rounded,
+                size: 56, color: AppColors.primary),
+            const SizedBox(height: 16),
+            Text('Mulailah percakapan!',
+                style: AppTextStyles.heading3.copyWith(
+                    fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+            const SizedBox(height: 8),
+            Text('Kirim pesan pertama Anda untuk memulai konsultasi',
+                style: AppTextStyles.bodyMedium
+                    .copyWith(color: AppColors.textSecondaryDark, height: 1.4),
+                textAlign: TextAlign.center),
+          ],
+        ),
       ),
     );
   }

@@ -21,4 +21,11 @@ abstract class InboxRepository {
     required String newMessage,
   });
   Future<void> markMessagesAsRead(String roomId, String currentUserId);
+  
+  Stream<List<ChatMessageEntity>> streamChatMessages(String roomId);
+  Future<ConsultationRoomEntity> getOrCreateRoom({
+    required String clientId,
+    required String professionalId,
+    required String projectId,
+  });
 }

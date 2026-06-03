@@ -43,3 +43,18 @@ class AcceptProjectBid extends ProjectOffersEvent {
   @override
   List<Object?> get props => [bidId, projectId];
 }
+
+class CreateOrGetChatRoomEvent extends ProjectOffersEvent {
+  final String clientId;
+  final String professionalId;
+  final String projectId;
+
+  const CreateOrGetChatRoomEvent({
+    required this.clientId,
+    required this.professionalId,
+    required this.projectId,
+  });
+
+  @override
+  List<Object?> get props => [clientId, professionalId, projectId];
+}

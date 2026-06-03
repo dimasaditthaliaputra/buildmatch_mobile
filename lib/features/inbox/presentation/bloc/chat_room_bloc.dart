@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../domain/entities/chat_message_entity.dart';
 import '../../domain/usecases/get_chat_messages_usecase.dart';
 import '../../domain/usecases/send_message_usecase.dart';
 import '../../domain/usecases/edit_message_usecase.dart';
@@ -9,6 +11,8 @@ class ChatRoomBloc extends Bloc<ChatRoomEvent, ChatRoomState> {
   final GetChatMessagesUseCase getChatMessagesUseCase;
   final SendMessageUseCase sendMessageUseCase;
   final EditMessageUseCase editMessageUseCase;
+  
+  StreamSubscription<List<ChatMessageEntity>>? _messagesSubscription;
 
   ChatRoomBloc({
     required this.getChatMessagesUseCase,
@@ -20,19 +24,30 @@ class ChatRoomBloc extends Bloc<ChatRoomEvent, ChatRoomState> {
     on<EditChatMessageEvent>(_onEditMessage);
     on<SetReplyMessageEvent>(_onSetReply);
     on<ClearReplyMessageEvent>(_onClearReply);
+    on<UpdateChatMessagesEvent>(_onUpdateMessages);
     on<SetEditingMessageEvent>(_onSetEditing);
     on<ClearEditingMessageEvent>(_onClearEditing);
+  }
+
+  @override
+  Future<void> close() {
+    _messagesSubscription?.cancel();
+    return super.close();
   }
 
   Future<void> _onLoadMessages(
       LoadChatMessagesEvent event, Emitter<ChatRoomState> emit) async {
     emit(ChatRoomLoading());
-    try {
-      final messages = await getChatMessagesUseCase(event.roomId);
-      emit(ChatRoomLoaded(messages));
-    } catch (e) {
-      emit(ChatRoomError(e.toString()));
-    }
+    await emit.forEach<List<ChatMessageEntity>>(
+      getChatMessagesUseCase(event.roomId),
+      onData: (messages) => ChatRoomLoaded(messages),
+      onError: (_, __) => const ChatRoomError('Terjadi kesalahan'),
+    );
+  }
+
+  void _onUpdateMessages(
+      UpdateChatMessagesEvent event, Emitter<ChatRoomState> emit) {
+    emit(ChatRoomLoaded(event.messages));
   }
 
   Future<void> _onSendMessage(

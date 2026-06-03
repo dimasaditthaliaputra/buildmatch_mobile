@@ -85,7 +85,7 @@ class _PenawaranProjectPageState extends State<PenawaranProjectPage> {
       ),
       body: BlocConsumer<ProjectOffersBloc, ProjectOffersState>(
         listenWhen: (prev, curr) =>
-            curr is ProjectOffersError || curr is ProjectBidAccepted,
+            curr is ProjectOffersError || curr is ProjectBidAccepted || curr is ChatRoomReady,
         listener: (context, state) {
           if (state is ProjectOffersError) {
             _showError(state.message);
@@ -101,6 +101,12 @@ class _PenawaranProjectPageState extends State<PenawaranProjectPage> {
                   right: 16,
                 ),
               ),
+            );
+          } else if (state is ChatRoomReady) {
+            context.pushNamed(
+              'room-chat',
+              pathParameters: {'roomId': state.roomId},
+              extra: state.roomEntity,
             );
           }
         },
@@ -170,8 +176,8 @@ class _PenawaranProjectPageState extends State<PenawaranProjectPage> {
       return _buildSkeleton(padH, padV);
     }
 
-    if (state is ProjectOffersLoaded || state is ProjectBidAccepted) {
-      // Jika state sementara ProjectBidAccepted, pakai loaded state sebelumnya via BlocBuilder ulang
+    if (state is ProjectOffersLoaded || state is ProjectBidAccepted || state is ChatRoomReady) {
+      // Jika state sementara ProjectBidAccepted atau ChatRoomReady, pakai loaded state sebelumnya via BlocBuilder ulang
       if (state is ProjectOffersLoaded) {
         return _buildList(context, state, padH, padV);
       }
