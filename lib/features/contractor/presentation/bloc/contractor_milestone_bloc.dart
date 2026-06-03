@@ -10,7 +10,8 @@ class ContractorMilestoneBloc
     extends Bloc<ContractorMilestoneEvent, ContractorMilestoneState> {
   final ContractorGetSystemMilestonesUseCase getSystemMilestones;
   final ContractorPublikasiMilestoneUseCase publikasiMilestone;
-  final double totalNilaiKontrak;
+  final String projectId;
+  double totalNilaiKontrak;
 
   final _uuid = Uuid();
 
@@ -18,6 +19,7 @@ class ContractorMilestoneBloc
     required this.getSystemMilestones,
     required this.publikasiMilestone,
     required this.totalNilaiKontrak,
+    required this.projectId,
   }) : super(const ContractorMilestoneInitial()) {
     on<ContractorMilestoneInputModeChanged>(_onInputModeChanged);
     on<ContractorMilestoneLoadSystem>(_onLoadSystem);
@@ -27,6 +29,7 @@ class ContractorMilestoneBloc
     on<ContractorMilestoneReordered>(_onReordered);
     on<ContractorMilestoneSystemDeadlineUpdated>(_onSystemDeadlineUpdated);
     on<ContractorMilestonePublished>(_onPublished);
+    on<ContractorMilestoneSaveTotalNilai>(_onSaveTotalNilai);
 
     // Boot: start on "Dari Sistem"
     add(ContractorMilestoneInputModeChanged(MilestoneInputMode.dariSistem));
@@ -39,7 +42,18 @@ class ContractorMilestoneBloc
     Emitter<ContractorMilestoneState> emit,
   ) {
     if (event.mode == MilestoneInputMode.dariSistem) {
-      add(ContractorMilestoneLoadSystem(totalNilaiKontrak));
+      if (totalNilaiKontrak > 0) {
+        add(ContractorMilestoneLoadSystem(totalNilaiKontrak));
+      } else {
+        emit(
+          ContractorMilestoneLoaded(
+            inputMode: MilestoneInputMode.dariSistem,
+            milestones: const [],
+            totalNilaiKontrak: 0.0,
+            isTotalNilaiSaved: false,
+          ),
+        );
+      }
     } else {
       // Switch to manual — keep existing manual list if already there
       final currentList =
@@ -49,11 +63,16 @@ class ContractorMilestoneBloc
           ? (state as ContractorMilestoneLoaded).milestones
           : <ContractorMilestoneEntity>[];
 
+      final isSaved = state is ContractorMilestoneLoaded
+          ? (state as ContractorMilestoneLoaded).isTotalNilaiSaved
+          : (totalNilaiKontrak > 0);
+
       emit(
         ContractorMilestoneLoaded(
           inputMode: MilestoneInputMode.manual,
           milestones: currentList,
           totalNilaiKontrak: totalNilaiKontrak,
+          isTotalNilaiSaved: isSaved,
         ),
       );
     }
@@ -71,10 +90,45 @@ class ContractorMilestoneBloc
           inputMode: MilestoneInputMode.dariSistem,
           milestones: milestones,
           totalNilaiKontrak: event.totalNilaiKontrak,
+          isTotalNilaiSaved: event.totalNilaiKontrak > 0,
         ),
       );
     } catch (e) {
       emit(ContractorMilestoneError(e.toString()));
+    }
+  }
+
+  Future<void> _onSaveTotalNilai(
+    ContractorMilestoneSaveTotalNilai event,
+    Emitter<ContractorMilestoneState> emit,
+  ) async {
+    if (state is! ContractorMilestoneLoaded) return;
+    final current = state as ContractorMilestoneLoaded;
+
+    totalNilaiKontrak = event.totalNilaiKontrak;
+
+    if (current.inputMode == MilestoneInputMode.dariSistem) {
+      emit(const ContractorMilestoneLoading());
+      try {
+        final milestones = await getSystemMilestones(event.totalNilaiKontrak);
+        emit(
+          ContractorMilestoneLoaded(
+            inputMode: MilestoneInputMode.dariSistem,
+            milestones: milestones,
+            totalNilaiKontrak: event.totalNilaiKontrak,
+            isTotalNilaiSaved: true,
+          ),
+        );
+      } catch (e) {
+        emit(ContractorMilestoneError(e.toString()));
+      }
+    } else {
+      emit(
+        current.copyWith(
+          totalNilaiKontrak: event.totalNilaiKontrak,
+          isTotalNilaiSaved: true,
+        ),
+      );
     }
   }
 
@@ -88,10 +142,10 @@ class ContractorMilestoneBloc
 
     final newItem = ContractorMilestoneEntity(
       id: _uuid.v4(),
-      nama: 'Initial Milestone',
+      title: 'Initial Milestone',
       persentase: 0.0,
-      jumlahUang: 0.0,
-      tipe: MilestoneTipe.nonPembangunan,
+      amount_due: 0.0,
+      tipe_milestone_contractor: MilestoneTipe.nonPembangunan,
     );
 
     emit(current.copyWith(milestones: [...current.milestones, newItem]));
@@ -148,7 +202,7 @@ class ContractorMilestoneBloc
     final updated = current.milestones
         .map(
           (m) => m.id == event.milestoneId
-              ? m.copyWith(deadline: event.deadline)
+              ? m.copyWith(due_date: event.deadline)
               : m,
         )
         .toList();
@@ -163,7 +217,11 @@ class ContractorMilestoneBloc
     final current = state as ContractorMilestoneLoaded;
     emit(const ContractorMilestonePublishing());
     try {
-      await publikasiMilestone(current.milestones);
+      await publikasiMilestone(
+        projectId: projectId,
+        totalNilaiKontrak: totalNilaiKontrak,
+        milestones: current.milestones,
+      );
       emit(const ContractorMilestonePublishSuccess());
     } catch (e) {
       emit(ContractorMilestoneError(e.toString()));

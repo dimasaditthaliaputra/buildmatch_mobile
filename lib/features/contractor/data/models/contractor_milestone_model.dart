@@ -3,24 +3,24 @@ import '../../domain/entities/contractor_milestone_entity.dart';
 class ContractorMilestoneModel extends ContractorMilestoneEntity {
   const ContractorMilestoneModel({
     required super.id,
-    required super.nama,
+    required super.title,
     required super.persentase,
-    required super.jumlahUang,
-    super.deadline,
-    required super.tipe,
+    required super.amount_due,
+    super.due_date,
+    required super.tipe_milestone_contractor,
     super.isFromSystem,
   });
 
   factory ContractorMilestoneModel.fromJson(Map<String, dynamic> json) {
     return ContractorMilestoneModel(
       id: json['id'] as String,
-      nama: json['nama'] as String,
-      persentase: (json['persentase'] as num).toDouble(),
-      jumlahUang: (json['jumlah_uang'] as num).toDouble(),
-      deadline: json['deadline'] != null
-          ? DateTime.parse(json['deadline'] as String)
+      title: json['title'] as String? ?? '',
+      persentase: (json['persentase'] as num? ?? 0.0).toDouble(),
+      amount_due: (json['amount_due'] as num? ?? 0.0).toDouble(),
+      due_date: json['due_date'] != null
+          ? DateTime.parse(json['due_date'] as String)
           : null,
-      tipe: _tipeFromString(json['tipe'] as String? ?? 'non_pembangunan'),
+      tipe_milestone_contractor: _tipeFromString(json['tipe_milestone_contractor'] as String? ?? 'non_pembangunan'),
       isFromSystem: json['is_from_system'] as bool? ?? false,
     );
   }
@@ -28,11 +28,11 @@ class ContractorMilestoneModel extends ContractorMilestoneEntity {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
-      'nama': nama,
+      'title': title,
       'persentase': persentase,
-      'jumlah_uang': jumlahUang,
-      'deadline': deadline?.toIso8601String(),
-      'tipe': tipe == MilestoneTipe.pembangunan ? 'pembangunan' : 'non_pembangunan',
+      'amount_due': amount_due,
+      'due_date': due_date?.toIso8601String(),
+      'tipe_milestone_contractor': tipe_milestone_contractor == MilestoneTipe.pembangunan ? 'pembangunan' : 'non_pembangunan',
       'is_from_system': isFromSystem,
     };
   }
@@ -50,11 +50,11 @@ class ContractorMilestoneModel extends ContractorMilestoneEntity {
   factory ContractorMilestoneModel.fromEntity(ContractorMilestoneEntity entity) {
     return ContractorMilestoneModel(
       id: entity.id,
-      nama: entity.nama,
+      title: entity.title,
       persentase: entity.persentase,
-      jumlahUang: entity.jumlahUang,
-      deadline: entity.deadline,
-      tipe: entity.tipe,
+      amount_due: entity.amount_due,
+      due_date: entity.due_date,
+      tipe_milestone_contractor: entity.tipe_milestone_contractor,
       isFromSystem: entity.isFromSystem,
     );
   }

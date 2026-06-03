@@ -487,8 +487,13 @@ class AppRouter {
         path: '/contractor-milestone-form',
         name: 'contractor-milestone-form',
         builder: (context, state) {
-          final double totalNilai = state.extra as double? ?? 150000000.0;
-          return ContractorMilestoneFormPage(totalNilaiKontrak: totalNilai);
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          final double totalNilai = extra['totalNilaiKontrak'] as double? ?? 0.0;
+          final String projectId = extra['projectId'] as String? ?? '';
+          return ContractorMilestoneFormPage(
+            totalNilaiKontrak: totalNilai,
+            projectId: projectId,
+          );
         },
       ),
       GoRoute(

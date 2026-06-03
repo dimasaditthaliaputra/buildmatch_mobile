@@ -147,7 +147,13 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                   icon: Icons.add_circle_outline,
                   backgroundColor: AppColors.primary,
                   onPressed: () {
-                    context.push('/contractor-milestone-form');
+                    context.push(
+                      '/contractor-milestone-form',
+                      extra: {
+                        'projectId': widget.project?.id ?? '',
+                        'totalNilaiKontrak': 0.0,
+                      },
+                    );
                   },
                 ),
               ),

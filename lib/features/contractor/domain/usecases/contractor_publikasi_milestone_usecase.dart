@@ -5,7 +5,15 @@ class ContractorPublikasiMilestoneUseCase {
   final ContractorMilestoneRepository repository;
   ContractorPublikasiMilestoneUseCase(this.repository);
 
-  Future<void> call(List<ContractorMilestoneEntity> milestones) {
-    return repository.publikasiMilestone(milestones);
+  Future<void> call({
+    required String projectId,
+    required double totalNilaiKontrak,
+    required List<ContractorMilestoneEntity> milestones,
+  }) {
+    return repository.publikasiMilestone(
+      projectId: projectId,
+      totalNilaiKontrak: totalNilaiKontrak,
+      milestones: milestones,
+    );
   }
 }

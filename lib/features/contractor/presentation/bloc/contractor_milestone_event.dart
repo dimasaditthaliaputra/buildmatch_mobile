@@ -71,3 +71,11 @@ class ContractorMilestoneSystemDeadlineUpdated extends ContractorMilestoneEvent 
 class ContractorMilestonePublished extends ContractorMilestoneEvent {
   const ContractorMilestonePublished();
 }
+
+class ContractorMilestoneSaveTotalNilai extends ContractorMilestoneEvent {
+  final double totalNilaiKontrak;
+  const ContractorMilestoneSaveTotalNilai(this.totalNilaiKontrak);
+
+  @override
+  List<Object?> get props => [totalNilaiKontrak];
+}

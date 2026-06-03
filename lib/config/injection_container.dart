@@ -31,7 +31,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:buildmatch_mobile/services/local_storage_service.dart';
 
 // Profile Feature Clean Architecture Imports
-import '../features/contractor/data/datasources/contractor_milestone_local_data_source.dart';
+import '../features/contractor/data/datasources/contractor_milestone_remote_data_source.dart';
 import '../features/contractor/data/repositories/contractor_milestone_repository_impl.dart';
 import '../features/contractor/domain/repositories/contractor_milestone_repository.dart';
 import '../features/contractor/domain/usecases/contractor_get_system_milestones_usecase.dart';
@@ -371,9 +371,7 @@ void initContractorProjectRequest() {
   sl.registerFactory(() => ContractorProjectRequestBloc(sl()));
   sl.registerLazySingleton(() => GetContractorProjectRequests(sl()));
   sl.registerLazySingleton<ContractorProjectRequestRepository>(
-    () => ContractorProjectRequestRepositoryImpl(
-      remoteDataSource: sl(),
-    ),
+    () => ContractorProjectRequestRepositoryImpl(remoteDataSource: sl()),
   );
   sl.registerLazySingleton<ContractorProjectRequestRemoteDataSource>(
     () => ContractorProjectRequestRemoteDataSourceImpl(),
@@ -457,10 +455,7 @@ void initProfileSetup() {
   ));
   sl.registerLazySingleton(() => SetupProfileUseCase(sl()));
   sl.registerLazySingleton<ProfileRepository>(
-    () => ProfileRepositoryImpl(
-      localDataSource: sl(),
-      remoteDataSource: sl(),
-    ),
+    () => ProfileRepositoryImpl(localDataSource: sl(), remoteDataSource: sl()),
   );
   sl.registerLazySingleton<ProfileLocalDataSource>(
     () => ProfileLocalDataSourceImpl(),
@@ -544,14 +539,12 @@ void initArchitectMilestone() {
     () => ArchitectMilestoneRepositoryImpl(localDataSource: sl()),
   );
   sl.registerLazySingleton(
-    () => ArchitectGetSystemMilestonesUseCase(
-      sl<ArchitectMilestoneRepository>(),
-    ),
+    () =>
+        ArchitectGetSystemMilestonesUseCase(sl<ArchitectMilestoneRepository>()),
   );
   sl.registerLazySingleton(
-    () => ArchitectPublikasiMilestoneUseCase(
-      sl<ArchitectMilestoneRepository>(),
-    ),
+    () =>
+        ArchitectPublikasiMilestoneUseCase(sl<ArchitectMilestoneRepository>()),
   );
 }
 
@@ -602,11 +595,13 @@ void initContractorProgres() {
 }
 
 void initContractorMilestone() {
-  sl.registerLazySingleton<ContractorMilestoneLocalDataSource>(
-    () => ContractorMilestoneLocalDataSourceImpl(),
+  sl.registerLazySingleton<ContractorMilestoneRemoteDataSource>(
+    () => ContractorMilestoneRemoteDataSourceImpl(),
   );
   sl.registerLazySingleton<ContractorMilestoneRepository>(
-    () => ContractorMilestoneRepositoryImpl(localDataSource: sl()),
+    () => ContractorMilestoneRepositoryImpl(
+      remoteDataSource: sl(),
+    ),
   );
   sl.registerLazySingleton(
     () => ContractorGetSystemMilestonesUseCase(
@@ -645,9 +640,7 @@ void initMilestoneContractorPage() {
 }
 
 void initClientMilestone() {
-  sl.registerFactory(
-    () => ClientMilestoneBloc(getMilestonesUseCase: sl()),
-  );
+  sl.registerFactory(() => ClientMilestoneBloc(getMilestonesUseCase: sl()));
   sl.registerLazySingleton(() => GetClientMilestonesUseCase(sl()));
   sl.registerLazySingleton<ClientMilestoneRepository>(
     () => ClientMilestoneRepositoryImpl(remoteDataSource: sl()),
@@ -746,10 +739,7 @@ void initSetting() {
 
 void initRating() {
   sl.registerFactory(
-    () => RatingBloc(
-      getRatingStatsUseCase: sl(),
-      getReviewsUseCase: sl(),
-    ),
+    () => RatingBloc(getRatingStatsUseCase: sl(), getReviewsUseCase: sl()),
   );
   sl.registerLazySingleton(() => GetRatingStatsUseCase(sl()));
   sl.registerLazySingleton(() => GetReviewsUseCase(sl()));
@@ -781,7 +771,7 @@ void initReferenceCrud() {
   sl.registerLazySingleton<CategoryRepository>(
     () => CategoryRepositoryImpl(remoteDataSource: sl()),
   );
-  
+
   sl.registerLazySingleton<CategoryRemoteDataSource>(
     () => CategoryRemoteDataSourceImpl(),
   );
@@ -797,7 +787,7 @@ void initMitraProfile() {
       getOrCreateChatRoomUseCase: sl(),
     ),
   );
-  
+
   sl.registerLazySingleton(() => GetMitraProfileDetailUseCase(sl()));
   sl.registerLazySingleton(() => GetMitraPortfoliosUseCase(sl()));
   sl.registerLazySingleton(() => GetMitraReviewsUseCase(sl()));
@@ -805,7 +795,7 @@ void initMitraProfile() {
   sl.registerLazySingleton<MitraProfileRepository>(
     () => MitraProfileRepositoryImpl(remoteDataSource: sl()),
   );
-  
+
   sl.registerLazySingleton<MitraProfileRemoteDataSource>(
     () => MitraProfileRemoteDataSourceImpl(),
   );
@@ -818,14 +808,14 @@ void initMitraPortfolio() {
       getPortfolioDetailUseCase: sl(),
     ),
   );
-  
+
   sl.registerLazySingleton(() => GetPortfoliosUseCase(sl()));
   sl.registerLazySingleton(() => GetPortfolioDetailUseCase(sl()));
 
   sl.registerLazySingleton<PortfolioRepository>(
     () => PortfolioRepositoryImpl(remoteDataSource: sl()),
   );
-  
+
   sl.registerLazySingleton<PortfolioRemoteDataSource>(
     () => PortfolioRemoteDataSourceImpl(),
   );
@@ -842,4 +832,4 @@ void initBuildRequest() {
   sl.registerLazySingleton<BuildRequestRemoteDataSource>(
     () => BuildRequestRemoteDataSourceImpl(),
   );
-}
+}

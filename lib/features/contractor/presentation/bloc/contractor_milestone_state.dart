@@ -20,33 +20,42 @@ class ContractorMilestoneLoaded extends ContractorMilestoneState {
   final MilestoneInputMode inputMode;
   final List<ContractorMilestoneEntity> milestones;
   final double totalNilaiKontrak;
+  final bool isTotalNilaiSaved;
 
   const ContractorMilestoneLoaded({
     required this.inputMode,
     required this.milestones,
     required this.totalNilaiKontrak,
+    this.isTotalNilaiSaved = false,
   });
 
   /// 0.0 – 1.0
   double get totalAlokasi =>
       milestones.fold(0.0, (sum, m) => sum + m.persentase);
 
-  bool get canPublish => milestones.isNotEmpty;
+  bool get canPublish => isTotalNilaiSaved && milestones.isNotEmpty;
 
   ContractorMilestoneLoaded copyWith({
     MilestoneInputMode? inputMode,
     List<ContractorMilestoneEntity>? milestones,
     double? totalNilaiKontrak,
+    bool? isTotalNilaiSaved,
   }) {
     return ContractorMilestoneLoaded(
       inputMode: inputMode ?? this.inputMode,
       milestones: milestones ?? this.milestones,
       totalNilaiKontrak: totalNilaiKontrak ?? this.totalNilaiKontrak,
+      isTotalNilaiSaved: isTotalNilaiSaved ?? this.isTotalNilaiSaved,
     );
   }
 
   @override
-  List<Object?> get props => [inputMode, milestones, totalNilaiKontrak];
+  List<Object?> get props => [
+        inputMode,
+        milestones,
+        totalNilaiKontrak,
+        isTotalNilaiSaved,
+      ];
 }
 
 class ContractorMilestonePublishing extends ContractorMilestoneState {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../config/injection_container.dart';
@@ -23,10 +24,12 @@ import '../widgets/total_alokasi_widget.dart';
 
 class ContractorMilestoneFormPage extends StatelessWidget {
   final double totalNilaiKontrak;
+  final String projectId;
 
   const ContractorMilestoneFormPage({
     super.key,
     required this.totalNilaiKontrak,
+    required this.projectId,
   });
 
   @override
@@ -36,15 +39,21 @@ class ContractorMilestoneFormPage extends StatelessWidget {
         getSystemMilestones: sl<ContractorGetSystemMilestonesUseCase>(),
         publikasiMilestone: sl<ContractorPublikasiMilestoneUseCase>(),
         totalNilaiKontrak: totalNilaiKontrak,
+        projectId: projectId,
       ),
       child: const _ContractorMilestoneFormView(),
     );
   }
 }
 
-class _ContractorMilestoneFormView extends StatelessWidget {
+class _ContractorMilestoneFormView extends StatefulWidget {
   const _ContractorMilestoneFormView();
 
+  @override
+  State<_ContractorMilestoneFormView> createState() => _ContractorMilestoneFormViewState();
+}
+
+class _ContractorMilestoneFormViewState extends State<_ContractorMilestoneFormView> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ContractorMilestoneBloc, ContractorMilestoneState>(
@@ -93,6 +102,17 @@ class _ContractorMilestoneContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!state.isTotalNilaiSaved) {
+      return const SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 24),
+        child: Column(
+          children: [
+            _TotalDanaInputCard(),
+          ],
+        ),
+      );
+    }
+
     final bloc = context.read<ContractorMilestoneBloc>();
     final isManual = state.inputMode == MilestoneInputMode.manual;
     final isFull = state.totalAlokasi >= 1.0;
@@ -107,6 +127,60 @@ class _ContractorMilestoneContent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.primaryLightGrey),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Total Dana Kontrak (Tersimpan)',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.textSecondaryDark,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        IdrFormatter.formatFull(state.totalNilaiKontrak),
+                        style: AppTextStyles.bodyLarge.copyWith(
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.lock_outline,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
+                ),
+              ],
+            ),
+          ),
           FilterBarWidget<MilestoneInputMode>(
             tabs: MilestoneInputMode.values,
             activeTab: state.inputMode,
@@ -195,7 +269,7 @@ class _SystemList extends StatelessWidget {
       itemCount: state.milestones.length,
       itemBuilder: (_, i) {
         final m = state.milestones[i];
-        final isDisabled = i > 0 && state.milestones[i - 1].deadline == null;
+        final isDisabled = i > 0 && state.milestones[i - 1].due_date == null;
 
         return ContractorSystemMilestoneCard(
           key: ValueKey(m.id),
@@ -257,6 +331,11 @@ class _PublikasiButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (state is! ContractorMilestoneLoaded ||
+        !(state as ContractorMilestoneLoaded).isTotalNilaiSaved) {
+      return const SizedBox.shrink();
+    }
+
     final isLoading = state is ContractorMilestonePublishing;
     final canPublish =
         state is ContractorMilestoneLoaded &&
@@ -378,6 +457,147 @@ class _ContractorMilestoneFormSkeleton extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TotalDanaInputCard extends StatefulWidget {
+  const _TotalDanaInputCard();
+
+  @override
+  State<_TotalDanaInputCard> createState() => _TotalDanaInputCardState();
+}
+
+class _TotalDanaInputCardState extends State<_TotalDanaInputCard> {
+  final TextEditingController _controller = TextEditingController();
+  double _parsedValue = 0.0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String value) {
+    final cleanValue = value.replaceAll(RegExp(r'[^0-9]'), '');
+    final parsed = double.tryParse(cleanValue) ?? 0.0;
+
+    setState(() {
+      _parsedValue = parsed;
+    });
+
+    if (cleanValue.isNotEmpty) {
+      final formattedValue =
+          NumberFormat.decimalPattern('id_ID').format(int.parse(cleanValue));
+      _controller.value = TextEditingValue(
+        text: formattedValue,
+        selection: TextSelection.collapsed(offset: formattedValue.length),
+      );
+    } else {
+      _controller.value = const TextEditingValue(text: '');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isButtonEnabled = _parsedValue > 0;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.primaryLightGrey),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Total Dana Proyek',
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            decoration: BoxDecoration(
+              border: Border.all(color: AppColors.primaryLightGrey),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: TextField(
+              controller: _controller,
+              keyboardType: TextInputType.number,
+              style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+              decoration: const InputDecoration(
+                isDense: true,
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                border: InputBorder.none,
+                hintText: 'Masukkan total dana proyek',
+                prefixText: 'Rp ',
+                prefixStyle: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              onChanged: _onChanged,
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Disclaimer banner
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF9E6), // Light warm yellow/amber
+              border: Border.all(color: const Color(0xFFFFE0B2)),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.info_outline,
+                  color: Colors.amber,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Disclaimer: Total dana kontrak hanya dapat diinput satu kali. Setelah disimpan, total dana tidak dapat diubah atau dihapus.',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textPrimary,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: MainButton(
+              text: 'Simpan Dana Proyek',
+              onPressed: isButtonEnabled
+                  ? () {
+                      context.read<ContractorMilestoneBloc>().add(
+                            ContractorMilestoneSaveTotalNilai(_parsedValue),
+                          );
+                    }
+                  : null,
+              backgroundColor: isButtonEnabled
+                  ? AppColors.primary
+                  : AppColors.primaryLightGrey,
+              padding: const EdgeInsets.symmetric(vertical: 14),
             ),
           ),
         ],
