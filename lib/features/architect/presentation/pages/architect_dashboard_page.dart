@@ -273,8 +273,15 @@ class _ArchitectDashboardPageState extends State<ArchitectDashboardPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: ProjectListingSection(
                       listings: dashboard.projectListings,
-                      onSeeAll: () {},
-                      onDetailTap: (listing) {},
+                      onSeeAll: () {
+                        context.push('/architect-proyek-requests');
+                      },
+                      onDetailTap: (listing) {
+                        context.push(
+                          '/architect-project-detail/${listing.id}',
+                          extra: true,
+                        );
+                      },
                     ),
                   ),
 
