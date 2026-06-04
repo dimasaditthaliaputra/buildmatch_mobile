@@ -20,7 +20,7 @@ class ContractorMilestoneModel extends ContractorMilestoneEntity {
       due_date: json['due_date'] != null
           ? DateTime.parse(json['due_date'] as String)
           : null,
-      tipe_milestone_contractor: _tipeFromString(json['tipe_milestone_contractor'] as String? ?? 'non_pembangunan'),
+      tipe_milestone_contractor: _tipeFromString(json['tipe_milestone_contractor'] as String? ?? 'non-pembangunan'),
       isFromSystem: json['is_from_system'] as bool? ?? false,
     );
   }
@@ -32,7 +32,7 @@ class ContractorMilestoneModel extends ContractorMilestoneEntity {
       'persentase': persentase,
       'amount_due': amount_due,
       'due_date': due_date?.toIso8601String(),
-      'tipe_milestone_contractor': tipe_milestone_contractor == MilestoneTipe.pembangunan ? 'pembangunan' : 'non_pembangunan',
+      'tipe_milestone_contractor': tipe_milestone_contractor == MilestoneTipe.pembangunan ? 'pembangunan' : 'non-pembangunan',
       'is_from_system': isFromSystem,
     };
   }
@@ -41,7 +41,7 @@ class ContractorMilestoneModel extends ContractorMilestoneEntity {
     switch (tipe) {
       case 'pembangunan':
         return MilestoneTipe.pembangunan;
-      case 'non_pembangunan':
+      case 'non-pembangunan':
       default:
         return MilestoneTipe.nonPembangunan;
     }

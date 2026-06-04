@@ -29,6 +29,7 @@ class ContractorProgresModel extends ContractorProgressEntity {
     required super.jenis_pekerjaan_nama,
     required super.persentase,
     required super.is_dari_sistem,
+    super.paymentAmount = 0,
   });
 
   factory ContractorProgresModel.fromJson(Map<String, dynamic> json) {
@@ -43,14 +44,11 @@ class ContractorProgresModel extends ContractorProgressEntity {
 
   Map<String, dynamic> toJson() => {
         'milestone_id': milestone_id,
-        'jenis_pekerjaan_id': jenis_pekerjaan_id,
-        'jenis_pekerjaan_nama': jenis_pekerjaan_nama,
         'title': jenis_pekerjaan_nama,
-        'persentase': persentase,
+        'description': 'Progres pekerjaan $jenis_pekerjaan_nama',
         'percentage': persentase,
-        'is_dari_sistem': is_dari_sistem,
         'evidence_photos': const [],
         'payment_status': 'MENUNGGU',
-        'payment_amount': 0,
+        'payment_amount': paymentAmount,
       };
 }

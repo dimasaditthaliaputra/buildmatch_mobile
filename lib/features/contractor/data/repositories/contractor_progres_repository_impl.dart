@@ -22,6 +22,7 @@ class ContractorProgresRepositoryImpl implements ContractorProgressRepository {
         jenis_pekerjaan_nama: progres.jenis_pekerjaan_nama,
         persentase: progres.persentase,
         is_dari_sistem: progres.is_dari_sistem,
+        paymentAmount: progres.paymentAmount,
       ),
     );
   }

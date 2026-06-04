@@ -12,6 +12,7 @@ class MilestoneEntity extends Equatable {
   final List<String> evidencePhotos;
   final List<ProgressEntity>? progressList;
   final double completionPercentage;
+  final String reportNote;
 
   const MilestoneEntity({
     required this.id,
@@ -24,6 +25,7 @@ class MilestoneEntity extends Equatable {
     required this.evidencePhotos,
     this.progressList,
     required this.completionPercentage,
+    this.reportNote = '',
   });
 
   @override
@@ -38,5 +40,6 @@ class MilestoneEntity extends Equatable {
         evidencePhotos,
         progressList,
         completionPercentage,
+        reportNote,
       ];
 }

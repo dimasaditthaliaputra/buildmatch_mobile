@@ -45,8 +45,8 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
   void initState() {
     super.initState();
     context.read<MilestoneContractorBloc>().add(
-          LoadMilestoneContractorData(projectId: widget.project?.id),
-        );
+      LoadMilestoneContractorData(projectId: widget.project?.id),
+    );
   }
 
   @override
@@ -129,12 +129,64 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                 status: 'SELESAI',
                 isConstruction: m.isConstruction,
                 paymentAmount: m.paymentAmount,
-                paymentStatus: m.paymentAmount > 0 || m.paymentStatus.isNotEmpty ? 'LUNAS' : m.paymentStatus,
+                paymentStatus: m.paymentAmount > 0 || m.paymentStatus.isNotEmpty
+                    ? 'LUNAS'
+                    : m.paymentStatus,
                 evidencePhotos: m.evidencePhotos,
                 progressList: updatedProgressList,
                 completionPercentage: 1.0,
+                reportNote: m.reportNote,
               );
             }).toList();
+          } else {
+            List<MilestoneEntity> computedMilestones = [];
+            bool canStartNext = true;
+            for (var m in milestones) {
+              if (!canStartNext && m.status == 'BELUM MULAI') {
+                computedMilestones.add(
+                  MilestoneEntity(
+                    id: m.id,
+                    title: m.title,
+                    description: m.description,
+                    status: 'BELUM MULAI',
+                    isConstruction: m.isConstruction,
+                    paymentAmount: m.paymentAmount,
+                    paymentStatus: m.paymentStatus,
+                    evidencePhotos: m.evidencePhotos,
+                    progressList: m.progressList,
+                    completionPercentage: m.completionPercentage,
+                    reportNote: m.reportNote,
+                  ),
+                );
+              } else {
+                if (canStartNext && m.status == 'BELUM MULAI') {
+                  computedMilestones.add(
+                    MilestoneEntity(
+                      id: m.id,
+                      title: m.title,
+                      description: m.description,
+                      status: 'MENUNGGU',
+                      isConstruction: m.isConstruction,
+                      paymentAmount: m.paymentAmount,
+                      paymentStatus: m.paymentStatus,
+                      evidencePhotos: m.evidencePhotos,
+                      progressList: m.progressList,
+                      completionPercentage: m.completionPercentage,
+                      reportNote: m.reportNote,
+                    ),
+                  );
+                } else {
+                  computedMilestones.add(m);
+                }
+
+                bool isSelesai = m.status == 'SELESAI';
+                bool isPaymentDone =
+                    (m.paymentAmount <= 0 && m.paymentStatus.isEmpty) ||
+                    m.paymentStatus == 'LUNAS';
+                canStartNext = isSelesai && isPaymentDone;
+              }
+            }
+            milestones = computedMilestones;
           }
 
           if (milestones.isEmpty) {
@@ -163,7 +215,8 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
             MilestoneEntity? activeMilestone;
             int activeIndex = -1;
             for (int i = 0; i < milestones.length; i++) {
-              if (milestones[i].status == 'MENUNGGU') {
+              if (milestones[i].status == 'MENUNGGU' ||
+                  milestones[i].status == 'IN PROGRESS') {
                 activeMilestone = milestones[i];
                 activeIndex = i;
                 break;
@@ -185,10 +238,17 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
               activeIndex = milestones.length - 1;
             }
 
-            final allCompleted = milestones.isNotEmpty && milestones.every((m) => m.status == 'SELESAI');
+            final allCompleted =
+                milestones.isNotEmpty &&
+                milestones.every((m) => m.status == 'SELESAI');
             final remainingPhases = allCompleted
                 ? 0
                 : (activeIndex != -1 ? (milestones.length - activeIndex) : 0);
+
+            final totalBudget = milestones.fold<double>(
+              0.0,
+              (sum, m) => sum + m.paymentAmount,
+            );
 
             bodyWidget = SingleChildScrollView(
               child: Column(
@@ -197,6 +257,10 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                     activeMilestone: activeMilestone,
                     remainingPhases: remainingPhases,
                     project: widget.project,
+                    activePhaseNumber: activeIndex != -1
+                        ? activeIndex + 1
+                        : null,
+                    totalBudget: totalBudget,
                   ),
 
                   const SizedBox(height: 20),
@@ -241,6 +305,8 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                               isLast: isLast,
                               showGradientLine: showGradientLine,
                               projectLocation: widget.project?.location,
+                              projectId: widget.project?.id,
+                              phaseNumber: index + 1,
                             );
                           },
                         ),
@@ -251,9 +317,11 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                   const SizedBox(height: 16),
 
                   // Documents Section
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: MilestoneDocumentWidget(),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: MilestoneDocumentWidget(
+                      projectId: widget.project?.id ?? '',
+                    ),
                   ),
 
                   const SizedBox(height: 32),
@@ -261,7 +329,9 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
               ),
             );
 
-            final isFinished = milestones.isNotEmpty && milestones.every((m) => m.status == 'SELESAI');
+            final isFinished =
+                milestones.isNotEmpty &&
+                milestones.every((m) => m.status == 'SELESAI');
 
             bottomNavWidget = SafeArea(
               child: Padding(
@@ -269,12 +339,16 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                 child: MainButton(
                   text: 'Beri Ulasan Untuk Klien',
                   icon: Icons.send_outlined,
-                  backgroundColor: isFinished ? AppColors.primary : AppColors.primaryGrey,
-                  textColor: isFinished ? Colors.white : AppColors.textLight.withOpacity(0.8),
+                  backgroundColor: isFinished
+                      ? AppColors.primary
+                      : AppColors.primaryGrey,
+                  textColor: isFinished
+                      ? Colors.white
+                      : AppColors.textLight.withOpacity(0.8),
                   onPressed: isFinished
                       ? () {
                           context.push(
-                            '/rating-client',
+                            '/rating?role=client',
                             extra: {
                               'clientId': widget.project?.id ?? '',
                               'clientName': widget.project?.clientName ?? '',
@@ -333,10 +407,7 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                   decoration: BoxDecoration(
                     color: AppColors.surfacePale,
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.surfaceCream,
-                      width: 2,
-                    ),
+                    border: Border.all(color: AppColors.surfaceCream, width: 2),
                   ),
                   child: const Icon(
                     Icons.view_timeline_outlined,
@@ -373,9 +444,7 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                         offset: const Offset(0, 4),
                       ),
                     ],
-                    border: Border.all(
-                      color: AppColors.primaryLightGrey,
-                    ),
+                    border: Border.all(color: AppColors.primaryLightGrey),
                   ),
                   child: Row(
                     children: [

@@ -1,7 +1,10 @@
+import 'dart:io' as io;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/constants/supabase_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/idr_formatter.dart';
@@ -17,11 +20,13 @@ import '../pages/milestone_proof_page.dart';
 class MilestoneProgressItemWidget extends StatefulWidget {
   final ProgressEntity progress;
   final String? projectLocation;
+  final double incrementPercentage;
 
   const MilestoneProgressItemWidget({
     super.key,
     required this.progress,
     this.projectLocation,
+    required this.incrementPercentage,
   });
 
   @override
@@ -40,14 +45,54 @@ class _MilestoneProgressItemWidgetState
   @override
   void initState() {
     super.initState();
-    _localPhotos = List<String>.from(widget.progress.evidencePhotos);
+    _parseAttachments(widget.progress.evidencePhotos);
+    _reportNote = widget.progress.reportNote;
   }
 
   @override
   void didUpdateWidget(covariant MilestoneProgressItemWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.progress.evidencePhotos != widget.progress.evidencePhotos) {
-      _localPhotos = List<String>.from(widget.progress.evidencePhotos);
+      _parseAttachments(widget.progress.evidencePhotos);
+    }
+    if (oldWidget.progress.reportNote != widget.progress.reportNote) {
+      _reportNote = widget.progress.reportNote;
+    }
+  }
+
+  void _parseAttachments(List<String> attachments) {
+    _localPhotos = [];
+    _uploadedFiles.clear();
+    for (var attachment in attachments) {
+      final ext = attachment.toLowerCase();
+      if (ext.endsWith('.pdf') ||
+          ext.endsWith('.doc') ||
+          ext.endsWith('.docx') ||
+          ext.endsWith('.xls') ||
+          ext.endsWith('.xlsx')) {
+        String rawName = attachment.split('/').last;
+        String decodedName;
+        try {
+          decodedName = Uri.decodeComponent(rawName);
+        } catch (_) {
+          decodedName = rawName;
+        }
+        if (decodedName.contains('_')) {
+          final possibleTimestamp = decodedName.split('_').first;
+          if (int.tryParse(possibleTimestamp) != null) {
+            decodedName = decodedName.replaceFirst('${possibleTimestamp}_', '');
+          }
+        }
+        _uploadedFiles.add(
+          PlatformFile(
+            name: decodedName,
+            size: 0,
+            path: attachment,
+          ),
+        );
+      } else {
+        _localPhotos.add(attachment);
+      }
     }
   }
 
@@ -273,30 +318,33 @@ class _MilestoneProgressItemWidgetState
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.progress.title,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                        color: AppColors.textPrimary,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.progress.title,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.progress.description,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                        color: AppColors.textDark,
+                      const SizedBox(height: 4),
+                      Text(
+                        widget.progress.description,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                          color: AppColors.textDark,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 Text(
-                  '${(widget.progress.percentage * 100).toInt()}%',
+                  '${(widget.incrementPercentage * 100).round()}%',
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: AppColors.primaryBlue,
                     fontWeight: FontWeight.w800,
@@ -314,90 +362,187 @@ class _MilestoneProgressItemWidgetState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (_localPhotos.isNotEmpty ||
-                    widget.progress.paymentStatus != 'LUNAS') ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Bukti Pengerjaan',
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                          color: AppColors.textDark,
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          // Convert progress entity to milestone entity for SemuaBuktiPage
-                          final milestoneFromProgress = MilestoneEntity(
-                            id: widget.progress.id,
-                            title: widget.progress.title,
-                            description: widget.progress.description,
-                            status: widget.progress.paymentStatus == 'LUNAS'
-                                ? 'SELESAI'
-                                : 'MENUNGGU',
-                            isConstruction: false,
-                            paymentAmount: widget.progress.paymentAmount,
-                            paymentStatus: widget.progress.paymentStatus,
-                            evidencePhotos: widget.progress.evidencePhotos,
-                            completionPercentage: widget.progress.percentage,
-                          );
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => MilestoneProofPage(
-                                milestone: milestoneFromProgress,
-                                projectLocation: widget.projectLocation,
-                                initialLocalPhotos: _localPhotos,
-                                initialPhotoLocations: _photoLocations,
-                                initialReportNote: _reportNote,
-                                initialUploadedFiles: _uploadedFiles,
-                                onSave:
-                                    (
-                                      updatedPhotos,
-                                      updatedLocations,
-                                      note,
-                                      files,
-                                    ) {
-                                      setState(() {
-                                        _localPhotos = List<String>.from(
+                if (widget.progress.percentage > 0) ...[
+                  const SizedBox(height: 8),
+                  Builder(
+                    builder: (context) {
+                      final photoCount = _localPhotos.length;
+                      final fileCount = _uploadedFiles.length;
+
+                      String summaryText = 'Belum ada bukti';
+                      if (photoCount > 0 && fileCount > 0) {
+                        summaryText =
+                            '$photoCount Foto, $fileCount Dokumen terlampir';
+                      } else if (photoCount > 0) {
+                        summaryText = '$photoCount Foto terlampir';
+                      } else if (fileCount > 0) {
+                        summaryText = '$fileCount Dokumen terlampir';
+                      } else if (_reportNote.trim().isNotEmpty) {
+                        summaryText = 'Terdapat catatan laporan';
+                      }
+
+                      final isSelesai =
+                          widget.progress.paymentStatus == 'LUNAS';
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Bukti Pengerjaan',
+                                    style: AppTextStyles.labelSmall.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12,
+                                      color: AppColors.textDark,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    summaryText,
+                                    style: AppTextStyles.labelSmall.copyWith(
+                                      fontSize: 11,
+                                      color: AppColors.textSecondaryDark,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          GestureDetector(
+                            onTap: () {
+                              final milestoneFromProgress = MilestoneEntity(
+                                id: widget.progress.id,
+                                title: widget.progress.title,
+                                description: widget.progress.description,
+                                status: isSelesai ? 'SELESAI' : 'MENUNGGU',
+                                isConstruction: false,
+                                paymentAmount: widget.progress.paymentAmount,
+                                paymentStatus: widget.progress.paymentStatus,
+                                evidencePhotos: widget.progress.evidencePhotos,
+                                completionPercentage:
+                                    widget.progress.percentage,
+                              );
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => MilestoneProofPage(
+                                    milestone: milestoneFromProgress,
+                                    projectLocation: widget.projectLocation,
+                                    initialLocalPhotos: _localPhotos,
+                                    initialPhotoLocations: _photoLocations,
+                                    initialReportNote: _reportNote,
+                                    initialUploadedFiles: _uploadedFiles,
+                                    isReadOnly: isSelesai,
+                                    isFromProgress: true,
+                                    onSave:
+                                        (
                                           updatedPhotos,
-                                        );
-                                        _photoLocations.clear();
-                                        _photoLocations.addAll(
                                           updatedLocations,
-                                        );
-                                        _reportNote = note;
-                                        _uploadedFiles.clear();
-                                        _uploadedFiles.addAll(files);
-                                      });
-                                    },
+                                          note,
+                                          files,
+                                          percentage,
+                                        ) async {
+                                          if (isSelesai) return;
+
+                                          setState(() {
+                                            _localPhotos = List<String>.from(
+                                              updatedPhotos,
+                                            );
+                                            _photoLocations.clear();
+                                            _photoLocations.addAll(
+                                              updatedLocations,
+                                            );
+                                            _reportNote = note;
+                                            _uploadedFiles.clear();
+                                            _uploadedFiles.addAll(files);
+                                          });
+
+                                          // Simpan ke database Supabase
+                                          try {
+                                            final adminClient = SupabaseClient(
+                                              SupabaseConstants.url,
+                                              SupabaseConstants.anonKey,
+                                            );
+                                            List<String> combinedEvidence =
+                                                List<String>.from(
+                                                  updatedPhotos,
+                                                );
+                                            for (var file in files) {
+                                              combinedEvidence.add(
+                                                file.path ?? file.name,
+                                              );
+                                            }
+
+                                            final uploadedUrls = <String>[];
+                                            for (var path in combinedEvidence) {
+                                              if (!path.startsWith('http://') && !path.startsWith('https://') && path.startsWith('/')) {
+                                                final file = io.File(path);
+                                                if (file.existsSync()) {
+                                                  final fileName = '${DateTime.now().millisecondsSinceEpoch}_${path.split('/').last}';
+                                                  final storagePath = 'milestone_proofs/$fileName';
+                                                  await adminClient.storage.from('storage_public').upload(storagePath, file);
+                                                  uploadedUrls.add(storagePath);
+                                                } else {
+                                                  uploadedUrls.add(path);
+                                                }
+                                              } else {
+                                                uploadedUrls.add(path);
+                                              }
+                                            }
+
+                                            await adminClient
+                                                .from('milestone_progresses')
+                                                .update({
+                                                  'evidence_photos':
+                                                      uploadedUrls,
+                                                  'report_notes': note,
+                                                  'updated_at': DateTime.now()
+                                                      .toUtc()
+                                                      .toIso8601String(),
+                                                })
+                                                .eq('id', widget.progress.id);
+                                          } catch (e) {
+                                            debugPrint(
+                                              'Gagal menyimpan bukti progres: $e',
+                                            );
+                                          }
+                                        },
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppColors.primary),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  isSelesai
+                                      ? 'Lihat Bukti Pengerjaan'
+                                      : 'Update Progres',
+                                  style: AppTextStyles.labelSmall.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
                               ),
                             ),
-                          );
-                        },
-                        child: Text(
-                          'Lihat Semua',
-                          style: AppTextStyles.labelSmall.copyWith(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
-                            color: AppColors.primary,
                           ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      ..._localPhotos.map(
-                        (photo) => _buildPhotoItem(context, photo),
-                      ),
-                    ],
+                        ],
+                      );
+                    },
                   ),
                 ],
               ],
@@ -413,6 +558,7 @@ class _MilestoneProgressItemWidgetState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
                       padding: const EdgeInsets.all(8),
@@ -423,7 +569,7 @@ class _MilestoneProgressItemWidgetState
                       child: const Icon(
                         LucideIcons.banknote,
                         color: AppColors.surface,
-                        size: 20,
+                        size: 18,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -431,38 +577,53 @@ class _MilestoneProgressItemWidgetState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Pembayaran ${widget.progress.title}',
-                            style: AppTextStyles.caption.copyWith(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
-                            ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Pembayaran ${widget.progress.title}',
+                                  style: AppTextStyles.caption.copyWith(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 11,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              BadgeWidget(
+                                text: widget.progress.paymentStatus,
+                                textColor: widget.progress.paymentStatus == 'LUNAS'
+                                    ? AppColors.success
+                                    : AppColors.textLight,
+                                backgroundColor: widget.progress.paymentStatus == 'LUNAS'
+                                    ? AppColors.successBackground
+                                    : AppColors.primaryLight,
+                                borderColor: Colors.transparent,
+                                fontSize: 9,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 4),
                           Text(
                             IdrFormatter.formatFull(
                               widget.progress.paymentAmount.toDouble(),
                             ),
                             style: AppTextStyles.bodyMedium.copyWith(
                               fontWeight: FontWeight.bold,
+                              fontSize: 13,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
-                      ),
-                    ),
-                    BadgeWidget(
-                      text: widget.progress.paymentStatus,
-                      textColor: widget.progress.paymentStatus == 'LUNAS'
-                          ? AppColors.success
-                          : AppColors.textLight,
-                      backgroundColor: widget.progress.paymentStatus == 'LUNAS'
-                          ? AppColors.successBackground
-                          : AppColors.primaryLight,
-                      borderColor: Colors.transparent,
-                      fontSize: 10,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 4,
                       ),
                     ),
                   ],

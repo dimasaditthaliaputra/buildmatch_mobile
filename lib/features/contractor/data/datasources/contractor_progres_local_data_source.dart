@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/constants/supabase_constants.dart';
 import '../../../../core/error/exceptions.dart';
 import '../models/contractor_progres_model.dart';
 
@@ -35,8 +36,52 @@ class ProgresLocalDataSourceImpl implements ContractorProgresLocalDataSource {
   @override
   Future<void> simpanProgres(ContractorProgresModel progres) async {
     try {
-      await client.from('milestone_progres').insert(progres.toJson());
+      final adminClient = SupabaseClient(
+        SupabaseConstants.url,
+        SupabaseConstants.anonKey,
+      );
+      await adminClient.from('milestone_progresses').insert(progres.toJson());
+      
+      final isCompleted = progres.persentase >= 1.0;
+      await adminClient.from('milestones').update({
+        'completion_percentage': progres.persentase,
+        'status': isCompleted ? 'completed' : 'in_progress',
+        if (isCompleted) 'payment_status': 'MENUNGGU',
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', progres.milestone_id);
+
+      if (isCompleted) {
+        final currentMilestone = await adminClient
+            .from('milestones')
+            .select('project_id')
+            .eq('id', progres.milestone_id)
+            .single();
+
+        final projectId = currentMilestone['project_id'];
+        
+        if (projectId != null) {
+          final allMilestones = await adminClient
+              .from('milestones')
+              .select('id, status')
+              .eq('project_id', projectId)
+              .order('due_date', ascending: true);
+
+          int currentIndex = (allMilestones as List).indexWhere((m) => m['id'] == progres.milestone_id);
+          if (currentIndex != -1 && currentIndex < allMilestones.length - 1) {
+            final nextMilestone = allMilestones[currentIndex + 1];
+            final String nextStatus = nextMilestone['status']?.toString().toLowerCase() ?? '';
+            
+            if (nextStatus == 'pending' || nextStatus == 'belum mulai' || nextStatus == 'not started') {
+              await adminClient
+                  .from('milestones')
+                  .update({'status': 'in_progress'})
+                  .eq('id', nextMilestone['id']);
+            }
+          }
+        }
+      }
     } catch (e) {
+      print('SUPABASE ERROR: $e');
       throw ServerException(e.toString());
     }
   }

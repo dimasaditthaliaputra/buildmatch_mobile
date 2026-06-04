@@ -16,12 +16,17 @@ import 'photo_with_location_overlay_widget.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import '../pages/milestone_proof_page.dart';
+import '../bloc/milestone_contractor_bloc.dart';
+import '../bloc/milestone_contractor_event.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class MilestoneTimelineItemWidget extends StatefulWidget {
   final MilestoneEntity milestone;
   final bool isLast;
   final bool showGradientLine;
   final String? projectLocation;
+  final String? projectId;
+  final int? phaseNumber;
 
   const MilestoneTimelineItemWidget({
     super.key,
@@ -29,6 +34,8 @@ class MilestoneTimelineItemWidget extends StatefulWidget {
     this.isLast = false,
     this.showGradientLine = false,
     this.projectLocation,
+    this.projectId,
+    this.phaseNumber,
   });
 
   @override
@@ -47,14 +54,43 @@ class _MilestoneTimelineItemWidgetState
   @override
   void initState() {
     super.initState();
-    _localPhotos = List<String>.from(widget.milestone.evidencePhotos);
+    _reportNote = widget.milestone.reportNote;
+    _parseAttachments(widget.milestone.evidencePhotos);
   }
 
   @override
   void didUpdateWidget(covariant MilestoneTimelineItemWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.milestone.evidencePhotos != widget.milestone.evidencePhotos) {
-      _localPhotos = List<String>.from(widget.milestone.evidencePhotos);
+    if (oldWidget.milestone.evidencePhotos != widget.milestone.evidencePhotos ||
+        oldWidget.milestone.reportNote != widget.milestone.reportNote) {
+      _reportNote = widget.milestone.reportNote;
+      _parseAttachments(widget.milestone.evidencePhotos);
+    }
+  }
+
+  void _parseAttachments(List<String> attachments) {
+    _localPhotos = [];
+    _uploadedFiles.clear();
+    for (var attachment in attachments) {
+      final ext = attachment.toLowerCase();
+      if (ext.endsWith('.pdf') || ext.endsWith('.doc') || ext.endsWith('.docx') || ext.endsWith('.xls') || ext.endsWith('.xlsx')) {
+        String rawName = attachment.split('/').last;
+        String decodedName;
+        try {
+          decodedName = Uri.decodeComponent(rawName);
+        } catch (_) {
+          decodedName = rawName;
+        }
+        if (decodedName.contains('_')) {
+          final possibleTimestamp = decodedName.split('_').first;
+          if (int.tryParse(possibleTimestamp) != null) {
+            decodedName = decodedName.replaceFirst('${possibleTimestamp}_', '');
+          }
+        }
+        _uploadedFiles.add(PlatformFile(name: decodedName, size: 0, path: attachment));
+      } else {
+        _localPhotos.add(attachment);
+      }
     }
   }
 
@@ -281,7 +317,7 @@ class _MilestoneTimelineItemWidgetState
             margin: EdgeInsets.zero,
             padding: EdgeInsets.zero,
             backgroundColor: widget.milestone.status == 'BELUM MULAI'
-                ? AppColors.primaryLightGrey
+                ? AppColors.primaryUltraLightGrey
                 : AppColors.surface,
             borderRadius: 8.0,
             child: Column(
@@ -294,9 +330,7 @@ class _MilestoneTimelineItemWidgetState
                     children: [
                       _buildHeader(),
                       if (!widget.milestone.isConstruction &&
-                          widget.milestone.status != 'BELUM MULAI' &&
-                          (_localPhotos.isNotEmpty ||
-                              widget.milestone.status != 'SELESAI')) ...[
+                          widget.milestone.status != 'BELUM MULAI') ...[
                         const SizedBox(height: 12),
                         _buildEvidencePhotos(),
                       ],
@@ -310,20 +344,35 @@ class _MilestoneTimelineItemWidgetState
                           ),
                         ),
                         const SizedBox(height: 12),
-                        ...widget.milestone.progressList!.map(
-                          (progress) => MilestoneProgressItemWidget(
+                        ...widget.milestone.progressList!.asMap().entries.map((entry) {
+                          final index = entry.key;
+                          final progress = entry.value;
+                          final previousPercentage = index > 0 
+                              ? widget.milestone.progressList![index - 1].percentage 
+                              : 0.0;
+                          final increment = progress.percentage - previousPercentage;
+                          
+                          return MilestoneProgressItemWidget(
                             progress: progress,
                             projectLocation: widget.projectLocation,
-                          ),
-                        ),
-                        if (widget.milestone.status != 'SELESAI')
+                            incrementPercentage: increment.clamp(0.0, 1.0),
+                          );
+                        }),
+                        if (widget.milestone.status != 'SELESAI' && 
+                            widget.milestone.status != 'BELUM MULAI' &&
+                            (widget.milestone.progressList!.isEmpty || 
+                             widget.milestone.progressList!
+                                .map((p) => (p.percentage * 100).round())
+                                .reduce((a, b) => a > b ? a : b) < 100))
                           _buildAddProgressButton(context),
                       ],
                     ],
                   ),
                 ),
-                if (widget.milestone.paymentAmount > 0 ||
-                    widget.milestone.paymentStatus.isNotEmpty)
+                if (!widget.milestone.isConstruction &&
+                    widget.milestone.status != 'BELUM MULAI' &&
+                    (widget.milestone.paymentAmount > 0 ||
+                     widget.milestone.paymentStatus.isNotEmpty))
                   _buildPaymentCard(),
               ],
             ),
@@ -344,7 +393,7 @@ class _MilestoneTimelineItemWidgetState
         ),
         child: const Icon(Icons.check, color: AppColors.surface, size: 16),
       );
-    } else if (widget.milestone.status == 'MENUNGGU') {
+    } else if (widget.milestone.status == 'MENUNGGU' || widget.milestone.status == 'IN PROGRESS') {
       return Container(
         width: 24,
         height: 24,
@@ -353,13 +402,10 @@ class _MilestoneTimelineItemWidgetState
           shape: BoxShape.circle,
         ),
         child: Center(
-          child: Text(
-            widget.milestone.id,
-            style: const TextStyle(
-              color: AppColors.surface,
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-            ),
+          child: Icon(
+            widget.milestone.status == 'SELESAI' ? Icons.check : Icons.circle,
+            color: AppColors.surface,
+            size: 14,
           ),
         ),
       );
@@ -368,17 +414,34 @@ class _MilestoneTimelineItemWidgetState
         width: 24,
         height: 24,
         decoration: BoxDecoration(
-          color: AppColors.primaryLightGrey,
+          color: AppColors.surface,
           shape: BoxShape.circle,
-          border: Border.all(color: AppColors.primaryLightGrey, width: 2),
+          border: Border.all(
+            color: widget.milestone.status == 'BELUM MULAI'
+                ? AppColors.surfaceBeige
+                : AppColors.primaryLightGrey,
+            width: 2,
+          ),
         ),
+        child: widget.milestone.status == 'BELUM MULAI'
+            ? Center(
+                child: Text(
+                  widget.phaseNumber?.toString() ?? '',
+                  style: const TextStyle(
+                    color: AppColors.surfaceBeige,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              )
+            : const SizedBox.shrink(),
       );
     }
   }
 
   Color _getTimelineLineColor() {
     if (widget.milestone.status == 'SELESAI') return AppColors.success;
-    if (widget.milestone.status == 'MENUNGGU') return AppColors.primaryLight;
+    if (widget.milestone.status == 'MENUNGGU' || widget.milestone.status == 'IN PROGRESS') return AppColors.primaryLight;
     return AppColors.primaryLightGrey;
   }
 
@@ -396,6 +459,26 @@ class _MilestoneTimelineItemWidgetState
   }
 
   Widget _buildHeader() {
+    // Untuk milestone konstruksi: hitung persentase dari item progres tertinggi
+    final double effectivePercent = () {
+      if (widget.milestone.isConstruction &&
+          widget.milestone.progressList != null &&
+          widget.milestone.progressList!.isNotEmpty) {
+        final maxPct = widget.milestone.progressList!
+            .map((p) => p.percentage)
+            .reduce((a, b) => a > b ? a : b);
+        return maxPct.clamp(0.0, 1.0);
+      }
+      return widget.milestone.completionPercentage;
+    }();
+
+    final double displayPercent =
+        (widget.milestone.status == 'SELESAI' ||
+                widget.milestone.paymentStatus == 'MENUNGGU PEMBAYARAN' ||
+                widget.milestone.paymentStatus == 'MENUNGGU')
+            ? 1.0
+            : effectivePercent;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -417,33 +500,33 @@ class _MilestoneTimelineItemWidgetState
         ),
         const SizedBox(height: 4),
         Text(
-          widget.milestone.description,
+          widget.milestone.reportNote.isNotEmpty
+              ? widget.milestone.reportNote
+              : widget.milestone.description,
           style: AppTextStyles.bodySmall.copyWith(
             fontWeight: FontWeight.w600,
             fontSize: 12,
-            color: AppColors.textDark,
+            color: (widget.milestone.status == 'MENUNGGU' || widget.milestone.status == 'IN PROGRESS') ? AppColors.textDark : AppColors.surfaceBeige,
           ),
         ),
         const SizedBox(height: 8),
-        if (widget.milestone.status == 'SELESAI' ||
-            widget.milestone.status == 'MENUNGGU') ...[
+        if (widget.milestone.status != 'BELUM MULAI') ...[
           CustomProgressBar(
-            percent: widget.milestone.completionPercentage,
+            percent: displayPercent,
             height: 6,
             borderRadius: 8,
-            backgroundColor: AppColors.surfaceSoft,
-            progressColor: _getTimelineLineColor(),
+            backgroundColor: widget.milestone.status == 'SELESAI' ? AppColors.successBackground : AppColors.surfaceCream,
+            progressColor: widget.milestone.status == 'SELESAI' ? AppColors.success : _getTimelineLineColor(),
           ),
           const SizedBox(height: 4),
-          if (widget.milestone.completionPercentage == 1.0)
-            Text(
-              '100% - Selesai',
-              style: AppTextStyles.labelSmall.copyWith(
-                color: AppColors.textDark,
-                fontWeight: FontWeight.w600,
-                fontSize: 12,
-              ),
+          Text(
+            '${(displayPercent * 100).round()}% Selesai',
+            style: AppTextStyles.labelSmall.copyWith(
+              color: AppColors.surfaceBeige,
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
             ),
+          ),
         ],
       ],
     );
@@ -456,9 +539,12 @@ class _MilestoneTimelineItemWidgetState
     if (widget.milestone.status == 'SELESAI') {
       textColor = AppColors.success;
       bgColor = AppColors.successBackground;
-    } else if (widget.milestone.status == 'MENUNGGU') {
+    } else if (widget.milestone.status == 'MENUNGGU' || widget.milestone.status == 'IN PROGRESS') {
       textColor = AppColors.textOrangeSecondary;
       bgColor = AppColors.surfaceCream;
+    } else if (widget.milestone.status == 'BELUM MULAI') {
+      textColor = AppColors.textLight;
+      bgColor = AppColors.primaryDarkGrey;
     } else {
       textColor = AppColors.textLight;
       bgColor = AppColors.primaryUltraGrey;
@@ -480,6 +566,7 @@ class _MilestoneTimelineItemWidgetState
       color: AppColors.surfaceCream,
       padding: const EdgeInsets.all(16),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             padding: const EdgeInsets.all(8),
@@ -490,7 +577,7 @@ class _MilestoneTimelineItemWidgetState
             child: const Icon(
               LucideIcons.banknote,
               color: AppColors.surface,
-              size: 20,
+              size: 18,
             ),
           ),
           const SizedBox(width: 12),
@@ -498,34 +585,56 @@ class _MilestoneTimelineItemWidgetState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Pembayaran Fase ${widget.milestone.id}',
-                  style: AppTextStyles.caption.copyWith(
-                    color: AppColors.primaryDark,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Pembayaran ${widget.milestone.title}',
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.primaryDark,
+                          fontSize: 11,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    BadgeWidget(
+                      text: widget.milestone.paymentStatus.isEmpty
+                          ? 'BELUM DIAJUKAN'
+                          : widget.milestone.paymentStatus,
+                      textColor: widget.milestone.paymentStatus == 'LUNAS'
+                          ? AppColors.success
+                          : widget.milestone.paymentStatus == 'MENUNGGU PEMBAYARAN'
+                              ? AppColors.textOrangeSecondary
+                              : AppColors.textSecondary,
+                      backgroundColor: widget.milestone.paymentStatus == 'LUNAS'
+                          ? AppColors.successBackground
+                          : widget.milestone.paymentStatus == 'MENUNGGU PEMBAYARAN'
+                              ? AppColors.surfaceCream
+                              : AppColors.surfaceSoft,
+                      borderColor: Colors.transparent,
+                      fontSize: 9,
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 4),
                 Text(
                   IdrFormatter.formatFull(
                     widget.milestone.paymentAmount.toDouble(),
                   ),
                   style: AppTextStyles.bodyMedium.copyWith(
                     fontWeight: FontWeight.bold,
+                    fontSize: 13,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
-          ),
-          BadgeWidget(
-            text: widget.milestone.paymentStatus,
-            textColor: widget.milestone.paymentStatus == 'LUNAS'
-                ? AppColors.success
-                : AppColors.primary,
-            backgroundColor: widget.milestone.paymentStatus == 'LUNAS'
-                ? AppColors.successBackground
-                : AppColors.surfaceSoft,
-            borderColor: Colors.transparent,
-            fontSize: 10,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           ),
         ],
       ),
@@ -533,48 +642,109 @@ class _MilestoneTimelineItemWidgetState
   }
 
   Widget _buildEvidencePhotos() {
+    final photoCount = _localPhotos.length;
+    final fileCount = _uploadedFiles.length;
+    
+    String summaryText = 'Belum ada bukti';
+    if (photoCount > 0 && fileCount > 0) {
+      summaryText = '$photoCount Foto, $fileCount Dokumen terlampir';
+    } else if (photoCount > 0) {
+      summaryText = '$photoCount Foto terlampir';
+    } else if (fileCount > 0) {
+      summaryText = '$fileCount Dokumen terlampir';
+    } else if (_reportNote.trim().isNotEmpty) {
+      summaryText = 'Terdapat catatan laporan';
+    }
+
+    final isSelesai = widget.milestone.status == 'SELESAI';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Bukti Pengerjaan',
-              style: AppTextStyles.labelSmall.copyWith(
-                fontWeight: FontWeight.w600,
-                fontSize: 12,
-                color: AppColors.textDark,
-              ),
-            ),
-            GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => MilestoneProofPage(
-                      milestone: widget.milestone,
-                      projectLocation: widget.projectLocation,
-                      initialLocalPhotos: _localPhotos,
-                      initialPhotoLocations: _photoLocations,
-                      initialReportNote: _reportNote,
-                      initialUploadedFiles: _uploadedFiles,
-                      onSave: (updatedPhotos, updatedLocations, note, files) {
-                        setState(() {
-                          _localPhotos = List<String>.from(updatedPhotos);
-                          _photoLocations.clear();
-                          _photoLocations.addAll(updatedLocations);
-                          _reportNote = note;
-                          _uploadedFiles.clear();
-                          _uploadedFiles.addAll(files);
-                        });
-                      },
-                    ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Bukti Pengerjaan',
+                  style: AppTextStyles.labelSmall.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                    color: AppColors.textDark,
                   ),
-                );
-              },
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  summaryText,
+                  style: AppTextStyles.labelSmall.copyWith(
+                    fontSize: 11,
+                    color: AppColors.textSecondaryDark,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        GestureDetector(
+          onTap: () {
+            final bloc = context.read<MilestoneContractorBloc>();
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => MilestoneProofPage(
+                  milestone: widget.milestone,
+                  projectLocation: widget.projectLocation,
+                  initialLocalPhotos: _localPhotos,
+                  initialPhotoLocations: _photoLocations,
+                  initialReportNote: _reportNote,
+                  initialUploadedFiles: _uploadedFiles,
+                  isReadOnly: isSelesai,
+                  onSave: (updatedPhotos, updatedLocations, note, files, percentage) {
+                    if (isSelesai) return;
+
+                    setState(() {
+                      _localPhotos = List<String>.from(updatedPhotos);
+                      _photoLocations.clear();
+                      _photoLocations.addAll(updatedLocations);
+                      _reportNote = note;
+                      _uploadedFiles.clear();
+                      _uploadedFiles.addAll(files);
+                    });
+                    
+                    List<String> combinedEvidence = List<String>.from(_localPhotos);
+                    for (var file in _uploadedFiles) {
+                      combinedEvidence.add(file.path ?? file.name);
+                    }
+
+                    bloc.add(
+                      SaveMilestoneProof(
+                        milestoneId: widget.milestone.id,
+                        evidencePhotos: combinedEvidence,
+                        reportNote: _reportNote,
+                        completionPercentage: percentage,
+                        projectId: widget.projectId,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            );
+          },
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppColors.primary),
+            ),
+            child: Center(
               child: Text(
-                'Lihat Semua',
+                isSelesai ? 'Lihat Bukti Pengerjaan' : 'Update Progres',
                 style: AppTextStyles.labelSmall.copyWith(
                   fontWeight: FontWeight.w600,
                   fontSize: 12,
@@ -582,16 +752,7 @@ class _MilestoneTimelineItemWidgetState
                 ),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            ..._localPhotos.map((photo) => _buildPhotoItem(context, photo)),
-          ],
+          ),
         ),
       ],
     );
@@ -666,124 +827,71 @@ class _MilestoneTimelineItemWidgetState
   ) {
     showDialog(
       context: context,
+      useSafeArea: false,
       builder: (BuildContext dialogContext) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          elevation: 10,
-          backgroundColor: AppColors.surface,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+        return Dialog.fullscreen(
+          backgroundColor: Colors.black,
+          child: Stack(
             children: [
-              // Dialog Header
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Detail Bukti Foto',
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.close,
-                        color: AppColors.textSecondary,
-                      ),
+              // Photo viewer
+              Center(
+                child: InteractiveViewer(
+                  child: PhotoWithLocationOverlayWidget(
+                    photoPath: photo,
+                    location: location ?? _getCoordinatesForLocation(widget.projectLocation),
+                    width: MediaQuery.of(context).size.width,
+                    height: MediaQuery.of(context).size.height,
+                    isThumbnail: false,
+                  ),
+                ),
+              ),
+              // Top Bar with Close button
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: IconButton(
+                      icon: const Icon(Icons.close, color: Colors.white, size: 28),
                       onPressed: () => Navigator.of(dialogContext).pop(),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
                     ),
-                  ],
+                  ),
                 ),
               ),
-              const Divider(height: 1, color: AppColors.primaryLightGrey),
-
-              // Image Display with Location overlay watermarked directly on photo
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: PhotoWithLocationOverlayWidget(
-                  photoPath: photo,
-                  location:
-                      location ??
-                      _getCoordinatesForLocation(widget.projectLocation),
-                  width: double.infinity,
-                  height: 250,
-                  isThumbnail: false,
-                ),
-              ),
-
-              // Action buttons (Delete if not completed milestone)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Row(
-                  children: [
-                    if (!photo.startsWith('assets/') &&
-                        widget.milestone.status != 'SELESAI') ...[
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () {
-                            Navigator.of(dialogContext).pop();
-                            setState(() {
-                              _localPhotos.remove(photo);
-                              _photoLocations.remove(photo);
-                            });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Foto bukti berhasil dihapus'),
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
-                          },
-                          icon: const Icon(
-                            Icons.delete_outline,
-                            color: Colors.redAccent,
-                            size: 18,
-                          ),
-                          label: const Text(
-                            'Hapus Foto',
-                            style: TextStyle(
-                              color: Colors.redAccent,
-                              fontWeight: FontWeight.bold,
+              // Bottom Bar with Delete button
+              if (!photo.startsWith('assets/') && widget.milestone.status != 'SELESAI')
+                SafeArea(
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 24.0),
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.of(dialogContext).pop();
+                          setState(() {
+                            _localPhotos.remove(photo);
+                            _photoLocations.remove(photo);
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Foto bukti berhasil dihapus'),
+                              duration: Duration(seconds: 2),
                             ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: Colors.redAccent),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () => Navigator.of(dialogContext).pop(),
+                          );
+                        },
+                        icon: const Icon(Icons.delete_outline, color: Colors.white),
+                        label: const Text('Hapus Foto', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          backgroundColor: Colors.redAccent,
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        child: const Text(
-                          'Tutup',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                            borderRadius: BorderRadius.circular(24),
                           ),
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
             ],
           ),
         );
@@ -810,8 +918,21 @@ class _MilestoneTimelineItemWidgetState
                 ),
               );
             }
-          : () {
-              context.push('/contractor-add-progres');
+          : () async {
+              await context.push(
+                '/contractor-add-progres',
+                extra: {
+                  'milestone_id': widget.milestone.id,
+                  'progresSebelumnya': widget.milestone.completionPercentage,
+                  'paymentAmount': widget.milestone.paymentAmount,
+                  'isConstruction': widget.milestone.isConstruction,
+                },
+              );
+              if (widget.projectId != null && context.mounted) {
+                context.read<MilestoneContractorBloc>().add(
+                      LoadMilestoneContractorData(projectId: widget.projectId!),
+                    );
+              }
             },
       child: CustomPaint(
         foregroundPainter: DashedBorderPainter(

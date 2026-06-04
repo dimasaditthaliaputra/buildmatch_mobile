@@ -588,7 +588,10 @@ class AppRouter {
       GoRoute(
         path: '/milestone-document',
         name: 'milestone-document',
-        builder: (context, state) => const MilestoneDocumentPage(),
+        builder: (context, state) {
+          final projectId = state.extra as String? ?? '';
+          return MilestoneDocumentPage(projectId: projectId);
+        },
       ),
 
       // 5. ARCHITECT ROLE ROUTES

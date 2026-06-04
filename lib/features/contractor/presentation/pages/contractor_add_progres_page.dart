@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -10,7 +11,6 @@ import '../../../../core/utils/screen_size.dart';
 import '../../../../core/utils/idr_formatter.dart';
 import '../../../../core/widgets/global_app_bar.dart';
 import '../../../../core/widgets/main_button.dart';
-import '../../../../core/widgets/filter_bar_widget.dart';
 import '../../../../core/widgets/global_card.dart';
 import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/widgets/global_skeleton.dart';
@@ -18,7 +18,6 @@ import '../../../../core/widgets/global_skeleton.dart';
 import '../bloc/contractor_add_progres_bloc.dart';
 import '../widgets/jenis_pekerjaan_dropdown.dart';
 import '../widgets/jenis_pekerjaan_manual_field.dart';
-import '../widgets/persentase_dari_sistem_card.dart';
 import '../widgets/persentase_manual_card.dart';
 
 class ContractorAddProgresPageWrapper extends StatelessWidget {
@@ -69,6 +68,7 @@ class ContractorAddProgresPage extends StatefulWidget {
 
 class _ContractorAddProgresPageState extends State<ContractorAddProgresPage> {
   final TextEditingController _manualController = TextEditingController();
+  final TextEditingController _paymentController = TextEditingController();
 
   @override
   void initState() {
@@ -86,6 +86,7 @@ class _ContractorAddProgresPageState extends State<ContractorAddProgresPage> {
   @override
   void dispose() {
     _manualController.dispose();
+    _paymentController.dispose();
     super.dispose();
   }
 
@@ -97,7 +98,10 @@ class _ContractorAddProgresPageState extends State<ContractorAddProgresPage> {
     final double paddingVertical = context.heightPct(0.025).clamp(20.0, 28.0);
 
     return BlocListener<ContractorAddProgresBloc, ContractorAddProgresState>(
-      listenWhen: (prev, curr) => curr.isSimpanSuccess || curr.errorMessage != null,
+      listenWhen: (prev, curr) => 
+          curr.isSimpanSuccess || 
+          curr.errorMessage != null ||
+          prev.paymentAmountProgres != curr.paymentAmountProgres,
       listener: (context, state) {
         if (state.isSimpanSuccess) {
           SnackbarUtils.showSuccess('Progres berhasil disimpan!');
@@ -106,6 +110,13 @@ class _ContractorAddProgresPageState extends State<ContractorAddProgresPage> {
         
         if (state.errorMessage != null) {
           SnackbarUtils.showError(state.errorMessage!);
+        }
+
+        // Sync controller with state if changed programmatically (e.g. from auto-fill)
+        final currentTextValue = _paymentController.text.replaceAll(RegExp(r'[^0-9]'), '');
+        if (state.paymentAmountProgres.toString() != currentTextValue) {
+          final formattedText = state.paymentAmountProgres.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]}.');
+          _paymentController.text = formattedText;
         }
       },
       child: Scaffold(
@@ -129,57 +140,61 @@ class _ContractorAddProgresPageState extends State<ContractorAddProgresPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildTabSelector(context, state),
-                        SizedBox(height: gapLarge),
                         _buildTotalDanaCard(context, state),
 
-                        state.inputMode == InputMode.dariSistem
-                            ? JenisPekerjaanDropdown(
-                                key: const ValueKey('dropdown'),
-                                items: state.daftarJenisPekerjaan,
-                                selectedItem: state.selectedJenisPekerjaan,
-                                isLoading: state.isLoadingJenisPekerjaan,
-                                onChanged: (val) {
-                                  if (val != null) {
-                                    context.read<ContractorAddProgresBloc>().add(
-                                          TambahProgresJenisPekerjaanDipilih(val),
-                                        );
-                                  }
-                                },
-                              )
-                            : JenisPekerjaanManualField(
-                                key: const ValueKey('manual_field'),
-                                controller: _manualController,
-                                onChanged: (val) =>
-                                    context.read<ContractorAddProgresBloc>().add(
-                                          TambahProgresJenisPekerjaanManualChanged(val),
-                                        ),
-                              ),
-                        
-                        SizedBox(height: gapMedium),
+                        JenisPekerjaanDropdown(
+                          key: const ValueKey('dropdown'),
+                          items: state.daftarJenisPekerjaan,
+                          selectedItem: state.selectedJenisPekerjaan,
+                          isLoading: state.isLoadingJenisPekerjaan,
+                          onChanged: (val) {
+                            if (val != null) {
+                              context.read<ContractorAddProgresBloc>().add(
+                                    TambahProgresJenisPekerjaanDipilih(val),
+                                  );
+                            }
+                          },
+                        ),
 
-                        state.inputMode == InputMode.dariSistem
-                            ? PersentaseDariSistemCard(
-                                key: const ValueKey('sistem_card'),
-                                persentase: state.persentaseAktif,
-                              )
-                            : PersentaseManualCard(
-                                key: const ValueKey('manual_card'),
-                                persentase: state.persentaseAktif,
-                                progresSebelumnya: state.progresSebelumnya,
-                                onTambah: () =>
-                                    context.read<ContractorAddProgresBloc>().add(
-                                          const TambahProgresPersentaseDitambah(),
-                                        ),
-                                onKurangi: () =>
-                                    context.read<ContractorAddProgresBloc>().add(
-                                          const TambahProgresPersentaseDikurangi(),
-                                        ),
-                                onChanged: (nilai) => 
-                                    context.read<ContractorAddProgresBloc>().add(
-                                          TambahProgresPersentaseDiubah(nilai),
-                                        ),
-                              ),
+                        if (state.isModeManual) ...[
+                          SizedBox(height: gapMedium),
+                          JenisPekerjaanManualField(
+                            key: const ValueKey('manual_field'),
+                            controller: _manualController,
+                            onChanged: (val) =>
+                                context.read<ContractorAddProgresBloc>().add(
+                                      TambahProgresJenisPekerjaanManualChanged(val),
+                                    ),
+                          ),
+                        ],
+                        
+                        SizedBox(height: gapLarge),
+
+                        // Input Dana Pembayaran Progres ini (selalu tersedia untuk konstruksi)
+                        if (state.isConstruction) ...[ 
+                          _buildPaymentAmountInput(context, state),
+                          SizedBox(height: gapLarge),
+                        ],
+
+                        PersentaseManualCard(
+                          key: const ValueKey('manual_card'),
+                          persentase: state.persentaseAktif,
+                          progresSebelumnya: state.progresSebelumnya,
+                          isReadOnly: state.isConstruction,
+                          onTambah: () =>
+                              context.read<ContractorAddProgresBloc>().add(
+                                    const TambahProgresPersentaseDitambah(),
+                                  ),
+                          onKurangi: () =>
+                              context.read<ContractorAddProgresBloc>().add(
+                                    const TambahProgresPersentaseDikurangi(),
+                                  ),
+                          onChanged: (nilai) => 
+                              context.read<ContractorAddProgresBloc>().add(
+                                    TambahProgresPersentaseDiubah(nilai),
+                                  ),
+                        ),
+                        SizedBox(height: gapMedium),
                       ],
                     ),
                   ),
@@ -205,27 +220,75 @@ class _ContractorAddProgresPageState extends State<ContractorAddProgresPage> {
     );
   }
 
-  Widget _buildTabSelector(BuildContext context, ContractorAddProgresState state) {
-    final tabs = [InputMode.dariSistem, InputMode.manual];
-    final labels = {InputMode.dariSistem: 'Dari Sistem', InputMode.manual: 'Input Manual'};
-
-    final double paddingInner = context.widthPct(0.01).clamp(4.0, 8.0);
-    final double tabVerticalPadding = context.heightPct(0.012).clamp(8.0, 14.0);
-    final double fontSize = context.widthPct(0.033).clamp(11.0, 14.0);
-    final double dividerHeight = context.heightPct(0.025).clamp(16.0, 24.0);
-
-    return FilterBarWidget<InputMode>(
-      tabs: tabs,
-      activeTab: state.inputMode,
-      labelBuilder: (tab) => labels[tab] ?? '',
-      margin: EdgeInsets.zero,
-      padding: EdgeInsets.all(paddingInner),
-      tabPadding: EdgeInsets.symmetric(vertical: tabVerticalPadding),
-      fontSize: fontSize,
-      dividerHeight: dividerHeight,
-      onTabChanged: (mode) {
-        context.read<ContractorAddProgresBloc>().add(TambahProgresTabChanged(mode));
-      },
+  Widget _buildPaymentAmountInput(BuildContext context, ContractorAddProgresState state) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Dana Pembayaran Progres Ini',
+          style: AppTextStyles.bodyMedium.copyWith(
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
+            color: AppColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Masukkan nominal dana yang ditagihkan untuk pekerjaan ini.',
+          style: AppTextStyles.caption.copyWith(
+            color: AppColors.textSecondaryDark,
+          ),
+        ),
+        const SizedBox(height: 12),
+        GlobalCard(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Text(
+                'Rp',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondaryDark,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: _paymentController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    _CurrencyInputFormatter(),
+                  ],
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                    fontSize: 16,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: '0',
+                    hintStyle: AppTextStyles.bodyMedium.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textSecondary,
+                      fontSize: 16,
+                    ),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                  onChanged: (val) {
+                    final cleaned = val.replaceAll(RegExp(r'[^0-9]'), '');
+                    final amount = int.tryParse(cleaned) ?? 0;
+                    context.read<ContractorAddProgresBloc>().add(
+                          TambahProgresPaymentAmountDiubah(amount),
+                        );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -423,4 +486,24 @@ class TotalDanaMilestoneCard extends StatelessWidget {
     );
   }
 }
-
+
+class _CurrencyInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    if (newValue.text.isEmpty) {
+      return newValue.copyWith(text: '');
+    }
+    
+    final cleaned = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (cleaned.isEmpty) return newValue.copyWith(text: '');
+    
+    final int value = int.parse(cleaned);
+    final String newText = value.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]}.');
+    
+    return newValue.copyWith(
+      text: newText,
+      selection: TextSelection.collapsed(offset: newText.length),
+    );
+  }
+}
+

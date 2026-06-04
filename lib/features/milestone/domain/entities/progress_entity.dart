@@ -8,6 +8,7 @@ class ProgressEntity extends Equatable {
   final List<String> evidencePhotos;
   final String paymentStatus; // e.g., 'LUNAS', 'MENUNGGU'
   final int paymentAmount;
+  final String reportNote;
 
   const ProgressEntity({
     required this.id,
@@ -17,16 +18,18 @@ class ProgressEntity extends Equatable {
     required this.evidencePhotos,
     required this.paymentStatus,
     required this.paymentAmount,
+    this.reportNote = '',
   });
 
   @override
   List<Object?> get props => [
-        id,
-        title,
-        description,
-        percentage,
-        evidencePhotos,
-        paymentStatus,
-        paymentAmount,
-      ];
+    id,
+    title,
+    description,
+    percentage,
+    evidencePhotos,
+    paymentStatus,
+    paymentAmount,
+    reportNote,
+  ];
 }

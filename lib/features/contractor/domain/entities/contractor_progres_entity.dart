@@ -4,6 +4,7 @@ class ContractorProgressEntity {
   final String jenis_pekerjaan_nama;
   final double persentase;
   final bool is_dari_sistem;
+  final int paymentAmount;
 
   const ContractorProgressEntity({
     required this.milestone_id,
@@ -11,6 +12,7 @@ class ContractorProgressEntity {
     required this.jenis_pekerjaan_nama,
     required this.persentase,
     required this.is_dari_sistem,
+    this.paymentAmount = 0,
   });
 }
 

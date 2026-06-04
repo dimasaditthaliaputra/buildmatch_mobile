@@ -1,4 +1,4 @@
-enum ProjectRequestStatus { offering, ongoing }
+enum ProjectRequestStatus { offering, ongoing, completed }
 
 class ContractorProjectRequestEntity {
   final String id;

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class LocationMetadata {
@@ -49,32 +50,62 @@ class PhotoWithLocationOverlayWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isAsset = photoPath.startsWith('assets/');
+    bool isNetwork = photoPath.startsWith('http://') || photoPath.startsWith('https://');
+    String finalPath = photoPath;
 
-    Widget imageWidget = isAsset
-        ? Image.asset(
-            photoPath,
-            width: width,
-            height: height,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Container(
-              width: width,
-              height: height,
-              color: AppColors.primary,
-              child: const Icon(Icons.broken_image, color: Colors.white),
-            ),
-          )
-        : Image.file(
-            File(photoPath),
-            width: width,
-            height: height,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Container(
-              width: width,
-              height: height,
-              color: AppColors.primary,
-              child: const Icon(Icons.broken_image, color: Colors.white),
-            ),
-          );
+    // If it's not an asset, not a full network URL, and not an absolute local path,
+    // we assume it's a Supabase storage path (e.g. 'milestone_proofs/...').
+    if (!isAsset && !isNetwork && !photoPath.startsWith('/')) {
+      try {
+        finalPath = Supabase.instance.client.storage.from('storage_public').getPublicUrl(photoPath);
+        isNetwork = true;
+      } catch (e) {
+        debugPrint('Error getting public URL: $e');
+      }
+    }
+
+    Widget imageWidget;
+    
+    if (isAsset) {
+      imageWidget = Image.asset(
+        finalPath,
+        width: width,
+        height: height,
+        fit: isThumbnail ? BoxFit.cover : BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) => Container(
+          width: width,
+          height: height,
+          color: AppColors.primary,
+          child: const Icon(Icons.broken_image, color: Colors.white),
+        ),
+      );
+    } else if (isNetwork) {
+      imageWidget = Image.network(
+        finalPath,
+        width: width,
+        height: height,
+        fit: isThumbnail ? BoxFit.cover : BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) => Container(
+          width: width,
+          height: height,
+          color: AppColors.primary,
+          child: const Icon(Icons.broken_image, color: Colors.white),
+        ),
+      );
+    } else {
+      imageWidget = Image.file(
+        File(finalPath),
+        width: width,
+        height: height,
+        fit: isThumbnail ? BoxFit.cover : BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) => Container(
+          width: width,
+          height: height,
+          color: AppColors.primary,
+          child: const Icon(Icons.broken_image, color: Colors.white),
+        ),
+      );
+    }
 
     return GestureDetector(
       onTap: onTap,

@@ -272,7 +272,11 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
     switch (statusString.toLowerCase()) {
       case 'ongoing':
       case 'in_progress':
+      case 'berjalan':
         return ProjectRequestStatus.ongoing;
+      case 'completed':
+      case 'selesai':
+        return ProjectRequestStatus.completed;
       case 'offering':
       case 'open_bidding':
       default:

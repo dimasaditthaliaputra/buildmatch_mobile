@@ -87,7 +87,7 @@ class ContractorMilestoneRemoteDataSourceImpl
           'description': m.title,
           'is_dp': isDp,
           'amount_due': m.amount_due,
-          'tipe_milestone_contractor': m.tipe_milestone_contractor == MilestoneTipe.pembangunan ? 'pembangunan' : 'non_pembangunan',
+          'tipe_milestone_contractor': m.tipe_milestone_contractor == MilestoneTipe.pembangunan ? 'pembangunan' : 'non-pembangunan',
           'status': 'pending', 
           'due_date': m.due_date?.toIso8601String(),
           'updated_at': DateTime.now().toUtc().toIso8601String(),

@@ -19,12 +19,12 @@ class ContractorAddProgresBloc
     required this.simpanProgresUseCase,
   }) : super(const ContractorAddProgresState()) {
     on<TambahProgresInitialized>(_onInitialized);
-    on<TambahProgresTabChanged>(_onTabChanged);
     on<TambahProgresJenisPekerjaanDipilih>(_onJenisPekerjaanDipilih);
     on<TambahProgresJenisPekerjaanManualChanged>(_onJenisPekerjaanManualChanged);
     on<TambahProgresPersentaseDitambah>(_onPersentaseDitambah);
     on<TambahProgresPersentaseDikurangi>(_onPersentaseDikurangi);
     on<TambahProgresPersentaseDiubah>(_onPersentaseDiubah);
+    on<TambahProgresPaymentAmountDiubah>(_onPaymentAmountDiubah);
     on<TambahProgresDiSimpan>(_onDiSimpan);
   }
 
@@ -37,14 +37,22 @@ class ContractorAddProgresBloc
       clearError: true,
       milestone_id: event.milestone_id,
       progresSebelumnya: event.progresSebelumnya,
-      persentaseManual: event.progresSebelumnya,
+      persentaseAktif: event.progresSebelumnya,
       paymentAmount: event.paymentAmount,
       isConstruction: event.isConstruction,
     ));
     try {
       final list = await getJenisPekerjaanUseCase();
+      // Tambahkan item "Lainnya" di akhir list
+      final modifiedList = List<JenisPekerjaanEntity>.from(list);
+      modifiedList.add(const JenisPekerjaanEntity(
+        id: 'manual',
+        nama: 'Lainnya (Input Manual)',
+        persentase_otomatis: 0.0,
+      ));
+      
       emit(state.copyWith(
-        daftarJenisPekerjaan: list,
+        daftarJenisPekerjaan: modifiedList,
         isLoadingJenisPekerjaan: false,
       ));
     } catch (e) {
@@ -55,24 +63,27 @@ class ContractorAddProgresBloc
     }
   }
 
-  void _onTabChanged(
-    TambahProgresTabChanged event,
-    Emitter<ContractorAddProgresState> emit,
-  ) {
-    emit(state.copyWith(
-      inputMode: event.mode,
-      clearSelected: true,
-      jenisPekerjaanManual: '',
-      persentaseManual: state.progresSebelumnya, 
-      clearError: true,
-    ));
-  }
-
   void _onJenisPekerjaanDipilih(
     TambahProgresJenisPekerjaanDipilih event,
     Emitter<ContractorAddProgresState> emit,
   ) {
-    emit(state.copyWith(selectedJenisPekerjaan: event.jenisPekerjaan));
+    if (event.jenisPekerjaan.id == 'manual') {
+      emit(state.copyWith(
+        selectedJenisPekerjaan: event.jenisPekerjaan,
+      ));
+    } else {
+      // Auto-fill persentase
+      double newPersentase = event.jenisPekerjaan.persentase_otomatis.clamp(state.progresSebelumnya, 1.0);
+      // Auto-fill tagihan
+      int newPayment = (state.paymentAmount * (newPersentase - state.progresSebelumnya)).round();
+      if (newPayment < 0) newPayment = 0;
+
+      emit(state.copyWith(
+        selectedJenisPekerjaan: event.jenisPekerjaan,
+        persentaseAktif: newPersentase,
+        paymentAmountProgres: newPayment,
+      ));
+    }
   }
 
   void _onJenisPekerjaanManualChanged(
@@ -86,16 +97,16 @@ class ContractorAddProgresBloc
     TambahProgresPersentaseDitambah event,
     Emitter<ContractorAddProgresState> emit,
   ) {
-    final newVal = (state.persentaseManual + _stepPersentase).clamp(state.progresSebelumnya, 1.0);
-    emit(state.copyWith(persentaseManual: newVal));
+    final newVal = (state.persentaseAktif + _stepPersentase).clamp(state.progresSebelumnya, 1.0);
+    emit(state.copyWith(persentaseAktif: newVal));
   }
 
   void _onPersentaseDikurangi(
     TambahProgresPersentaseDikurangi event,
     Emitter<ContractorAddProgresState> emit,
   ) {
-    final newVal = (state.persentaseManual - _stepPersentase).clamp(state.progresSebelumnya, 1.0);
-    emit(state.copyWith(persentaseManual: newVal));
+    final newVal = (state.persentaseAktif - _stepPersentase).clamp(state.progresSebelumnya, 1.0);
+    emit(state.copyWith(persentaseAktif: newVal));
   }
 
   void _onPersentaseDiubah(
@@ -103,7 +114,23 @@ class ContractorAddProgresBloc
     Emitter<ContractorAddProgresState> emit,
   ) {
     final newVal = event.nilai.clamp(state.progresSebelumnya, 1.0);
-    emit(state.copyWith(persentaseManual: newVal));
+    emit(state.copyWith(persentaseAktif: newVal));
+  }
+
+  void _onPaymentAmountDiubah(
+    TambahProgresPaymentAmountDiubah event,
+    Emitter<ContractorAddProgresState> emit,
+  ) {
+    if (state.isConstruction && state.paymentAmount > 0) {
+      double addedPersentase = event.nilai / state.paymentAmount;
+      double newPersentase = (state.progresSebelumnya + addedPersentase).clamp(state.progresSebelumnya, 1.0);
+      emit(state.copyWith(
+        paymentAmountProgres: event.nilai,
+        persentaseAktif: newPersentase,
+      ));
+    } else {
+      emit(state.copyWith(paymentAmountProgres: event.nilai));
+    }
   }
 
   Future<void> _onDiSimpan(
@@ -115,21 +142,22 @@ class ContractorAddProgresBloc
     try {
       final progres = ContractorProgressEntity(
         milestone_id: state.milestone_id,
-        jenis_pekerjaan_id: state.inputMode == InputMode.dariSistem
-            ? state.selectedJenisPekerjaan!.id
-            : 'manual',
-        jenis_pekerjaan_nama: state.inputMode == InputMode.dariSistem
-            ? state.selectedJenisPekerjaan!.nama
-            : state.jenisPekerjaanManual,
+        jenis_pekerjaan_id: state.isModeManual
+            ? 'manual'
+            : state.selectedJenisPekerjaan!.id,
+        jenis_pekerjaan_nama: state.isModeManual
+            ? state.jenisPekerjaanManual
+            : state.selectedJenisPekerjaan!.nama,
         persentase: state.persentaseAktif,
-        is_dari_sistem: state.inputMode == InputMode.dariSistem,
+        is_dari_sistem: !state.isModeManual,
+        paymentAmount: state.effectivePaymentAmountProgres,
       );
       await simpanProgresUseCase(progres);
       emit(state.copyWith(isSimpanLoading: false, isSimpanSuccess: true));
     } catch (e) {
       emit(state.copyWith(
         isSimpanLoading: false,
-        errorMessage: 'Gagal menyimpan progres. Coba lagi.',
+        errorMessage: 'Gagal: ${e.toString()}',
       ));
     }
   }

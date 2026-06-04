@@ -1,20 +1,29 @@
 import '../../domain/entities/milestone_entity.dart';
 import '../../domain/repositories/milestone_contractor_repository.dart';
-import '../datasources/milestone_contractor_local_data_source.dart';
+import '../datasources/milestone_contractor_remote_data_source.dart';
 
 class MilestoneContractorRepositoryImpl implements MilestoneContractorRepository {
-  final MilestoneContractorLocalDataSource localDataSource;
+  final MilestoneContractorRemoteDataSource remoteDataSource;
 
-  MilestoneContractorRepositoryImpl({required this.localDataSource});
+  MilestoneContractorRepositoryImpl({required this.remoteDataSource});
 
   @override
   Future<List<MilestoneEntity>> getMilestones({String? projectId}) async {
     try {
-      final milestoneModels = await localDataSource.getMilestones(projectId: projectId);
-      // Since MilestoneModel extends MilestoneEntity, we can just return it as List<MilestoneEntity>
+      final milestoneModels = await remoteDataSource.getMilestones(projectId: projectId);
       return milestoneModels;
     } catch (e) {
-      throw Exception('Gagal mendapatkan data milestone: $e');
+      throw Exception('Gagal memuat milestone: $e');
     }
+  }
+
+  @override
+  Future<void> updateMilestoneProof(
+    String milestoneId,
+    List<String> evidencePhotos,
+    String reportNote,
+    double completionPercentage,
+  ) async {
+    return remoteDataSource.updateMilestoneProof(milestoneId, evidencePhotos, reportNote, completionPercentage);
   }
 }
