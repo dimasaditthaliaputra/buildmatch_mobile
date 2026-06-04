@@ -26,7 +26,22 @@ class ArchitectProjectRequestModel extends ArchitectProjectRequestEntity {
         ? '${json['building_area_m2']} m²' 
         : '0 m²';
 
-    final parsedImageUrl = (json['thumbnail_url'] as String?) ?? 'assets/images/project_villa.jpg';
+    final parsedTitle = json['title'] as String? ?? 'Tanpa Judul';
+
+    final category = _parseCategory(
+      json['category'] as String?,
+      title: parsedTitle,
+      description: json['description'] as String?,
+    );
+
+    String fallbackImage = 'assets/images/desain_request.jpg';
+    if (category == 'KOMERSIAL') {
+      fallbackImage = 'assets/images/desain_request_komersial.jpg';
+    } else if (category == 'RESIDENSIAL') {
+      fallbackImage = 'assets/images/desain_request_residensial.jpg';
+    }
+
+    final parsedImageUrl = (json['thumbnail_url'] as String?) ?? fallbackImage;
 
     final parsedLocation = json['location'] as String? ?? '';
     String parsedCity = '';
@@ -44,16 +59,10 @@ class ArchitectProjectRequestModel extends ArchitectProjectRequestEntity {
       } catch (_) {}
     }
 
-    final parsedTitle = json['title'] as String? ?? 'Tanpa Judul';
-
     return ArchitectProjectRequestModel(
       id: (json['id'] ?? '').toString(),
       title: parsedTitle,
-      category: _parseCategory(
-        json['category'] as String?,
-        title: parsedTitle,
-        description: json['description'] as String?,
-      ),
+      category: category,
       location: parsedLocation,
       city: parsedCity,
       priceMin: parsedPriceMin,

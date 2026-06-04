@@ -59,8 +59,15 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
         ? '${areaNum.toInt()} m²'
         : '$areaNum m²';
 
+    String fallbackImage = 'assets/images/desain_request.jpg';
+    if (category == 'KOMERSIAL') {
+      fallbackImage = 'assets/images/desain_request_komersial.jpg';
+    } else if (category == 'RESIDENSIAL') {
+      fallbackImage = 'assets/images/desain_request_residensial.jpg';
+    }
+
     final thumbnailUrl =
-        json['thumbnail_url'] as String? ?? 'assets/images/project_villa.jpg';
+        json['thumbnail_url'] as String? ?? fallbackImage;
 
     bool isNew = false;
     if (json['created_at'] != null) {
