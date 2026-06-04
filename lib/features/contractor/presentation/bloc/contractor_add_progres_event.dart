@@ -24,14 +24,6 @@ class TambahProgresInitialized extends ContractorAddProgresEvent {
   List<Object?> get props => [milestone_id, progresSebelumnya, paymentAmount, isConstruction];
 }
 
-class TambahProgresTabChanged extends ContractorAddProgresEvent {
-  final InputMode mode;
-  const TambahProgresTabChanged(this.mode);
-
-  @override
-  List<Object?> get props => [mode];
-}
-
 class TambahProgresJenisPekerjaanDipilih extends ContractorAddProgresEvent {
   final JenisPekerjaanEntity jenisPekerjaan;
   const TambahProgresJenisPekerjaanDipilih(this.jenisPekerjaan);
@@ -59,6 +51,14 @@ class TambahProgresPersentaseDikurangi extends ContractorAddProgresEvent {
 class TambahProgresPersentaseDiubah extends ContractorAddProgresEvent {
   final double nilai;
   const TambahProgresPersentaseDiubah(this.nilai);
+
+  @override
+  List<Object> get props => [nilai];
+}
+
+class TambahProgresPaymentAmountDiubah extends ContractorAddProgresEvent {
+  final int nilai;
+  const TambahProgresPaymentAmountDiubah(this.nilai);
 
   @override
   List<Object> get props => [nilai];

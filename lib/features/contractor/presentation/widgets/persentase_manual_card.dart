@@ -11,6 +11,7 @@ class PersentaseManualCard extends StatelessWidget {
   final VoidCallback onTambah;
   final VoidCallback onKurangi;
   final ValueChanged<double> onChanged;
+  final bool isReadOnly;
 
   const PersentaseManualCard({
     super.key,
@@ -19,6 +20,7 @@ class PersentaseManualCard extends StatelessWidget {
     required this.onTambah,
     required this.onKurangi,
     required this.onChanged,
+    this.isReadOnly = false,
   });
 
   @override
@@ -54,29 +56,32 @@ class PersentaseManualCard extends StatelessWidget {
                   fontSize: fontSizeBig,
                 ),
               ),
-              _PlusMinusControl(
-                onTambah: onTambah,
-                onKurangi: onKurangi,
-                canKurangi: persentase > progresSebelumnya,
-                canTambah: persentase < 1,
-              ),
+              if (!isReadOnly)
+                _PlusMinusControl(
+                  onTambah: onTambah,
+                  onKurangi: onKurangi,
+                  canKurangi: persentase > progresSebelumnya,
+                  canTambah: persentase < 1,
+                ),
             ],
           ),
           SizedBox(height: context.heightPct(0.015).clamp(8.0, 16.0)),
-          
+
           LayoutBuilder(
             builder: (context, constraints) {
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTapDown: (details) => _handleGesture(details.localPosition, constraints.maxWidth),
-                onPanUpdate: (details) => _handleGesture(details.localPosition, constraints.maxWidth),
+                onTapDown: isReadOnly ? null : (details) =>
+                    _handleGesture(details.localPosition, constraints.maxWidth),
+                onPanUpdate: isReadOnly ? null : (details) =>
+                    _handleGesture(details.localPosition, constraints.maxWidth),
                 child: Container(
-                  height: context.heightPct(0.04).clamp(30.0, 40.0), 
+                  height: context.heightPct(0.04).clamp(30.0, 40.0),
                   alignment: Alignment.center,
                   child: CustomProgressBar(
                     percent: persentase,
-                    height: context.heightPct(0.012).clamp(8.0, 12.0), 
-                    backgroundColor: AppColors.primary.withOpacity(0.12), 
+                    height: context.heightPct(0.012).clamp(8.0, 12.0),
+                    backgroundColor: AppColors.primary.withOpacity(0.12),
                     progressColor: AppColors.primary,
                     borderRadius: 20.0,
                   ),
@@ -84,17 +89,32 @@ class PersentaseManualCard extends StatelessWidget {
               );
             },
           ),
-          
+
           const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('0%', style: AppTextStyles.labelSmall.copyWith(color: AppColors.textSecondary)),
-              Text('50%', style: AppTextStyles.labelSmall.copyWith(color: AppColors.textSecondary)),
-              Text('100%', style: AppTextStyles.labelSmall.copyWith(color: AppColors.textSecondary)),
+              Text(
+                '0%',
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              Text(
+                '50%',
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              Text(
+                '100%',
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
             ],
           ),
-          
+
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(12),
@@ -105,11 +125,7 @@ class PersentaseManualCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.info_outline,
-                  color: AppColors.primary,
-                  size: 20,
-                ),
+                Icon(Icons.info_outline, color: AppColors.primary, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -129,7 +145,10 @@ class PersentaseManualCard extends StatelessWidget {
   }
 
   void _handleGesture(Offset localPosition, double maxWidth) {
-    double newPercent = (localPosition.dx / maxWidth).clamp(progresSebelumnya, 1.0);
+    double newPercent = (localPosition.dx / maxWidth).clamp(
+      progresSebelumnya,
+      1.0,
+    );
     double snappedPercent = (newPercent * 100).round() / 100;
     onChanged(snappedPercent);
   }

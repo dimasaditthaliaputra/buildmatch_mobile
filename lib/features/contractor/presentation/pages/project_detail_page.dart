@@ -1138,9 +1138,9 @@ class _ProjectDetailContent extends StatelessWidget {
           location: project.city,
           startDate: DateTime.tryParse(project.startDate) ?? DateTime.now(),
           clientName: project.client.name,
-          status: project.status == ProjectRequestStatus.ongoing
-              ? ProjectStatus.berjalan
-              : ProjectStatus.selesai,
+          status: project.status == ProjectRequestStatus.completed
+              ? ProjectStatus.selesai
+              : ProjectStatus.berjalan,
         );
         context.pushNamed('milestone-contractor', extra: projectListEntity);
       }
