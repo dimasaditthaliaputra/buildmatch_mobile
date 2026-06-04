@@ -7,17 +7,18 @@ import '../../../../core/widgets/icon_widget.dart';
 import '../../../../core/widgets/global_card.dart';
 import '../../../../core/widgets/section_header.dart';
 
-import '../../data/datasources/milestone_document_local_data_source.dart';
+import '../../data/datasources/milestone_document_remote_data_source.dart';
 
 class MilestoneDocumentWidget extends StatefulWidget {
-  const MilestoneDocumentWidget({super.key});
+  final String projectId;
+  const MilestoneDocumentWidget({super.key, required this.projectId});
 
   @override
   State<MilestoneDocumentWidget> createState() => _MilestoneDocumentWidgetState();
 }
 
 class _MilestoneDocumentWidgetState extends State<MilestoneDocumentWidget> {
-  final MilestoneDocumentLocalDataSource _dataSource = MilestoneDocumentLocalDataSourceImpl();
+  final MilestoneDocumentRemoteDataSource _dataSource = MilestoneDocumentRemoteDataSourceImpl();
   List<Map<String, dynamic>> _documents = [];
   bool _isLoading = true;
 
@@ -29,7 +30,7 @@ class _MilestoneDocumentWidgetState extends State<MilestoneDocumentWidget> {
 
   Future<void> _loadDocuments() async {
     try {
-      final docs = await _dataSource.getDocuments();
+      final docs = await _dataSource.getDocuments(widget.projectId);
       if (mounted) {
         setState(() {
           _documents = docs.take(2).toList();
@@ -56,7 +57,7 @@ class _MilestoneDocumentWidgetState extends State<MilestoneDocumentWidget> {
           actionTextColor: AppColors.primary,
           actionTextStyle: AppTextStyles.bodyMedium,
           onActionTap: () {
-            context.push('/milestone-document');
+            context.push('/milestone-document', extra: widget.projectId);
           },
         ),
         const SizedBox(height: 16),

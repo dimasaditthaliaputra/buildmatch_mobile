@@ -1,5 +1,6 @@
 import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_list_entity.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/utils/idr_formatter.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/badge_widget.dart';
@@ -12,6 +13,8 @@ class MilestoneHeaderWidget extends StatelessWidget {
   final int remainingPhases;
   final ContractorProjectListEntity? project;
   final ArchitectProjectListEntity? architectProject;
+  final int? activePhaseNumber;
+  final double totalBudget;
 
   const MilestoneHeaderWidget({
     super.key,
@@ -19,20 +22,28 @@ class MilestoneHeaderWidget extends StatelessWidget {
     this.remainingPhases = 0,
     this.project,
     this.architectProject,
+    this.activePhaseNumber,
+    this.totalBudget = 0.0,
   });
 
   @override
   Widget build(BuildContext context) {
-    final title = activeMilestone != null 
-        ? 'FASE ${activeMilestone!.id}: ${activeMilestone!.title.toUpperCase()}'
+    final title = activeMilestone != null
+        ? (activePhaseNumber != null
+              ? 'FASE $activePhaseNumber: ${activeMilestone!.title.toUpperCase()}'
+              : 'FASE: ${activeMilestone!.title.toUpperCase()}')
         : 'TIDAK ADA FASE AKTIF';
-    
+
     final completionPct = activeMilestone?.completionPercentage ?? 0.0;
     final progressText = '${(completionPct * 100).toInt()}%';
 
     // Logika pembagian data: Cek dari contractor project dulu, kalau null ambil dari architect project
-    final String displayProjectName = project?.name ?? architectProject?.name ?? 'Modern Villa';
-    final String displayLocation = project?.location ?? architectProject?.location ?? 'Uluwatu, Bali - Luas 4.200 m²';
+    final String displayProjectName =
+        project?.name ?? architectProject?.name ?? 'Modern Villa';
+    final String displayLocation =
+        project?.location ??
+        architectProject?.location ??
+        'Uluwatu, Bali - Luas 4.200 m²';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -50,30 +61,37 @@ class MilestoneHeaderWidget extends StatelessWidget {
                 backgroundColor: Colors.white.withOpacity(0.3),
                 borderColor: Colors.transparent,
                 fontSize: 10,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
               ),
               const SizedBox(height: 12),
               Text(
                 displayProjectName,
-                style: AppTextStyles.heading1.copyWith(
-                  color: Colors.white,
-                ),
+                style: AppTextStyles.heading1.copyWith(color: Colors.white),
               ),
               const SizedBox(height: 4),
               Row(
                 children: [
-                  const Icon(Icons.location_on_outlined, color: Colors.white, size: 16),
+                  const Icon(
+                    Icons.location_on_outlined,
+                    color: Colors.white,
+                    size: 16,
+                  ),
                   const SizedBox(width: 4),
                   Text(
                     displayLocation,
-                    style: AppTextStyles.bodyMedium.copyWith(color: Colors.white),
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      color: Colors.white,
+                    ),
                   ),
                 ],
               ),
             ],
           ),
         ),
-        
+
         // Progress Area
         Container(
           color: Colors.white,
@@ -104,7 +122,9 @@ class MilestoneHeaderWidget extends StatelessWidget {
                   ),
                   Text(
                     progressText,
-                    style: AppTextStyles.heading2.copyWith(color: AppColors.textMid),
+                    style: AppTextStyles.heading2.copyWith(
+                      color: AppColors.textMid,
+                    ),
                   ),
                 ],
               ),
@@ -117,20 +137,32 @@ class MilestoneHeaderWidget extends StatelessWidget {
                 progressColor: AppColors.primary,
               ),
               const SizedBox(height: 20),
-              
+
               // Summary Cards
               Row(
                 children: [
                   Expanded(
-                    child: _buildSummaryCard('ANGGARAN', 'Rp 1.4M', isPrimary: false),
+                    child: _buildSummaryCard(
+                      'ANGGARAN',
+                      IdrFormatter.formatRupiahShort(totalBudget),
+                      isPrimary: false,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: _buildSummaryCard('UKURAN', '4,200 m²', isPrimary: false),
+                    child: _buildSummaryCard(
+                      'UKURAN',
+                      '4,200 m²',
+                      isPrimary: false,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: _buildSummaryCard('SISA FASE', '$remainingPhases FASE', isPrimary: true),
+                    child: _buildSummaryCard(
+                      'SISA FASE',
+                      '$remainingPhases FASE',
+                      isPrimary: true,
+                    ),
                   ),
                 ],
               ),
@@ -141,7 +173,11 @@ class MilestoneHeaderWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildSummaryCard(String title, String value, {required bool isPrimary}) {
+  Widget _buildSummaryCard(
+    String title,
+    String value, {
+    required bool isPrimary,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       decoration: BoxDecoration(

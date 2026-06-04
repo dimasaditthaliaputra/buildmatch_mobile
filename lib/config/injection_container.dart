@@ -152,9 +152,11 @@ import '../features/client/project/presentation/bloc/client_project_detail_bloc.
 
 // milestone contractor
 import '../features/milestone/data/datasources/milestone_contractor_local_data_source.dart';
+import '../features/milestone/data/datasources/milestone_contractor_remote_data_source.dart';
 import '../features/milestone/data/repositories/milestone_contractor_repository_impl.dart';
 import '../features/milestone/domain/repositories/milestone_contractor_repository.dart';
 import '../features/milestone/domain/usecases/get_milestones_contractor_usecase.dart';
+import '../features/milestone/domain/usecases/save_milestone_proof_contractor_usecase.dart';
 import '../features/milestone/presentation/bloc/milestone_contractor_bloc.dart';
 
 // Project Offers Feature
@@ -634,10 +636,17 @@ void initArchitectDashboard() {
 }
 
 void initMilestoneContractorPage() {
-  sl.registerFactory(() => MilestoneContractorBloc(getMilestonesUseCase: sl()));
+  sl.registerFactory(() => MilestoneContractorBloc(
+        getMilestonesUseCase: sl(),
+        saveMilestoneProofUseCase: sl(),
+      ));
   sl.registerLazySingleton(() => GetMilestonesUseCase(sl()));
+  sl.registerLazySingleton(() => SaveMilestoneProofContractorUseCase(sl()));
   sl.registerLazySingleton<MilestoneContractorRepository>(
-    () => MilestoneContractorRepositoryImpl(localDataSource: sl()),
+    () => MilestoneContractorRepositoryImpl(remoteDataSource: sl()),
+  );
+  sl.registerLazySingleton<MilestoneContractorRemoteDataSource>(
+    () => MilestoneContractorRemoteDataSourceImpl(),
   );
   sl.registerLazySingleton<MilestoneContractorLocalDataSource>(
     () => MilestoneContractorLocalDataSourceImpl(),

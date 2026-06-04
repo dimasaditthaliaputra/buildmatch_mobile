@@ -6,10 +6,11 @@ import '../../../../core/widgets/global_app_bar.dart';
 import '../../../../core/widgets/icon_widget.dart';
 import '../../../../core/widgets/global_card.dart';
 import '../../../../core/widgets/global_skeleton.dart';
-import '../../data/datasources/milestone_document_local_data_source.dart';
+import '../../data/datasources/milestone_document_remote_data_source.dart';
 
 class MilestoneDocumentPage extends StatefulWidget {
-  const MilestoneDocumentPage({super.key});
+  final String projectId;
+  const MilestoneDocumentPage({super.key, required this.projectId});
 
   @override
   State<MilestoneDocumentPage> createState() => _MilestoneDocumentPageState();
@@ -17,7 +18,7 @@ class MilestoneDocumentPage extends StatefulWidget {
 
 class _MilestoneDocumentPageState extends State<MilestoneDocumentPage> {
   final TextEditingController _searchController = TextEditingController();
-  final MilestoneDocumentLocalDataSource _dataSource = MilestoneDocumentLocalDataSourceImpl();
+  final MilestoneDocumentRemoteDataSource _dataSource = MilestoneDocumentRemoteDataSourceImpl();
 
   List<Map<String, dynamic>> _allDocuments = [];
   bool _isLoading = true;
@@ -31,7 +32,7 @@ class _MilestoneDocumentPageState extends State<MilestoneDocumentPage> {
 
   Future<void> _loadDocuments() async {
     try {
-      final docs = await _dataSource.getDocuments();
+      final docs = await _dataSource.getDocuments(widget.projectId);
       setState(() {
         _allDocuments = docs;
         _isLoading = false;

@@ -13,24 +13,80 @@ class MilestoneModel extends MilestoneEntity {
     required super.evidencePhotos,
     super.progressList,
     required super.completionPercentage,
+    super.reportNote = '',
   });
 
+  static String _normalizeStatus(String raw) {
+    switch (raw.toLowerCase()) {
+      case 'menunggu':
+        return 'MENUNGGU';
+      case 'in_progress':
+      case 'in progress':
+        return 'IN PROGRESS';
+      case 'selesai':
+      case 'completed':
+        return 'SELESAI';
+      case 'pending':
+      case 'belum mulai':
+      case 'not started':
+        return 'BELUM MULAI';
+      default:
+        return raw.toUpperCase();
+    }
+  }
+
   factory MilestoneModel.fromJson(Map<String, dynamic> json) {
+    final isConstruction = (json['tipe_milestone_contractor'] as String? ?? '').toLowerCase() == 'pembangunan'
+        || (json['is_construction'] ?? json['isConstruction'] ?? false);
+
+    List<ProgressModel>? parsedProgressList;
+    bool hasProgressData = json.containsKey('milestone_progresses') || json.containsKey('progressList');
+    
+    if (hasProgressData && (json['milestone_progresses'] ?? json['progressList']) != null) {
+      parsedProgressList = (((json['milestone_progresses'] ?? json['progressList']) as List)
+          .map((e) => ProgressModel.fromJson(e))
+          .toList()..sort((a, b) => a.percentage.compareTo(b.percentage)));
+    }
+
+    double completionPct = (json['completion_percentage'] ?? json['completionPercentage'] ?? 0.0).toDouble();
+
+    // Hanya hitung dinamis jika ini milestone pembangunan dan data progress ikut ditarik (tidak null/omitted dari query)
+    if (isConstruction && hasProgressData) {
+      if (parsedProgressList != null && parsedProgressList.isNotEmpty) {
+        completionPct = parsedProgressList.last.percentage;
+      } else {
+        completionPct = 0.0; // Jika kosong, berarti benar-benar dihapus
+      }
+    }
+
+    final rawStatus = json['status'] ?? '';
+    final paymentAmount = (json['amount_due'] ?? json['payment_amount'] ?? json['paymentAmount'] ?? 0).toInt();
+    final paymentStatus = json['payment_status'] ?? json['paymentStatus'] ?? '';
+    
+    String resolvedStatus;
+    if (completionPct >= 1.0) {
+      resolvedStatus = 'SELESAI';
+    } else if (completionPct > 0.0 && (rawStatus == 'pending' || rawStatus == 'belum mulai' || (isConstruction && (rawStatus == 'menunggu' || rawStatus == 'selesai')))) {
+      resolvedStatus = 'IN PROGRESS';
+    } else if (isConstruction && completionPct == 0.0 && rawStatus != 'in_progress' && rawStatus != 'IN PROGRESS') {
+      resolvedStatus = 'BELUM MULAI';
+    } else {
+      resolvedStatus = _normalizeStatus(rawStatus);
+    }
+
     return MilestoneModel(
       id: json['id'] ?? '',
       title: json['title'] ?? '',
       description: json['description'] ?? '',
-      status: json['status'] ?? '',
-      isConstruction: json['isConstruction'] ?? false,
-      paymentAmount: json['paymentAmount'] ?? 0,
-      paymentStatus: json['paymentStatus'] ?? '',
-      evidencePhotos: List<String>.from(json['evidencePhotos'] ?? []),
-      progressList: json['progressList'] != null
-          ? (json['progressList'] as List)
-              .map((e) => ProgressModel.fromJson(e))
-              .toList()
-          : null,
-      completionPercentage: (json['completionPercentage'] ?? 0.0).toDouble(),
+      status: resolvedStatus,
+      isConstruction: isConstruction,
+      paymentAmount: paymentAmount,
+      paymentStatus: paymentStatus,
+      evidencePhotos: List<String>.from(
+          json['attachment_urls'] ?? json['evidence_photos'] ?? json['evidencePhotos'] ?? []),
+      progressList: parsedProgressList,
+      completionPercentage: completionPct,
+      reportNote: json['report_notes'] ?? json['reportNote'] ?? '',
     );
   }
 
@@ -46,6 +102,8 @@ class MilestoneModel extends MilestoneEntity {
       'evidencePhotos': evidencePhotos,
       'progressList': progressList?.map((e) => (e as ProgressModel).toJson()).toList(),
       'completionPercentage': completionPercentage,
+      'reportNote': reportNote,
     };
   }
 }
+

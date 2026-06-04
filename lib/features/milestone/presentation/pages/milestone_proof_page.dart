@@ -20,11 +20,14 @@ class MilestoneProofPage extends StatefulWidget {
   final Map<String, LocationMetadata> initialPhotoLocations;
   final String initialReportNote;
   final List<PlatformFile> initialUploadedFiles;
+  final bool? isReadOnly;
+  final bool isFromProgress;
   final Function(
     List<String> photos,
     Map<String, LocationMetadata> locations,
     String reportNote,
     List<PlatformFile> files,
+    double completionPercentage,
   )
   onSave;
 
@@ -36,6 +39,8 @@ class MilestoneProofPage extends StatefulWidget {
     required this.initialPhotoLocations,
     required this.initialReportNote,
     required this.initialUploadedFiles,
+    this.isReadOnly,
+    this.isFromProgress = false,
     required this.onSave,
   });
 
@@ -50,6 +55,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
   late TextEditingController _noteController;
   bool _isLocating = false;
   bool _isReadOnly = false;
+  double _completionPercentage = 0.0;
 
   @override
   void initState() {
@@ -59,16 +65,11 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
       widget.initialPhotoLocations,
     );
     _uploadedFiles = List<PlatformFile>.from(widget.initialUploadedFiles);
-    _isReadOnly = widget.milestone.status == 'SELESAI';
+    _isReadOnly = widget.isReadOnly ?? widget.milestone.status == 'SELESAI';
+    // Restore existing completion percentage, force 1.0 if not construction
+    _completionPercentage = widget.milestone.completionPercentage;
 
-    // Set a default mock value for report note if it's completed and initially empty,
-    // to provide a completed feel.
-    String note = widget.initialReportNote;
-    if (_isReadOnly && note.isEmpty) {
-      note =
-          'Laporan pengerjaan fase ${widget.milestone.title} telah selesai dilakukan dan diverifikasi di lokasi proyek.';
-    }
-    _noteController = TextEditingController(text: note);
+    _noteController = TextEditingController(text: widget.initialReportNote);
   }
 
   @override
@@ -284,118 +285,71 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
   void _showPhotoDetailDialog(String photo, LocationMetadata? location) {
     showDialog(
       context: context,
+      useSafeArea: false,
       builder: (BuildContext dialogContext) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          elevation: 10,
-          backgroundColor: AppColors.surface,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+        return Dialog.fullscreen(
+          backgroundColor: Colors.black,
+          child: Stack(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Detail Bukti Foto',
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.close,
-                        color: AppColors.textSecondary,
-                      ),
+              // Photo viewer
+              Center(
+                child: InteractiveViewer(
+                  child: PhotoWithLocationOverlayWidget(
+                    photoPath: photo,
+                    location: location ?? _getCoordinatesForLocation(widget.projectLocation),
+                    width: MediaQuery.of(context).size.width,
+                    height: MediaQuery.of(context).size.height,
+                    isThumbnail: false,
+                  ),
+                ),
+              ),
+              // Top Bar with Close button
+              SafeArea(
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: IconButton(
+                      icon: const Icon(Icons.close, color: Colors.white, size: 28),
                       onPressed: () => Navigator.of(dialogContext).pop(),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
                     ),
-                  ],
+                  ),
                 ),
               ),
-              const Divider(height: 1, color: AppColors.primaryLightGrey),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: PhotoWithLocationOverlayWidget(
-                  photoPath: photo,
-                  location:
-                      location ??
-                      _getCoordinatesForLocation(widget.projectLocation),
-                  width: double.infinity,
-                  height: 250,
-                  isThumbnail: false,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Row(
-                  children: [
-                    if (!photo.startsWith('assets/') && !_isReadOnly) ...[
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () {
-                            Navigator.of(dialogContext).pop();
-                            setState(() {
-                              _localPhotos.remove(photo);
-                              _photoLocations.remove(photo);
-                            });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Foto bukti berhasil dihapus'),
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
-                          },
-                          icon: const Icon(
-                            Icons.delete_outline,
-                            color: Colors.redAccent,
-                            size: 18,
-                          ),
-                          label: const Text(
-                            'Hapus Foto',
-                            style: TextStyle(
-                              color: Colors.redAccent,
-                              fontWeight: FontWeight.bold,
+              // Bottom Bar with Delete button
+              if (!photo.startsWith('assets/') && !_isReadOnly)
+                SafeArea(
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 24.0),
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.of(dialogContext).pop();
+                          setState(() {
+                            _localPhotos.remove(photo);
+                            _photoLocations.remove(photo);
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Foto bukti berhasil dihapus'),
+                              duration: Duration(seconds: 2),
                             ),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: Colors.redAccent),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () => Navigator.of(dialogContext).pop(),
+                          );
+                        },
+                        icon: const Icon(Icons.delete_outline, color: Colors.white),
+                        label: const Text('Hapus Foto', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          backgroundColor: Colors.redAccent,
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        child: const Text(
-                          'Tutup',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
+                            borderRadius: BorderRadius.circular(24),
                           ),
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
             ],
           ),
         );
@@ -409,6 +363,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
       _photoLocations,
       _noteController.text.trim(),
       _uploadedFiles,
+      _completionPercentage,
     );
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -497,6 +452,164 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
             ),
             const SizedBox(height: 20),
 
+            if (!_isReadOnly && !widget.isFromProgress) ...[
+              // === PERSENTASE PENGERJAAN ===
+              Text(
+                'Persentase Pengerjaan',
+              style: AppTextStyles.bodyMedium.copyWith(
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Geser slider untuk menentukan sejauh mana pekerjaan telah selesai. Pembayaran akan diajukan ke klien saat mencapai 100%.',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.textSecondaryDark,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: _completionPercentage >= 1.0
+                      ? AppColors.success
+                      : AppColors.primaryLightGrey,
+                ),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Progress Pekerjaan',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.textSecondaryDark,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: _completionPercentage >= 1.0
+                              ? AppColors.success
+                              : AppColors.primary,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '${(_completionPercentage * 100).toInt()}%',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      trackHeight: 6,
+                      activeTrackColor: _completionPercentage >= 1.0
+                          ? AppColors.success
+                          : AppColors.primary,
+                      inactiveTrackColor: AppColors.primaryLightGrey,
+                      thumbColor: _completionPercentage >= 1.0
+                          ? AppColors.success
+                          : AppColors.primary,
+                      overlayColor: (_completionPercentage >= 1.0
+                              ? AppColors.success
+                              : AppColors.primary)
+                          .withValues(alpha: 0.15),
+                    ),
+                    child: Slider(
+                      value: _completionPercentage,
+                      min: 0.0,
+                      max: 1.0,
+                      divisions: 20,
+                      onChanged: _isReadOnly
+                          ? null
+                          : (value) {
+                              setState(() {
+                                _completionPercentage = value;
+                              });
+                            },
+                    ),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('0%',
+                          style: AppTextStyles.caption
+                              .copyWith(color: AppColors.textLight)),
+                      if (_completionPercentage >= 1.0)
+                        Row(
+                          children: [
+                            const Icon(Icons.check_circle,
+                                color: AppColors.success, size: 16),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Pekerjaan Selesai!',
+                              style: AppTextStyles.caption.copyWith(
+                                color: AppColors.success,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        Text(
+                          'Ajukan pembayaran di 100%',
+                          style: AppTextStyles.caption
+                              .copyWith(color: AppColors.textLight),
+                        ),
+                      Text('100%',
+                          style: AppTextStyles.caption
+                              .copyWith(color: AppColors.textLight)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            // Notifikasi pembayaran saat 100%
+            if (_completionPercentage >= 1.0) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.successBackground,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                      color: AppColors.success.withValues(alpha: 0.4)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.payments_outlined,
+                        color: AppColors.success, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Pengajuan pembayaran akan dikirim ke klien setelah Anda menyimpan laporan ini.',
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.success,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            ],
+            const SizedBox(height: 24),
+            
             // Section Title: Bukti Foto
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -599,7 +712,25 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
               ),
             const SizedBox(height: 24),
 
-            if (_uploadedFiles.isNotEmpty) ...[
+            if (_isReadOnly && _uploadedFiles.isEmpty) ...[
+              Text(
+                'Dokumen Pendukung',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 8.0),
+                child: Text(
+                  'Tidak ada dokumen pendukung.',
+                  style: AppTextStyles.caption.copyWith(
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ),
+            ] else if (_uploadedFiles.isNotEmpty) ...[
               for (int i = 0; i < _uploadedFiles.length; i++)
                 FileUploadWidget(
                   label: i == 0 ? 'Dokumen Pendukung' : '',
@@ -632,7 +763,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                     }
                   },
                 ),
-            ] else
+            ] else ...[
               FileUploadWidget(
                 label: 'Dokumen Pendukung',
                 fileName: null,
@@ -651,6 +782,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                   }
                 },
               ),
+            ],
             const SizedBox(height: 24),
 
             // Section Title: Catatan Laporan
@@ -667,7 +799,9 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
             // TextFormField
             GlobalTextField(
               controller: _noteController,
-              hintText: 'Tuliskan catatan kemajuan progres pekerjaan atau kendala di sini...',
+              hintText: _isReadOnly
+                  ? 'Tidak ada catatan laporan.'
+                  : 'Tuliskan catatan kemajuan progres pekerjaan atau kendala di sini...',
               maxLines: 4,
               enabled: !_isReadOnly,
               fillColor: _isReadOnly

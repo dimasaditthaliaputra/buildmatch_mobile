@@ -134,8 +134,58 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                 evidencePhotos: m.evidencePhotos,
                 progressList: updatedProgressList,
                 completionPercentage: 1.0,
+                reportNote: m.reportNote,
               );
             }).toList();
+          } else {
+            List<MilestoneEntity> computedMilestones = [];
+            bool canStartNext = true;
+            for (var m in milestones) {
+              if (!canStartNext && m.status == 'BELUM MULAI') {
+                computedMilestones.add(
+                  MilestoneEntity(
+                    id: m.id,
+                    title: m.title,
+                    description: m.description,
+                    status: 'BELUM MULAI',
+                    isConstruction: m.isConstruction,
+                    paymentAmount: m.paymentAmount,
+                    paymentStatus: m.paymentStatus,
+                    evidencePhotos: m.evidencePhotos,
+                    progressList: m.progressList,
+                    completionPercentage: m.completionPercentage,
+                    reportNote: m.reportNote,
+                  ),
+                );
+              } else {
+                if (canStartNext && m.status == 'BELUM MULAI') {
+                  computedMilestones.add(
+                    MilestoneEntity(
+                      id: m.id,
+                      title: m.title,
+                      description: m.description,
+                      status: 'MENUNGGU',
+                      isConstruction: m.isConstruction,
+                      paymentAmount: m.paymentAmount,
+                      paymentStatus: m.paymentStatus,
+                      evidencePhotos: m.evidencePhotos,
+                      progressList: m.progressList,
+                      completionPercentage: m.completionPercentage,
+                      reportNote: m.reportNote,
+                    ),
+                  );
+                } else {
+                  computedMilestones.add(m);
+                }
+
+                bool isSelesai = m.status == 'SELESAI';
+                bool isPaymentDone =
+                    (m.paymentAmount <= 0 && m.paymentStatus.isEmpty) ||
+                    m.paymentStatus == 'LUNAS';
+                canStartNext = isSelesai && isPaymentDone;
+              }
+            }
+            milestones = computedMilestones;
           }
 
           if (milestones.isEmpty) {
@@ -187,6 +237,11 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                 ? 0
                 : (activeIndex != -1 ? (milestones.length - activeIndex) : 0);
 
+            final totalBudget = milestones.fold<double>(
+              0.0,
+              (sum, m) => sum + m.paymentAmount,
+            );
+
             bodyWidget = SingleChildScrollView(
               child: Column(
                 children: [
@@ -194,6 +249,10 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                     activeMilestone: activeMilestone,
                     remainingPhases: remainingPhases,
                     architectProject: widget.project,
+                    activePhaseNumber: activeIndex != -1
+                        ? activeIndex + 1
+                        : null,
+                    totalBudget: totalBudget,
                   ),
 
                   const SizedBox(height: 20),
@@ -238,6 +297,7 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                               isLast: isLast,
                               showGradientLine: showGradientLine,
                               projectLocation: widget.project?.location,
+                              phaseNumber: index + 1,
                             );
                           },
                         ),
@@ -248,9 +308,11 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                   const SizedBox(height: 16),
 
                   // Documents Section
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 20),
-                    child: MilestoneDocumentWidget(),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: MilestoneDocumentWidget(
+                      projectId: widget.project?.id ?? '',
+                    ),
                   ),
 
                   const SizedBox(height: 32),
@@ -277,7 +339,7 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                   onPressed: isFinished
                       ? () {
                           context.push(
-                            '/rating?role=client', 
+                            '/rating?role=client',
                             extra: {
                               'clientId': widget.project?.id ?? '',
                               'clientName': widget.project?.clientName ?? '',
