@@ -36,8 +36,7 @@ class MilestoneArchitectPage extends StatefulWidget {
   const MilestoneArchitectPage({super.key, this.project});
 
   @override
-  State<MilestoneArchitectPage> createState() =>
-      _MilestoneArchitectPageState();
+  State<MilestoneArchitectPage> createState() => _MilestoneArchitectPageState();
 }
 
 class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
@@ -45,8 +44,8 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
   void initState() {
     super.initState();
     context.read<MilestoneArchitectBloc>().add(
-          LoadMilestoneArchitectData(projectId: widget.project?.id),
-        );
+      LoadMilestoneArchitectData(projectId: widget.project?.id),
+    );
   }
 
   @override
@@ -129,7 +128,9 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                 status: 'SELESAI',
                 isConstruction: m.isConstruction,
                 paymentAmount: m.paymentAmount,
-                paymentStatus: m.paymentAmount > 0 || m.paymentStatus.isNotEmpty ? 'LUNAS' : m.paymentStatus,
+                paymentStatus: m.paymentAmount > 0 || m.paymentStatus.isNotEmpty
+                    ? 'LUNAS'
+                    : m.paymentStatus,
                 evidencePhotos: m.evidencePhotos,
                 progressList: updatedProgressList,
                 completionPercentage: 1.0,
@@ -179,7 +180,9 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
               activeIndex = milestones.length - 1;
             }
 
-            final allCompleted = milestones.isNotEmpty && milestones.every((m) => m.status == 'SELESAI');
+            final allCompleted =
+                milestones.isNotEmpty &&
+                milestones.every((m) => m.status == 'SELESAI');
             final remainingPhases = allCompleted
                 ? 0
                 : (activeIndex != -1 ? (milestones.length - activeIndex) : 0);
@@ -255,7 +258,9 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
               ),
             );
 
-            final isFinished = milestones.isNotEmpty && milestones.every((m) => m.status == 'SELESAI');
+            final isFinished =
+                milestones.isNotEmpty &&
+                milestones.every((m) => m.status == 'SELESAI');
 
             bottomNavWidget = SafeArea(
               child: Padding(
@@ -263,12 +268,16 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                 child: MainButton(
                   text: 'Beri Ulasan Untuk Klien',
                   icon: Icons.send_outlined,
-                  backgroundColor: isFinished ? AppColors.primary : AppColors.primaryGrey,
-                  textColor: isFinished ? Colors.white : AppColors.textLight.withOpacity(0.8),
+                  backgroundColor: isFinished
+                      ? AppColors.primary
+                      : AppColors.primaryGrey,
+                  textColor: isFinished
+                      ? Colors.white
+                      : AppColors.textLight.withOpacity(0.8),
                   onPressed: isFinished
                       ? () {
                           context.push(
-                            '/rating-client',
+                            '/rating?role=client', 
                             extra: {
                               'clientId': widget.project?.id ?? '',
                               'clientName': widget.project?.clientName ?? '',
@@ -327,10 +336,7 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                   decoration: BoxDecoration(
                     color: AppColors.surfacePale,
                     shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.surfaceCream,
-                      width: 2,
-                    ),
+                    border: Border.all(color: AppColors.surfaceCream, width: 2),
                   ),
                   child: const Icon(
                     Icons.view_timeline_outlined,
@@ -367,9 +373,7 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                         offset: const Offset(0, 4),
                       ),
                     ],
-                    border: Border.all(
-                      color: AppColors.primaryLightGrey,
-                    ),
+                    border: Border.all(color: AppColors.primaryLightGrey),
                   ),
                   child: Row(
                     children: [

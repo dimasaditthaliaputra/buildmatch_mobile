@@ -10,50 +10,82 @@ import '../../../../../core/utils/screen_size.dart';
 import '../../../../../core/widgets/global_app_bar.dart';
 import '../../../../../core/widgets/global_skeleton.dart';
 import '../../../../../core/widgets/global_text_field.dart';
+import '../../../../../core/widgets/file_upload_widget.dart';
 import '../../../../../core/widgets/main_button.dart';
 import '../../../../../core/utils/snackbar_utils.dart';
-import '../bloc/rating_client_bloc.dart';
-import '../bloc/rating_client_event.dart';
-import '../bloc/rating_client_state.dart';
+import '../bloc/form_rating_bloc.dart';
+import '../bloc/form_rating_event.dart';
+import '../bloc/form_rating_state.dart';
 import '../widgets/star_rating_widget.dart';
 
-class RatingClientPage extends StatelessWidget {
+class FormRatingPage extends StatelessWidget {
   final String clientId;
   final String clientName;
   final String? clientImageUrl;
+  final String? role;
 
-  const RatingClientPage({
+  const FormRatingPage({
     super.key,
     required this.clientId,
     required this.clientName,
     this.clientImageUrl,
+    this.role,
   });
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => sl<RatingClientBloc>()
+      create: (_) => sl<FormRatingBloc>()
         ..add(
-          LoadRatingClientData(
+          LoadFormRatingData(
             clientId: clientId,
             clientName: clientName,
             clientImageUrl: clientImageUrl,
+            role: role, 
           ),
         ),
-      child: const _RatingClientView(),
+      child: const _FormRatingView(),
     );
   }
 }
 
-class _RatingClientView extends StatefulWidget {
-  const _RatingClientView();
+class _FormRatingView extends StatefulWidget {
+  const _FormRatingView();
 
   @override
-  State<_RatingClientView> createState() => _RatingClientViewState();
+  State<_FormRatingView> createState() => _FormRatingViewState();
 }
 
-class _RatingClientViewState extends State<_RatingClientView> {
+class _FormRatingViewState extends State<_FormRatingView> {
   final TextEditingController _descController = TextEditingController();
+
+  String _getRatingLabel(String role) {
+    final r = role.toLowerCase();
+    if (r == 'contractor' || r == 'contractor_vendor' || r == 'kontraktor') {
+      return 'Rating Kontraktor';
+    } else if (r == 'architect' || r == 'arsitek') {
+      return 'Rating Arsitek';
+    } else if (r == 'client') {
+      return 'Rating Client';
+    }
+    return 'Rating';
+  }
+
+  String _getHintText(String role) {
+    final r = role.toLowerCase();
+    if (r == 'contractor' || r == 'contractor_vendor' || r == 'kontraktor') {
+      return 'Berikan diskripsi dan ulasan tentang kontraktor....';
+    } else if (r == 'architect' || r == 'arsitek') {
+      return 'Berikan diskripsi dan ulasan tentang arsitek....';
+    } else if (r == 'client') {
+      return 'Berikan diskripsi dan ulasan tentang client....';
+    }
+    return 'Berikan diskripsi dan ulasan....';
+  }
+
+  bool _checkShowFileUpload(String role) {
+    return role.toLowerCase() == 'client';
+  }
 
   @override
   void dispose() {
@@ -63,32 +95,37 @@ class _RatingClientViewState extends State<_RatingClientView> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<RatingClientBloc, RatingClientState>(
+    return BlocConsumer<FormRatingBloc, FormRatingState>(
       listener: _blocListener,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: const GlobalAppBar(
-          title: 'Klien Rating',
-          showBackButton: true, // Menambahkan back button
-        ),
-        body: BlocBuilder<RatingClientBloc, RatingClientState>(
-          builder: (context, state) {
-            return _buildBody(context, state); // Parameter showlowBody dihapus
-          },
-        ),
-      ),
+      builder: (context, state) {
+        if (state.status == FormRatingStatus.loading) {
+          return const Scaffold(
+            backgroundColor: AppColors.background,
+            appBar: GlobalAppBar(title: 'Rating', showBackButton: true),
+            body: Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            ),
+          );
+        }
+
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: const GlobalAppBar(title: 'Rating', showBackButton: true),
+          body: _buildBody(context, state),
+        );
+      },
     );
   }
 
-  // Parameter showlowBody dihapus dari fungsi ini
-  Widget _buildBody(BuildContext context, RatingClientState state) {
+  Widget _buildBody(BuildContext context, FormRatingState state) {
     final double padH = context.widthPct(0.05).clamp(16.0, 24.0);
     final double padV = context.heightPct(0.025).clamp(16.0, 24.0);
-
     final double avatarRadius = context.widthPct(0.07).clamp(24.0, 32.0);
     final double nameSize = context.widthPct(0.045).clamp(15.0, 18.0);
 
-    final bool isLoading = state.status == RatingClientStatus.loading;
+    final ratingLabel = _getRatingLabel(state.role);
+    final hintText = _getHintText(state.role);
+    final showFileUpload = _checkShowFileUpload(state.reviewerRole);
 
     final Widget bodyContent = Column(
       children: [
@@ -117,7 +154,9 @@ class _RatingClientViewState extends State<_RatingClientView> {
                     SizedBox(width: context.widthPct(0.035).clamp(12.0, 16.0)),
                     Expanded(
                       child: Text(
-                        state.clientName.isNotEmpty ? state.clientName : 'Diyah Ramadhani Putri',
+                        state.clientName.isNotEmpty
+                            ? state.clientName
+                            : 'Belum ada nama',
                         style: AppTextStyles.bodyLarge.copyWith(
                           fontSize: nameSize,
                           fontWeight: FontWeight.w700,
@@ -127,30 +166,24 @@ class _RatingClientViewState extends State<_RatingClientView> {
                     ),
                   ],
                 ),
-
                 SizedBox(height: context.heightPct(0.03).clamp(20.0, 28.0)),
-
                 Text(
-                  'Rating Client',
+                  ratingLabel,
                   style: AppTextStyles.bodyMedium.copyWith(
                     fontWeight: FontWeight.w500,
                     color: AppColors.textPrimary,
                   ),
                 ),
-
                 SizedBox(height: context.heightPct(0.015).clamp(10.0, 14.0)),
-
                 StarRatingWidget(
                   selectedRating: state.selectedRating,
                   onStarTapped: (rating) {
-                    context.read<RatingClientBloc>().add(
-                      RatingStarSelected(rating),
-                    );
+                    context.read<FormRatingBloc>().add(
+                          FormRatingStarSelected(rating),
+                        );
                   },
                 ),
-
                 SizedBox(height: context.heightPct(0.03).clamp(20.0, 28.0)),
-
                 Text(
                   'Deskripsi Tambahan',
                   style: AppTextStyles.bodyMedium.copyWith(
@@ -158,21 +191,32 @@ class _RatingClientViewState extends State<_RatingClientView> {
                     color: AppColors.textPrimary,
                   ),
                 ),
-
                 SizedBox(height: context.heightPct(0.012).clamp(8.0, 12.0)),
-
                 GlobalTextField(
                   controller: _descController,
-                  hintText: 'Berikan diskripsi dan ulasan tentang client....',
+                  hintText: hintText,
                   maxLines: 5,
                   fillColor: AppColors.primaryLightGrey.withValues(alpha: 0.4),
                   keyboardType: TextInputType.multiline,
                   onChanged: (value) {
-                    context.read<RatingClientBloc>().add(
-                      RatingDescriptionChanged(value),
-                    );
+                    context.read<FormRatingBloc>().add(
+                          FormRatingDescriptionChanged(value),
+                        );
                   },
                 ),
+                if (showFileUpload) ...[
+                  SizedBox(height: context.heightPct(0.03).clamp(20.0, 28.0)),
+                  FileUploadWidget(
+                    label: 'Dokumen Pendukung',
+                    fileName: state.fileUrl,
+                    fileExtension: 'mixed',
+                    onFileChanged: (fileUrl) {
+                      context.read<FormRatingBloc>().add(
+                            FormRatingFileUrlChanged(fileUrl),
+                          );
+                    },
+                  ),
+                ],
               ],
             ),
           ),
@@ -188,9 +232,9 @@ class _RatingClientViewState extends State<_RatingClientView> {
                 borderRadius: 24,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 onPressed: () {
-                  context.read<RatingClientBloc>().add(
-                    SubmitRatingClientRequested(),
-                  );
+                  context.read<FormRatingBloc>().add(
+                        SubmitFormRatingRequested(),
+                      );
                 },
               ),
             ),
@@ -199,24 +243,19 @@ class _RatingClientViewState extends State<_RatingClientView> {
       ],
     );
 
-    if (isLoading) {
-      return AbsorbPointer(
-        child: GlobalSkeleton(
-          child: bodyContent,
-        ),
-      );
+    if (state.status == FormRatingStatus.loading) {
+      return AbsorbPointer(child: GlobalSkeleton(child: bodyContent));
     }
 
     return bodyContent;
   }
 
-  void _blocListener(BuildContext context, RatingClientState state) {
-    if (state.status == RatingClientStatus.success) {
+  void _blocListener(BuildContext context, FormRatingState state) {
+    if (state.status == FormRatingStatus.success) {
       SnackbarUtils.showSuccess('Rating berhasil dikirim!');
       context.pop();
-    } else if (state.status == RatingClientStatus.failure) {
+    } else if (state.status == FormRatingStatus.failure) {
       SnackbarUtils.showError(state.errorMessage ?? 'Terjadi kesalahan.');
-
     }
   }
 }

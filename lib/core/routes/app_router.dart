@@ -17,7 +17,7 @@ import '../../features/client/project_offers/presentation/pages/offering_project
 import '../../features/detail_portofolio/presentation/pages/detail_portofolio_page.dart';
 import '../../features/detail_portofolio/presentation/pages/portofolio_list_page.dart';
 import '../../features/detail_portofolio/domain/entities/portofolio_entity.dart';
-import '../../features/rating/presentation/pages/rating_client_page.dart';
+import '../../features/rating/presentation/pages/form_rating_page.dart';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -100,11 +100,16 @@ class AppRouter {
   AppRouter._();
 
   static Future<String> getHomeRouteForCurrentUser() async {
-    debugPrint('=== ROUTER DIAGNOSTIC: getHomeRouteForCurrentUser() called ===');
+    debugPrint(
+      '=== ROUTER DIAGNOSTIC: getHomeRouteForCurrentUser() called ===',
+    );
     final currentUser = Supabase.instance.client.auth.currentUser;
-    debugPrint('Current Auth User: ${currentUser?.id} | Email: ${currentUser?.email}');
+    debugPrint(
+      'Current Auth User: ${currentUser?.id} | Email: ${currentUser?.email}',
+    );
     if (currentUser == null) {
-      final hasShownOnboarding = sl<LocalStorageService>().getBool('has_shown_onboarding') ?? false;
+      final hasShownOnboarding =
+          sl<LocalStorageService>().getBool('has_shown_onboarding') ?? false;
       return hasShownOnboarding ? '/auth' : '/onboarding';
     }
 
@@ -114,7 +119,9 @@ class AppRouter {
     return profileResult.fold(
       (failure) {
         debugPrint('Profile Result: Left (Failure) -> ${failure.message}');
-        final cachedProfileJson = sl<LocalStorageService>().getString('cached_user_profile');
+        final cachedProfileJson = sl<LocalStorageService>().getString(
+          'cached_user_profile',
+        );
         debugPrint('Cached Profile fallback: $cachedProfileJson');
         if (cachedProfileJson != null && cachedProfileJson.isNotEmpty) {
           try {
@@ -124,14 +131,17 @@ class AppRouter {
             if (roleId == null) {
               return '/choose-roles';
             }
-            if (roleId == 4) { // contractor_vendor
+            if (roleId == 4) {
+              // contractor_vendor
               if (jsonMap['status'] == 'pending_verification') {
                 return '/verif-contractor';
               }
               return '/contractor-dashboard';
-            } else if (roleId == 3) { // architect
+            } else if (roleId == 3) {
+              // architect
               return '/architect-dashboard';
-            } else if (roleId == 2) { // client
+            } else if (roleId == 2) {
+              // client
               return '/client-dashboard';
             }
           } catch (e) {
@@ -143,23 +153,32 @@ class AppRouter {
       (userProfile) async {
         debugPrint('Profile Result: Right (Success)');
         final roleId = userProfile.roleId;
-        debugPrint('Fetched User Profile roleId: $roleId | Name: ${userProfile.fullName}');
-        
+        debugPrint(
+          'Fetched User Profile roleId: $roleId | Name: ${userProfile.fullName}',
+        );
+
         if (roleId == null) {
-          debugPrint('Redirecting to /choose-roles because roleId is null in database!');
+          debugPrint(
+            'Redirecting to /choose-roles because roleId is null in database!',
+          );
           return '/choose-roles';
         }
 
-        final isNewUserWithoutProfile = (roleId == 2 || roleId == 3) &&
-            (userProfile.phoneNumber == null || userProfile.phoneNumber!.isEmpty) &&
+        final isNewUserWithoutProfile =
+            (roleId == 2 || roleId == 3) &&
+            (userProfile.phoneNumber == null ||
+                userProfile.phoneNumber!.isEmpty) &&
             (userProfile.address == null || userProfile.address!.isEmpty);
 
         if (isNewUserWithoutProfile) {
-          debugPrint('Redirecting to /choose-roles because this is a new user without completed profile setup!');
+          debugPrint(
+            'Redirecting to /choose-roles because this is a new user without completed profile setup!',
+          );
           return '/choose-roles';
         }
 
-        if (roleId == 4) { // contractor_vendor
+        if (roleId == 4) {
+          // contractor_vendor
           final waitingRepo = sl<WaitingApprovalRepository>();
           final verifResult = await waitingRepo.getVerificationStatus();
           bool isApproved = false;
@@ -169,29 +188,45 @@ class AppRouter {
           );
 
           if (!isApproved) {
-            final cachedProfileJson = sl<LocalStorageService>().getString('cached_user_profile');
+            final cachedProfileJson = sl<LocalStorageService>().getString(
+              'cached_user_profile',
+            );
             if (cachedProfileJson != null) {
               try {
-                final Map<String, dynamic> jsonMap = jsonDecode(cachedProfileJson);
+                final Map<String, dynamic> jsonMap = jsonDecode(
+                  cachedProfileJson,
+                );
                 jsonMap['status'] = 'pending_verification';
-                await sl<LocalStorageService>().setString('cached_user_profile', jsonEncode(jsonMap));
+                await sl<LocalStorageService>().setString(
+                  'cached_user_profile',
+                  jsonEncode(jsonMap),
+                );
               } catch (_) {}
             }
             return '/verif-contractor';
           } else {
-            final cachedProfileJson = sl<LocalStorageService>().getString('cached_user_profile');
+            final cachedProfileJson = sl<LocalStorageService>().getString(
+              'cached_user_profile',
+            );
             if (cachedProfileJson != null) {
               try {
-                final Map<String, dynamic> jsonMap = jsonDecode(cachedProfileJson);
+                final Map<String, dynamic> jsonMap = jsonDecode(
+                  cachedProfileJson,
+                );
                 jsonMap['status'] = 'active';
-                await sl<LocalStorageService>().setString('cached_user_profile', jsonEncode(jsonMap));
+                await sl<LocalStorageService>().setString(
+                  'cached_user_profile',
+                  jsonEncode(jsonMap),
+                );
               } catch (_) {}
             }
             return '/contractor-dashboard';
           }
-        } else if (roleId == 3) { // architect
+        } else if (roleId == 3) {
+          // architect
           return '/architect-dashboard';
-        } else if (roleId == 2) { // client
+        } else if (roleId == 2) {
+          // client
           return '/client-dashboard';
         } else {
           return '/choose-roles';
@@ -206,7 +241,7 @@ class AppRouter {
       final location = state.uri.toString();
       debugPrint('=== GoRouter redirect triggered ===');
       debugPrint('Location: $location');
-      
+
       final isSplash = location == '/splash';
       final isOnboarding = location == '/onboarding';
       final isNoConnection = location == '/no-connection';
@@ -218,52 +253,67 @@ class AppRouter {
         if (isSplash || isOnboarding || isNoConnection) {
           return null;
         }
-        
-        final isAuthPage = location == '/auth' || 
+
+        final isAuthPage =
+            location == '/auth' ||
             location.startsWith('/otp') ||
             location.startsWith('/choose-roles') ||
             location.startsWith('/setup-profile');
         if (!isAuthPage) {
-          final hasShownOnboarding = sl<LocalStorageService>().getBool('has_shown_onboarding') ?? false;
+          final hasShownOnboarding =
+              sl<LocalStorageService>().getBool('has_shown_onboarding') ??
+              false;
           return hasShownOnboarding ? '/auth' : '/onboarding';
         }
         return null;
       } else {
         if (isSplash || isOnboarding || location == '/auth') {
-          final cachedProfileJson = sl<LocalStorageService>().getString('cached_user_profile');
+          final cachedProfileJson = sl<LocalStorageService>().getString(
+            'cached_user_profile',
+          );
           debugPrint('GoRouter checking cached profile: $cachedProfileJson');
           if (cachedProfileJson != null) {
             try {
-              final Map<String, dynamic> jsonMap = jsonDecode(cachedProfileJson);
+              final Map<String, dynamic> jsonMap = jsonDecode(
+                cachedProfileJson,
+              );
               final roleId = jsonMap['role_id'] as int?;
               debugPrint('GoRouter found cached roleId: $roleId');
-              
+
               if (roleId == null) {
-                debugPrint('GoRouter redirecting to /choose-roles due to null cached roleId');
+                debugPrint(
+                  'GoRouter redirecting to /choose-roles due to null cached roleId',
+                );
                 return '/choose-roles';
               }
 
               final phoneNumber = jsonMap['phone_number'] as String?;
               final address = jsonMap['address'] as String?;
-              
-              final isNewUserWithoutProfile = (roleId == 2 || roleId == 3) &&
+
+              final isNewUserWithoutProfile =
+                  (roleId == 2 || roleId == 3) &&
                   (phoneNumber == null || phoneNumber.isEmpty) &&
                   (address == null || address.isEmpty);
 
               if (isNewUserWithoutProfile) {
-                debugPrint('GoRouter redirecting to /choose-roles because cached profile is incomplete');
+                debugPrint(
+                  'GoRouter redirecting to /choose-roles because cached profile is incomplete',
+                );
                 return '/choose-roles';
               }
-              
-              if (roleId == 4) { // contractor_vendor
+
+              if (roleId == 4) {
+                // contractor_vendor
                 if (jsonMap['status'] == 'pending_verification') {
                   return '/verif-contractor';
                 } else {
                   return '/contractor-dashboard';
                 }
-              } else if (roleId == 3) { // architect
+              } else if (roleId == 3) {
+                // architect
                 return '/architect-dashboard';
-              } else if (roleId == 2) { // client
+              } else if (roleId == 2) {
+                // client
                 return '/client-dashboard';
               }
             } catch (e) {
@@ -275,12 +325,17 @@ class AppRouter {
         }
 
         if (location == '/contractor-dashboard') {
-          final cachedProfileJson = sl<LocalStorageService>().getString('cached_user_profile');
+          final cachedProfileJson = sl<LocalStorageService>().getString(
+            'cached_user_profile',
+          );
           if (cachedProfileJson != null) {
             try {
-              final Map<String, dynamic> jsonMap = jsonDecode(cachedProfileJson);
+              final Map<String, dynamic> jsonMap = jsonDecode(
+                cachedProfileJson,
+              );
               final roleId = jsonMap['role_id'] as int?;
-              if (roleId == 4) { // contractor_vendor
+              if (roleId == 4) {
+                // contractor_vendor
                 if (jsonMap['status'] == 'pending_verification') {
                   return '/verif-contractor';
                 }
@@ -346,10 +401,12 @@ class AppRouter {
         builder: (context, state) {
           final extra = state.extra as Map<String, dynamic>? ?? {};
           final roleId = extra['roleId'] as int?;
-          
+
           String roleStr = 'client';
-          if (roleId == 4) roleStr = 'contractor';
-          else if (roleId == 3) roleStr = 'architect';
+          if (roleId == 4)
+            roleStr = 'contractor';
+          else if (roleId == 3)
+            roleStr = 'architect';
 
           return SetupProfilePage(role: roleStr, tempData: extra);
         },
@@ -377,17 +434,19 @@ class AppRouter {
           final tabStr = state.uri.queryParameters['tab'];
           final status = state.uri.queryParameters['status'];
           final category = state.uri.queryParameters['category'];
-          
+
           final initialTab = tabStr != null ? int.tryParse(tabStr) ?? 1 : 1;
-          
+
           final extraData = state.extra as Map<String, dynamic>? ?? {};
           final finalStatus = extraData['status'] as String? ?? status;
           final finalCategory = extraData['category'] as String? ?? category;
 
           return MainLayoutShell(
-            role: UserRole.client, 
+            role: UserRole.client,
             initialTab: initialTab,
-            innerTab: int.tryParse(state.uri.queryParameters['innerTab'] ?? '0'),
+            innerTab: int.tryParse(
+              state.uri.queryParameters['innerTab'] ?? '0',
+            ),
             statusFilter: finalStatus,
           );
         },
@@ -444,7 +503,10 @@ class AppRouter {
         builder: (context, state) {
           final tabStr = state.uri.queryParameters['tab'];
           final initialTab = tabStr != null ? int.tryParse(tabStr) ?? 0 : 0;
-          return MainLayoutShell(role: UserRole.contractor, initialTab: initialTab);
+          return MainLayoutShell(
+            role: UserRole.contractor,
+            initialTab: initialTab,
+          );
         },
       ),
       GoRoute(
@@ -488,8 +550,10 @@ class AppRouter {
         builder: (context, state) {
           final extra = state.extra as Map<String, dynamic>? ?? {};
           final milestone_id = extra['milestone_id'] as String? ?? '';
-          final progresSebelumnya = (extra['progresSebelumnya'] as num? ?? 0.0).toDouble();
-          final paymentAmount = (extra['paymentAmount'] as num? ?? 0.0).toDouble();
+          final progresSebelumnya = (extra['progresSebelumnya'] as num? ?? 0.0)
+              .toDouble();
+          final paymentAmount = (extra['paymentAmount'] as num? ?? 0.0)
+              .toDouble();
           final isConstruction = extra['isConstruction'] as bool? ?? false;
           return ContractorAddProgresPageWrapper(
             milestone_id: milestone_id,
@@ -504,7 +568,8 @@ class AppRouter {
         name: 'contractor-milestone-form',
         builder: (context, state) {
           final extra = state.extra as Map<String, dynamic>? ?? {};
-          final double totalNilai = extra['totalNilaiKontrak'] as double? ?? 0.0;
+          final double totalNilai =
+              extra['totalNilaiKontrak'] as double? ?? 0.0;
           final String projectId = extra['projectId'] as String? ?? '';
           return ContractorMilestoneFormPage(
             totalNilaiKontrak: totalNilai,
@@ -533,7 +598,10 @@ class AppRouter {
         builder: (context, state) {
           final tabStr = state.uri.queryParameters['tab'];
           final initialTab = tabStr != null ? int.tryParse(tabStr) ?? 0 : 0;
-          return MainLayoutShell(role: UserRole.architect, initialTab: initialTab);
+          return MainLayoutShell(
+            role: UserRole.architect,
+            initialTab: initialTab,
+          );
         },
       ),
 
@@ -594,14 +662,22 @@ class AppRouter {
 
       // 6. GLOBAL FUNCTION
       GoRoute(
-        path: '/rating-client',
-        name: 'rating-client',
+        path: '/rating',
+        name: 'rating',
         builder: (context, state) {
           final Map<String, dynamic>? extra =
               state.extra as Map<String, dynamic>?;
           final String clientId = extra?['clientId'] as String? ?? '';
           final String clientName = extra?['clientName'] as String? ?? '';
-          return RatingClientPage(clientId: clientId, clientName: clientName);
+          final String? clientImageUrl = extra?['clientImageUrl'] as String?;
+          final String? role =
+              state.uri.queryParameters['role'] ?? extra?['role'] as String?;
+          return FormRatingPage(
+            clientId: clientId,
+            clientName: clientName,
+            clientImageUrl: clientImageUrl,
+            role: role,
+          );
         },
       ),
       GoRoute(
