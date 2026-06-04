@@ -99,11 +99,11 @@ import '../features/contractor/domain/usecases/get_all_project.dart';
 import '../features/contractor/domain/usecases/get_project_by_status.dart';
 import '../features/contractor/presentation/bloc/contractor_project_list_bloc.dart';
 
-import '../features/rating/data/datasources/rating_client_local_data_source.dart';
-import '../features/rating/data/repositories/rating_client_repository_impl.dart';
-import '../features/rating/domain/repositories/rating_client_repository.dart';
-import '../features/rating/domain/usecases/get_submit_rating_client.dart';
-import '../features/rating/presentation/bloc/rating_client_bloc.dart';
+import '../features/rating/data/datasources/form_rating_remote_data_source.dart';
+import '../features/rating/data/repositories/form_rating_repository_impl.dart';
+import '../features/rating/domain/repositories/form_rating_repository.dart';
+import '../features/rating/domain/usecases/submit_form_rating.dart';
+import '../features/rating/presentation/bloc/form_rating_bloc.dart';
 
 import '../features/waiting_approval/data/datasources/waiting_approval_local_data_source.dart';
 import '../features/waiting_approval/data/repositories/waiting_approval_repository_impl.dart';
@@ -298,7 +298,7 @@ Future<void> init() async {
   initContractorDashboard();
   initContractorProjectDetail();
   initContractorProjectRequest();
-  initRatingClient();
+  initFormRating();
   initDetailPortofolio();
   initProjectContractorList();
   initContractorMilestone();
@@ -332,9 +332,7 @@ Future<void> init() async {
 }
 
 void initDesignRequest() {
-  sl.registerFactory(
-    () => DesignRequestBloc(submitDesignRequestUseCase: sl()),
-  );
+  sl.registerFactory(() => DesignRequestBloc(submitDesignRequestUseCase: sl()));
   sl.registerLazySingleton(() => SubmitDesignRequestUseCase(sl()));
   sl.registerLazySingleton<DesignRequestRepository>(
     () => DesignRequestRepositoryImpl(remoteDataSource: sl()),
@@ -395,14 +393,20 @@ void initContractorProjectOffer() {
   );
 }
 
-void initRatingClient() {
-  sl.registerFactory(() => RatingClientBloc(submitRatingClient: sl()));
-  sl.registerLazySingleton(() => SubmitRatingClient(sl()));
-  sl.registerLazySingleton<RatingClientRepository>(
-    () => RatingClientRepositoryImpl(sl()),
+void initFormRating() {
+  sl.registerFactory(
+    () => FormRatingBloc(
+      submitFormRating: sl(),
+      localStorageService: sl(),
+      settingRepository: sl(),
+    ),
   );
-  sl.registerLazySingleton<RatingClientLocalDataSource>(
-    () => RatingClientLocalDataSourceImpl(),
+  sl.registerLazySingleton(() => SubmitFormRating(sl()));
+  sl.registerLazySingleton<FormRatingRepository>(
+    () => FormRatingRepositoryImpl(sl()),
+  );
+  sl.registerLazySingleton<FormRatingRemoteDataSource>(
+    () => FormRatingRemoteDataSourceImpl(),
   );
 }
 
@@ -449,11 +453,13 @@ void initProjectContractorList() {
 }
 
 void initProfileSetup() {
-  sl.registerFactory(() => ProfileBloc(
-    setupProfileUseCase: sl(),
-    registerUseCase: sl(),
-    loginUseCase: sl(),
-  ));
+  sl.registerFactory(
+    () => ProfileBloc(
+      setupProfileUseCase: sl(),
+      registerUseCase: sl(),
+      loginUseCase: sl(),
+    ),
+  );
   sl.registerLazySingleton(() => SetupProfileUseCase(sl()));
   sl.registerLazySingleton<ProfileRepository>(
     () => ProfileRepositoryImpl(localDataSource: sl(), remoteDataSource: sl()),
@@ -600,9 +606,7 @@ void initContractorMilestone() {
     () => ContractorMilestoneRemoteDataSourceImpl(),
   );
   sl.registerLazySingleton<ContractorMilestoneRepository>(
-    () => ContractorMilestoneRepositoryImpl(
-      remoteDataSource: sl(),
-    ),
+    () => ContractorMilestoneRepositoryImpl(remoteDataSource: sl()),
   );
   sl.registerLazySingleton(
     () => ContractorGetSystemMilestonesUseCase(
@@ -663,11 +667,13 @@ void initMilestoneArchitectPage() {
 }
 
 void initProjectOffers() {
-  sl.registerFactory(() => ProjectOffersBloc(
-    getProjectOffersUseCase: sl(),
-    acceptBidUseCase: sl(),
-    getOrCreateChatRoomUseCase: sl(),
-  ));
+  sl.registerFactory(
+    () => ProjectOffersBloc(
+      getProjectOffersUseCase: sl(),
+      acceptBidUseCase: sl(),
+      getOrCreateChatRoomUseCase: sl(),
+    ),
+  );
   sl.registerLazySingleton(() => GetProjectOffersUseCase(sl()));
   sl.registerLazySingleton(() => AcceptBidUseCase(sl()));
   sl.registerLazySingleton<ProjectOffersRepository>(
@@ -825,9 +831,7 @@ void initMitraPortfolio() {
 }
 
 void initBuildRequest() {
-  sl.registerFactory(
-    () => BuildRequestBloc(submitUseCase: sl()),
-  );
+  sl.registerFactory(() => BuildRequestBloc(submitUseCase: sl()));
   sl.registerLazySingleton(() => SubmitBuildRequestUseCase(sl()));
   sl.registerLazySingleton<BuildRequestRepository>(
     () => BuildRequestRepositoryImpl(remoteDataSource: sl()),
