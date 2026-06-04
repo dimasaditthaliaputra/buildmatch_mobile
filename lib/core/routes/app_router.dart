@@ -542,18 +542,23 @@ class AppRouter {
         name: 'architect-project-detail',
         pageBuilder: (context, state) {
           final String id = state.pathParameters['id'] ?? '0';
-
+          final bool isFromRequest = state.extra as bool? ?? false;
+        
           return buildFadeTransitionPage(
             key: state.pageKey,
-            child: ArchitectProjectDetailPage(projectId: id),
-          );
-        },
-      ),
-      GoRoute(
-        path: '/architect-proyek-requests',
-        name: 'architect-proyek-requests',
-        builder: (context, state) => const ArchitectProjectRequestsPage(),
-      ),
+            child: ArchitectProjectDetailPage(
+              projectId: id,
+              isFromRequest: isFromRequest,
+),
+    );
+  },
+),
+    GoRoute(
+      path: '/architect-proyek-requests',
+      name: 'architect-proyek-requests',
+      builder: (context, state) => 
+            const ArchitectProjectRequestsPageProvider(),
+    ),
       GoRoute(
         path: '/architect-project-offer',
         name: 'architect-project-offer',
