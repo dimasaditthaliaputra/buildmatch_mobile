@@ -47,7 +47,7 @@ class PenawaranRemoteDataSourceImpl implements ContractorProjectOfferRemoteDataS
       return ContractorProjectOfferModel.fromJson(response);
     } catch (e) {
       if (e is ServerException) rethrow;
-      throw ServerException('Gagal mengirim penawaran: ${e.toString()}');
+      throw ServerException('Gagal mengirim penawaran. Silakan coba lagi nanti.');
     }
   }
 }

@@ -19,7 +19,7 @@ class ContractorProjectListRepositoryImpl implements ContractorProjectListReposi
   } on ServerException catch (e) {
     return Left(ServerFailure(e.message));
   } catch (e) {
-    return Left(ServerFailure('Gagal memuat data: ${e.toString()}'));
+    return const Left(ServerFailure('Gagal memuat daftar proyek. Silakan coba lagi.'));
   }
 }
 
@@ -33,7 +33,7 @@ class ContractorProjectListRepositoryImpl implements ContractorProjectListReposi
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e) {
-      return Left(ServerFailure('Gagal memuat data: ${e.toString()}'));
+      return const Left(ServerFailure('Gagal memuat daftar proyek. Silakan coba lagi.'));
     }
   }
 }

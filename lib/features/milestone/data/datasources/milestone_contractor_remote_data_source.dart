@@ -51,7 +51,7 @@ class MilestoneContractorRemoteDataSourceImpl implements MilestoneContractorRemo
 
       return milestones;
     } catch (e) {
-      throw Exception('Gagal mendapatkan data milestone dari Supabase: $e');
+      throw Exception('Gagal memuat data milestone. Silakan coba beberapa saat lagi.');
     }
   }
 
@@ -77,6 +77,9 @@ class MilestoneContractorRemoteDataSourceImpl implements MilestoneContractorRemo
         if (!path.startsWith('http://') && !path.startsWith('https://') && path.startsWith('/')) {
           final file = File(path);
           if (file.existsSync()) {
+            if (await file.length() > 2 * 1024 * 1024) {
+              throw Exception('Ukuran file/foto tidak boleh melebihi 2MB.');
+            }
             final fileName = '${DateTime.now().millisecondsSinceEpoch}_${path.split('/').last}';
             final storagePath = 'milestone_proofs/$fileName';
             await adminClient.storage.from('storage_public').upload(storagePath, file);
@@ -150,7 +153,8 @@ class MilestoneContractorRemoteDataSourceImpl implements MilestoneContractorRemo
         }
       }
     } catch (e) {
-      throw Exception('Gagal memperbarui bukti milestone di Supabase: $e');
+      if (e.toString().contains('tidak boleh melebihi 2MB')) rethrow;
+      throw Exception('Gagal memperbarui bukti milestone. Silakan coba lagi.');
     }
   }
 }

@@ -62,6 +62,10 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
 
       if (result == null || result.files.isEmpty) return;
       final file = result.files.first;
+      if (file.size > 2 * 1024 * 1024) {
+        SnackbarUtils.showError('Ukuran file tidak boleh melebihi 2MB.');
+        return;
+      }
       final path = file.path;
       if (path == null) return;
 

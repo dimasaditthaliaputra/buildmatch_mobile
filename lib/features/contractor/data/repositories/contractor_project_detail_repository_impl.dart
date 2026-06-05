@@ -18,7 +18,7 @@ class ContractorProjectDetailRepositoryImpl implements ContractorProjectDetailRe
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e) {
-      return Left(ServerFailure(e.toString()));
+      return const Left(ServerFailure('Gagal memuat detail proyek. Silakan coba lagi.'));
     }
   }
 }
