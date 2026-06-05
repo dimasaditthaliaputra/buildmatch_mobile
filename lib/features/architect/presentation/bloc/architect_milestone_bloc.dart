@@ -10,7 +10,8 @@ class ArchitectMilestoneBloc
     extends Bloc<ArchitectMilestoneEvent, ArchitectMilestoneState> {
   final ArchitectGetSystemMilestonesUseCase getSystemMilestones;
   final ArchitectPublikasiMilestoneUseCase publikasiMilestone;
-  final double totalNilaiKontrak;
+  double totalNilaiKontrak;
+  final String projectId;
 
   final _uuid = Uuid();
 
@@ -18,6 +19,7 @@ class ArchitectMilestoneBloc
     required this.getSystemMilestones,
     required this.publikasiMilestone,
     required this.totalNilaiKontrak,
+    required this.projectId,
   }) : super(const ArchitectMilestoneInitial()) {
     on<ArchitectMilestoneInputModeChanged>(_onInputModeChanged);
     on<ArchitectMilestoneLoadSystem>(_onLoadSystem);
@@ -27,6 +29,7 @@ class ArchitectMilestoneBloc
     on<ArchitectMilestoneReordered>(_onReordered);
     on<ArchitectMilestoneSystemDeadlineUpdated>(_onSystemDeadlineUpdated);
     on<ArchitectMilestonePublished>(_onPublished);
+    on<ArchitectMilestoneSaveTotalNilai>(_onSaveTotalNilai);
 
     // Boot: start on "Dari Sistem"
     add(ArchitectMilestoneInputModeChanged(MilestoneInputMode.dariSistem));
@@ -39,7 +42,18 @@ class ArchitectMilestoneBloc
     Emitter<ArchitectMilestoneState> emit,
   ) {
     if (event.mode == MilestoneInputMode.dariSistem) {
-      add(ArchitectMilestoneLoadSystem(totalNilaiKontrak));
+      if (totalNilaiKontrak > 0) {
+        add(ArchitectMilestoneLoadSystem(totalNilaiKontrak));
+      } else {
+        emit(
+          ArchitectMilestoneLoaded(
+            inputMode: MilestoneInputMode.dariSistem,
+            milestones: const [],
+            totalNilaiKontrak: 0.0,
+            isTotalNilaiSaved: false,
+          ),
+        );
+      }
     } else {
       // Switch to manual — keep existing manual list if already there
       final currentList =
@@ -49,11 +63,16 @@ class ArchitectMilestoneBloc
           ? (state as ArchitectMilestoneLoaded).milestones
           : <ArchitectMilestoneEntity>[];
 
+      final isSaved = state is ArchitectMilestoneLoaded
+          ? (state as ArchitectMilestoneLoaded).isTotalNilaiSaved
+          : (totalNilaiKontrak > 0);
+
       emit(
         ArchitectMilestoneLoaded(
           inputMode: MilestoneInputMode.manual,
           milestones: currentList,
           totalNilaiKontrak: totalNilaiKontrak,
+          isTotalNilaiSaved: isSaved,
         ),
       );
     }
@@ -71,10 +90,45 @@ class ArchitectMilestoneBloc
           inputMode: MilestoneInputMode.dariSistem,
           milestones: milestones,
           totalNilaiKontrak: event.totalNilaiKontrak,
+          isTotalNilaiSaved: event.totalNilaiKontrak > 0,
         ),
       );
     } catch (e) {
       emit(ArchitectMilestoneError(e.toString()));
+    }
+  }
+
+  Future<void> _onSaveTotalNilai(
+    ArchitectMilestoneSaveTotalNilai event,
+    Emitter<ArchitectMilestoneState> emit,
+  ) async {
+    if (state is! ArchitectMilestoneLoaded) return;
+    final current = state as ArchitectMilestoneLoaded;
+
+    totalNilaiKontrak = event.totalNilaiKontrak;
+
+    if (current.inputMode == MilestoneInputMode.dariSistem) {
+      emit(const ArchitectMilestoneLoading());
+      try {
+        final milestones = await getSystemMilestones(event.totalNilaiKontrak);
+        emit(
+          ArchitectMilestoneLoaded(
+            inputMode: MilestoneInputMode.dariSistem,
+            milestones: milestones,
+            totalNilaiKontrak: event.totalNilaiKontrak,
+            isTotalNilaiSaved: true,
+          ),
+        );
+      } catch (e) {
+        emit(ArchitectMilestoneError(e.toString()));
+      }
+    } else {
+      emit(
+        current.copyWith(
+          totalNilaiKontrak: event.totalNilaiKontrak,
+          isTotalNilaiSaved: true,
+        ),
+      );
     }
   }
 
@@ -161,9 +215,56 @@ class ArchitectMilestoneBloc
   ) async {
     if (state is! ArchitectMilestoneLoaded) return;
     final current = state as ArchitectMilestoneLoaded;
+
+    // 1. Validasi projectId
+    if (projectId.isEmpty) {
+      emit(const ArchitectMilestoneError('ID Proyek tidak ditemukan atau kosong.'));
+      return;
+    }
+
+    // 2. Validasi list tidak kosong
+    if (current.milestones.isEmpty) {
+      emit(const ArchitectMilestoneError('Daftar milestone tidak boleh kosong.'));
+      return;
+    }
+
+    // 3. Validasi nama milestone wajib diisi
+    for (final m in current.milestones) {
+      if (m.nama.trim().isEmpty || m.nama == 'Initial Milestone') {
+        emit(const ArchitectMilestoneError('Nama milestone wajib diisi.'));
+        return;
+      }
+      // 4. Validasi deadline wajib diisi
+      if (m.deadline == null) {
+        emit(const ArchitectMilestoneError('Tanggal deadline wajib diisi untuk semua milestone.'));
+        return;
+      }
+      // 5. Validasi persentase
+      if (m.persentase < 0.0) {
+        emit(const ArchitectMilestoneError('Persentase alokasi tidak boleh negatif.'));
+        return;
+      }
+    }
+
+    // 6. Validasi total alokasi harus mencapai 100%
+    final totalAlokasi = current.totalAlokasi;
+    if ((totalAlokasi - 1.0).abs() > 0.001) {
+      if (totalAlokasi > 1.001) {
+        emit(const ArchitectMilestoneError('Total alokasi milestone tidak boleh melebihi 100%.'));
+      } else {
+        emit(const ArchitectMilestoneError('Total alokasi milestone harus tepat 100%.'));
+      }
+      return;
+    }
+
     emit(const ArchitectMilestonePublishing());
     try {
-      await publikasiMilestone(current.milestones);
+      await publikasiMilestone(
+        ArchitectPublikasiMilestoneParams(
+          projectId: projectId,
+          milestones: current.milestones,
+        ),
+      );
       emit(const ArchitectMilestonePublishSuccess());
     } catch (e) {
       emit(ArchitectMilestoneError(e.toString()));

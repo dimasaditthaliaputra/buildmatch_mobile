@@ -142,7 +142,7 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
             List<MilestoneEntity> computedMilestones = [];
             bool canStartNext = true;
             for (var m in milestones) {
-              if (!canStartNext && m.status == 'BELUM MULAI') {
+              if (!canStartNext) {
                 computedMilestones.add(
                   MilestoneEntity(
                     id: m.id,
@@ -159,7 +159,7 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                   ),
                 );
               } else {
-                if (canStartNext && m.status == 'BELUM MULAI') {
+                if (m.status == 'BELUM MULAI') {
                   computedMilestones.add(
                     MilestoneEntity(
                       id: m.id,

@@ -65,13 +65,22 @@ class MilestoneModel extends MilestoneEntity {
     
     String resolvedStatus;
     if (completionPct >= 1.0) {
-      resolvedStatus = 'SELESAI';
+      if (paymentAmount > 0 && paymentStatus != 'LUNAS') {
+        resolvedStatus = 'MENUNGGU';
+      } else {
+        resolvedStatus = 'SELESAI';
+      }
     } else if (completionPct > 0.0 && (rawStatus == 'pending' || rawStatus == 'belum mulai' || (isConstruction && (rawStatus == 'menunggu' || rawStatus == 'selesai')))) {
       resolvedStatus = 'IN PROGRESS';
     } else if (isConstruction && completionPct == 0.0 && rawStatus != 'in_progress' && rawStatus != 'IN PROGRESS') {
       resolvedStatus = 'BELUM MULAI';
     } else {
-      resolvedStatus = _normalizeStatus(rawStatus);
+      final normalized = _normalizeStatus(rawStatus);
+      if (normalized == 'SELESAI' && paymentAmount > 0 && paymentStatus != 'LUNAS') {
+        resolvedStatus = 'MENUNGGU';
+      } else {
+        resolvedStatus = normalized;
+      }
     }
 
     return MilestoneModel(

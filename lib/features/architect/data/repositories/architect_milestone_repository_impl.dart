@@ -1,22 +1,28 @@
 import '../../domain/entities/architect_milestone_entity.dart';
 import '../../domain/repositories/architect_milestone_repository.dart';
-import '../datasources/architect_milestone_local_data_source.dart';
+import '../datasources/architect_milestone_remote_data_source.dart';
 
 class ArchitectMilestoneRepositoryImpl implements ArchitectMilestoneRepository {
-  final ArchitectMilestoneLocalDataSource localDataSource;
+  final ArchitectMilestoneRemoteDataSource remoteDataSource;
 
-  ArchitectMilestoneRepositoryImpl({required this.localDataSource});
+  ArchitectMilestoneRepositoryImpl({
+    required this.remoteDataSource,
+  });
 
   @override
   Future<List<ArchitectMilestoneEntity>> getSystemMilestones(
       double totalNilaiKontrak) async {
-    return localDataSource.getSystemMilestones(totalNilaiKontrak);
+    return remoteDataSource.getSystemMilestones(totalNilaiKontrak);
   }
 
   @override
-  Future<void> publikasiMilestone(
-      List<ArchitectMilestoneEntity> milestones) async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    // TODO: Implement remote API call
+  Future<void> publikasiMilestone({
+    required String projectId,
+    required List<ArchitectMilestoneEntity> milestones,
+  }) async {
+    await remoteDataSource.publishMilestones(
+      projectId: projectId,
+      milestones: milestones,
+    );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:buildmatch_mobile/features/architect/domain/entities/Architect_project_detail_entity.dart';
 import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_list_entity.dart';
 import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_request_entity.dart';
+import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_entity.dart' as detail_project_entity;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -770,7 +771,7 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
                   startDate:
                       DateTime.tryParse(project.startDate) ?? DateTime.now(),
                   clientName: project.client.name,
-                  status: project.status == ProjectRequestStatus.ongoing
+                  status: project.status == detail_project_entity.ProjectStatus.ongoing
                       ? ProjectStatus.berjalan
                       : ProjectStatus.selesai,
                 );
