@@ -23,7 +23,7 @@ class ContractorDashboardRemoteDataSourceImpl
     if (contractorId == 'current_user') {
       final user = client.auth.currentUser;
       if (user == null) {
-        throw Exception('User not logged in');
+        throw Exception('Silakan login terlebih dahulu.');
       }
       contractorId = user.id;
     }
@@ -35,7 +35,7 @@ class ContractorDashboardRemoteDataSourceImpl
         .maybeSingle();
 
     if (userResponse == null) {
-      throw Exception('Contractor not found');
+      throw Exception('Kontraktor tidak ditemukan.');
     }
 
     final name =

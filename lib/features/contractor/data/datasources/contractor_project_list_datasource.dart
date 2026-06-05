@@ -39,11 +39,11 @@ class ContractorProjectRemoteDataSourceImpl
       return (response as List)
           .map((json) => ContractorProjectListModel.fromJson(json as Map<String, dynamic>))
           .toList();
-    } on PostgrestException catch (e) {
-      throw ServerException(e.message); 
+    } on PostgrestException catch (_) {
+      throw const ServerException('Gagal memuat daftar proyek. Silakan coba lagi.'); 
     } catch (e) {
       if (e is ServerException) rethrow;
-      throw ServerException(e.toString()); 
+      throw const ServerException('Gagal memuat daftar proyek. Silakan coba lagi.'); 
     }
   }
 
@@ -76,11 +76,11 @@ class ContractorProjectRemoteDataSourceImpl
       return (response as List)
           .map((json) => ContractorProjectListModel.fromJson(json as Map<String, dynamic>))
           .toList();
-    } on PostgrestException catch (e) {
-      throw ServerException(e.message); 
+    } on PostgrestException catch (_) {
+      throw const ServerException('Gagal memuat daftar proyek. Silakan coba lagi.'); 
     } catch (e) {
       if (e is ServerException) rethrow;
-      throw ServerException(e.toString()); 
+      throw const ServerException('Gagal memuat daftar proyek. Silakan coba lagi.'); 
     }
   }
 }

@@ -20,7 +20,7 @@ class ContractorProjectRequestRepositoryImpl implements ContractorProjectRequest
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e) {
-      return Left(ServerFailure(e.toString()));
+      return const Left(ServerFailure('Gagal memuat penawaran proyek. Silakan coba lagi.'));
     }
   }
 }

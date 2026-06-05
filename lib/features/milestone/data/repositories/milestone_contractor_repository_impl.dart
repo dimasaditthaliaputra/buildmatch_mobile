@@ -13,7 +13,7 @@ class MilestoneContractorRepositoryImpl implements MilestoneContractorRepository
       final milestoneModels = await remoteDataSource.getMilestones(projectId: projectId);
       return milestoneModels;
     } catch (e) {
-      throw Exception('Gagal memuat milestone: $e');
+      throw Exception('Gagal memuat milestone. Silakan coba lagi.');
     }
   }
 

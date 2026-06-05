@@ -23,7 +23,7 @@ class ContractorProjectDetailRemoteDataSourceImpl implements ContractorProjectDe
 
       return ContractorProjectDetailModel.fromJson(response);
     } catch (e) {
-      throw ServerException('Gagal memuat detail proyek: ${e.toString()}');
+      throw ServerException('Gagal memuat detail proyek. Silakan coba lagi.');
     }
   }
 }

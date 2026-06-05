@@ -205,6 +205,19 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
       );
       if (image == null) return;
 
+      final size = await image.length();
+      if (size > 2 * 1024 * 1024) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Ukuran foto melebihi batas 2MB.'),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+        return;
+      }
+
       if (!mounted) return;
 
       setState(() {

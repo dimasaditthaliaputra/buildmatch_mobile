@@ -96,7 +96,7 @@ class ContractorMilestoneRemoteDataSourceImpl
 
       await client.from('milestones').insert(milestoneJsonList);
     } catch (e) {
-      throw ServerException(e.toString());
+      throw const ServerException('Gagal memublikasikan milestone. Silakan coba lagi.');
     }
   }
 }

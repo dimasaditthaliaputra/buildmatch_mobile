@@ -33,7 +33,7 @@ class ContractorProjectRequestRemoteDataSourceImpl
           .toList();
     } catch (e) {
       throw ServerException(
-        'Gagal memuat penawaran proyek: ${e.toString()}',
+        'Gagal memuat penawaran proyek. Silakan coba lagi.',
       );
     }
   }

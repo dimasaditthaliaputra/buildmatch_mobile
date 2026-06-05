@@ -82,7 +82,7 @@ class ProgresLocalDataSourceImpl implements ContractorProgresLocalDataSource {
       }
     } catch (e) {
       print('SUPABASE ERROR: $e');
-      throw ServerException(e.toString());
+      throw const ServerException('Gagal menyimpan progres proyek. Silakan coba lagi.');
     }
   }
 }

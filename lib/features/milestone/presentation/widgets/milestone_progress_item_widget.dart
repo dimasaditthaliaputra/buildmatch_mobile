@@ -222,6 +222,19 @@ class _MilestoneProgressItemWidgetState
       );
       if (image == null) return;
 
+      final size = await image.length();
+      if (size > 2 * 1024 * 1024) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Ukuran foto melebihi batas 2MB.'),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+        return;
+      }
+
       if (!mounted) return;
 
       setState(() {
@@ -485,6 +498,17 @@ class _MilestoneProgressItemWidgetState
                                               if (!path.startsWith('http://') && !path.startsWith('https://') && path.startsWith('/')) {
                                                 final file = io.File(path);
                                                 if (file.existsSync()) {
+                                                  if (file.lengthSync() > 2 * 1024 * 1024) {
+                                                    if (context.mounted) {
+                                                      ScaffoldMessenger.of(context).showSnackBar(
+                                                        const SnackBar(
+                                                          content: Text('Gagal: Ukuran file/foto tidak boleh melebihi 2MB.'),
+                                                          backgroundColor: Colors.redAccent,
+                                                        ),
+                                                      );
+                                                    }
+                                                    return;
+                                                  }
                                                   final fileName = '${DateTime.now().millisecondsSinceEpoch}_${path.split('/').last}';
                                                   final storagePath = 'milestone_proofs/$fileName';
                                                   await adminClient.storage.from('storage_public').upload(storagePath, file);
