@@ -1,4 +1,4 @@
-import 'package:buildmatch_mobile/features/architect/data/datasources/architect_milestone_local_data_source.dart';
+import 'package:buildmatch_mobile/features/architect/data/datasources/architect_milestone_remote_data_source.dart';
 import 'package:buildmatch_mobile/features/architect/data/datasources/architect_project_detail_remote_data_source.dart';
 import 'package:buildmatch_mobile/features/architect/data/datasources/architect_project_offer_remote_datasource.dart';
 import 'package:buildmatch_mobile/features/architect/data/datasources/architect_project_request_remote_datasource.dart';
@@ -20,11 +20,12 @@ import 'package:buildmatch_mobile/features/architect/domain/usecases/get_archite
 import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_project_detail_bloc.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_project_offer_bloc.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_project_request_bloc.dart';
-import 'package:buildmatch_mobile/features/milestone/data/datasources/milestone_architect_local_data_source.dart';
+import 'package:buildmatch_mobile/features/milestone/data/datasources/milestone_architect_remote_data_source.dart';
 import 'package:buildmatch_mobile/features/milestone/data/repositories/milestone_architect_repository_impl.dart';
 import 'package:buildmatch_mobile/features/milestone/domain/repositories/milestone_architect_repository.dart';
 import 'package:buildmatch_mobile/features/milestone/domain/usecases/get_architect_milestones_usecase.dart';
 import 'package:buildmatch_mobile/features/milestone/presentation/bloc/milestone_architect_bloc.dart';
+import 'package:buildmatch_mobile/features/milestone/domain/usecases/save_milestone_proof_architect_usecase.dart';
 import 'package:get_it/get_it.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -151,7 +152,6 @@ import '../features/client/project/presentation/bloc/client_project_bloc.dart';
 import '../features/client/project/presentation/bloc/client_project_detail_bloc.dart';
 
 // milestone contractor
-import '../features/milestone/data/datasources/milestone_contractor_local_data_source.dart';
 import '../features/milestone/data/datasources/milestone_contractor_remote_data_source.dart';
 import '../features/milestone/data/repositories/milestone_contractor_repository_impl.dart';
 import '../features/milestone/domain/repositories/milestone_contractor_repository.dart';
@@ -541,11 +541,13 @@ void initArchitectProjectList() {
 }
 
 void initArchitectMilestone() {
-  sl.registerLazySingleton<ArchitectMilestoneLocalDataSource>(
-    () => ArchitectMilestoneLocalDataSourceImpl(),
+  sl.registerLazySingleton<ArchitectMilestoneRemoteDataSource>(
+    () => ArchitectMilestoneRemoteDataSourceImpl(),
   );
   sl.registerLazySingleton<ArchitectMilestoneRepository>(
-    () => ArchitectMilestoneRepositoryImpl(localDataSource: sl()),
+    () => ArchitectMilestoneRepositoryImpl(
+      remoteDataSource: sl(),
+    ),
   );
   sl.registerLazySingleton(
     () =>
@@ -648,9 +650,6 @@ void initMilestoneContractorPage() {
   sl.registerLazySingleton<MilestoneContractorRemoteDataSource>(
     () => MilestoneContractorRemoteDataSourceImpl(),
   );
-  sl.registerLazySingleton<MilestoneContractorLocalDataSource>(
-    () => MilestoneContractorLocalDataSourceImpl(),
-  );
 }
 
 void initClientMilestone() {
@@ -665,13 +664,17 @@ void initClientMilestone() {
 }
 
 void initMilestoneArchitectPage() {
-  sl.registerFactory(() => MilestoneArchitectBloc(getMilestonesUseCase: sl()));
+  sl.registerFactory(() => MilestoneArchitectBloc(
+        getMilestonesUseCase: sl(),
+        saveMilestoneProofUseCase: sl(),
+      ));
   sl.registerLazySingleton(() => GetArchitectMilestonesUseCase(sl()));
+  sl.registerLazySingleton(() => SaveMilestoneProofArchitectUseCase(sl()));
   sl.registerLazySingleton<MilestoneArchitectRepository>(
-    () => MilestoneArchitectRepositoryImpl(localDataSource: sl()),
+    () => MilestoneArchitectRepositoryImpl(remoteDataSource: sl()),
   );
-  sl.registerLazySingleton<MilestoneArchitectLocalDataSource>(
-    () => MilestoneArchitectLocalDataSourceImpl(),
+  sl.registerLazySingleton<MilestoneArchitectRemoteDataSource>(
+    () => MilestoneArchitectRemoteDataSourceImpl(),
   );
 }
 

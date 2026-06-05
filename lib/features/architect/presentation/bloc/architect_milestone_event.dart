@@ -71,3 +71,11 @@ class ArchitectMilestoneSystemDeadlineUpdated extends ArchitectMilestoneEvent {
 class ArchitectMilestonePublished extends ArchitectMilestoneEvent {
   const ArchitectMilestonePublished();
 }
+
+class ArchitectMilestoneSaveTotalNilai extends ArchitectMilestoneEvent {
+  final double totalNilaiKontrak;
+  const ArchitectMilestoneSaveTotalNilai(this.totalNilaiKontrak);
+
+  @override
+  List<Object?> get props => [totalNilaiKontrak];
+}

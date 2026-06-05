@@ -12,10 +12,9 @@ import '../../../../core/widgets/section_header.dart';
 import '../bloc/milestone_architect_event.dart';
 import '../bloc/milestone_architect_state.dart';
 import '../../domain/entities/milestone_entity.dart';
-import '../../domain/entities/progress_entity.dart';
 import '../widgets/milestone_document_widget.dart';
 import '../widgets/milestone_header_widget.dart';
-import '../widgets/milestone_timeline_item_widget.dart';
+import '../widgets/milestone_architect_timeline_item_widget.dart';
 import '../../../../core/widgets/global_skeleton.dart';
 
 class MilestoneArchitectProvider extends StatelessWidget {
@@ -109,18 +108,6 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
 
           if (widget.project?.status == ProjectStatus.selesai) {
             milestones = milestones.map((m) {
-              final updatedProgressList = m.progressList?.map((p) {
-                return ProgressEntity(
-                  id: p.id,
-                  title: p.title,
-                  description: p.description,
-                  percentage: p.percentage,
-                  evidencePhotos: p.evidencePhotos,
-                  paymentStatus: 'LUNAS',
-                  paymentAmount: p.paymentAmount,
-                );
-              }).toList();
-
               return MilestoneEntity(
                 id: m.id,
                 title: m.title,
@@ -132,7 +119,7 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                     ? 'LUNAS'
                     : m.paymentStatus,
                 evidencePhotos: m.evidencePhotos,
-                progressList: updatedProgressList,
+                progressList: m.progressList,
                 completionPercentage: 1.0,
                 reportNote: m.reportNote,
               );
@@ -141,7 +128,7 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
             List<MilestoneEntity> computedMilestones = [];
             bool canStartNext = true;
             for (var m in milestones) {
-              if (!canStartNext && m.status == 'BELUM MULAI') {
+              if (!canStartNext) {
                 computedMilestones.add(
                   MilestoneEntity(
                     id: m.id,
@@ -158,7 +145,7 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                   ),
                 );
               } else {
-                if (canStartNext && m.status == 'BELUM MULAI') {
+                if (m.status == 'BELUM MULAI') {
                   computedMilestones.add(
                     MilestoneEntity(
                       id: m.id,
@@ -198,7 +185,13 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                   icon: Icons.add_circle_outline,
                   backgroundColor: AppColors.primary,
                   onPressed: () {
-                    context.push('/architect-milestone-form');
+                    context.push(
+                      '/architect-milestone-form',
+                      extra: {
+                        'projectId': widget.project?.id ?? '',
+                        'totalNilaiKontrak': 0.0,
+                      },
+                    );
                   },
                 ),
               ),
@@ -208,7 +201,8 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
             MilestoneEntity? activeMilestone;
             int activeIndex = -1;
             for (int i = 0; i < milestones.length; i++) {
-              if (milestones[i].status == 'MENUNGGU') {
+              if (milestones[i].status == 'MENUNGGU' ||
+                  milestones[i].status == 'IN PROGRESS') {
                 activeMilestone = milestones[i];
                 activeIndex = i;
                 break;
@@ -263,14 +257,8 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SectionHeader(
+                        const SectionHeader(
                           title: 'Timeline Milestone',
-                          actionText: 'Edit Milestone',
-                          actionTextColor: AppColors.primary,
-                          actionTextStyle: AppTextStyles.bodyMedium.copyWith(
-                            fontSize: 14,
-                          ),
-                          onActionTap: () {},
                         ),
                         const SizedBox(height: 16),
 
@@ -286,16 +274,18 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                             bool showGradientLine = false;
                             if (!isLast) {
                               final nextMilestone = milestones[index + 1];
-                              if (milestone.status == 'MENUNGGU' &&
+                              if ((milestone.status == 'MENUNGGU' ||
+                                      milestone.status == 'IN PROGRESS') &&
                                   nextMilestone.status == 'BELUM MULAI') {
                                 showGradientLine = true;
                               }
                             }
 
-                            return MilestoneTimelineItemWidget(
+                            return MilestoneArchitectTimelineItemWidget(
                               milestone: milestone,
                               isLast: isLast,
                               showGradientLine: showGradientLine,
+                              projectId: widget.project?.id,
                               projectLocation: widget.project?.location,
                               phaseNumber: index + 1,
                             );
@@ -415,7 +405,7 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Proyek ini belum memiliki rencana milestone. Silakan buat milestone baru untuk membagi proyek menjadi beberapa fase pengerjaan dan mempermudah pelaporan progres ke klien.',
+                  'Proyek ini belum memiliki rencana milestone. Timeline milestone akan tampil di sini setelah dibuat.',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: AppColors.textSecondaryDark,
