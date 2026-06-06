@@ -307,9 +307,21 @@ class _ContractorDashboardPageState extends State<ContractorDashboardPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: ProjectListingSection(
                       listings: dashboard.projectListings,
-                      onSeeAll: () {},
-                      onDetailTap: (listing) {
-                        context.push('/proyek-detail/${listing.id}');
+                      onSeeAll: () async {
+                        await context.push('/contractor-proyek-requests');
+                        if (context.mounted) {
+                          context.read<ContractorDashboardBloc>().add(
+                            const RefreshContractorDashboard(contractorId: 'current_user'),
+                          );
+                        }
+                      },
+                      onDetailTap: (listing) async {
+                        await context.push('/proyek-detail/${listing.id}');
+                        if (context.mounted) {
+                          context.read<ContractorDashboardBloc>().add(
+                            const RefreshContractorDashboard(contractorId: 'current_user'),
+                          );
+                        }
                       },
                     ),
                   ),

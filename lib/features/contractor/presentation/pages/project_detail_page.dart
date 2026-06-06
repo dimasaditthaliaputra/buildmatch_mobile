@@ -3,6 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../../core/utils/snackbar_utils.dart';
 
 import '../../../../config/injection_container.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -967,6 +970,36 @@ class _ProjectDetailContent extends StatelessWidget {
     );
   }
 
+  Future<void> _downloadFile(String url, String fileName) async {
+    if (url.isEmpty) {
+      SnackbarUtils.showError('File tidak memiliki URL unduhan yang valid.');
+      return;
+    }
+
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      SnackbarUtils.showInfo('Menyimulasikan unduhan file: $fileName');
+      final dummyUri = Uri.parse('https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf');
+      try {
+        if (await canLaunchUrl(dummyUri)) {
+          await launchUrl(dummyUri, mode: LaunchMode.externalApplication);
+        }
+      } catch (_) {}
+      return;
+    }
+
+    final uri = Uri.parse(url);
+    try {
+      SnackbarUtils.showInfo('Membuka unduhan untuk $fileName...');
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        await launchUrl(uri, mode: LaunchMode.platformDefault);
+      }
+    } catch (e) {
+      SnackbarUtils.showError('Tidak dapat mengunduh file: $e');
+    }
+  }
+
   Widget _buildFileDesainCard(BuildContext context) {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: context.widthPct(0.05)),
@@ -984,12 +1017,23 @@ class _ProjectDetailContent extends StatelessWidget {
                   color: AppColors.textPrimary,
                 ),
               ),
-              Text(
-                'Unduh Semua',
-                style: GoogleFonts.inter(
-                  fontSize: context.widthPct(0.033).clamp(12.0, 14.0),
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+              GestureDetector(
+                onTap: () {
+                  if (project.files.isEmpty) {
+                    SnackbarUtils.showError('Tidak ada file untuk diunduh.');
+                    return;
+                  }
+                  for (final file in project.files) {
+                    _downloadFile(file.url, file.name);
+                  }
+                },
+                child: Text(
+                  'Unduh Semua',
+                  style: GoogleFonts.inter(
+                    fontSize: context.widthPct(0.033).clamp(12.0, 14.0),
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
             ],
@@ -1000,7 +1044,7 @@ class _ProjectDetailContent extends StatelessWidget {
               fileName: file.name,
               fileType: file.type,
               fileSize: file.size,
-              onDownload: () {},
+              onDownload: () => _downloadFile(file.url, file.name),
             ),
           ),
         ],
@@ -1125,26 +1169,28 @@ class _ProjectDetailContent extends StatelessWidget {
     final double btnFontSize = context.widthPct(0.045).clamp(16.0, 18.0);
 
     final String buttonText = effectiveIsFromRequest
-        ? 'Kirim Penawaran'
+        ? (project.hasSubmittedBid ? 'Penawaran Sudah Dikirim' : 'Kirim Penawaran')
         : 'Lihat Milestone';
 
-    final VoidCallback onPressed = () {
-      if (effectiveIsFromRequest) {
-        context.pushNamed('contractor-proyek-offer', extra: project);
-      } else {
-        final projectListEntity = ContractorProjectListEntity(
-          id: project.id,
-          name: project.title,
-          location: project.city,
-          startDate: DateTime.tryParse(project.startDate) ?? DateTime.now(),
-          clientName: project.client.name,
-          status: project.status == ProjectRequestStatus.completed
-              ? ProjectStatus.selesai
-              : ProjectStatus.berjalan,
-        );
-        context.pushNamed('milestone-contractor', extra: projectListEntity);
-      }
-    };
+    final VoidCallback? onPressed = (effectiveIsFromRequest && project.hasSubmittedBid)
+        ? null
+        : () {
+            if (effectiveIsFromRequest) {
+              context.pushNamed('contractor-proyek-offer', extra: project);
+            } else {
+              final projectListEntity = ContractorProjectListEntity(
+                id: project.id,
+                name: project.title,
+                location: project.city,
+                startDate: DateTime.tryParse(project.startDate) ?? DateTime.now(),
+                clientName: project.client.name,
+                status: project.status == ProjectRequestStatus.completed
+                    ? ProjectStatus.selesai
+                    : ProjectStatus.berjalan,
+              );
+              context.pushNamed('milestone-contractor', extra: projectListEntity);
+            }
+          };
 
     return Positioned(
       left: 0,
@@ -1175,6 +1221,9 @@ class _ProjectDetailContent extends StatelessWidget {
             fontSize: btnFontSize,
             padding: EdgeInsets.symmetric(vertical: btnVertPad),
             onPressed: onPressed,
+            backgroundColor: (effectiveIsFromRequest && project.hasSubmittedBid)
+                ? AppColors.primary.withOpacity(0.4)
+                : null,
           ),
         ),
       ),

@@ -10,6 +10,7 @@ class ContractorProjectDetailEntity extends ContractorProjectRequestEntity {
   final String avgBid;
   final String avgWorkDays;
   final ContractorProjectClient client;
+  final bool hasSubmittedBid;
 
   const ContractorProjectDetailEntity({
     required super.id,
@@ -32,6 +33,7 @@ class ContractorProjectDetailEntity extends ContractorProjectRequestEntity {
     this.avgBid = '',
     this.avgWorkDays = '',
     required this.client,
+    this.hasSubmittedBid = false,
   });
 }
 
@@ -39,11 +41,13 @@ class ContractorProjectFile {
   final String name;
   final String type;
   final String size;
+  final String url;
 
   const ContractorProjectFile({
     required this.name,
     required this.type,
     required this.size,
+    required this.url,
   });
 }
 
