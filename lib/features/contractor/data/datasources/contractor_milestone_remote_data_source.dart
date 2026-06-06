@@ -46,7 +46,7 @@ class ContractorMilestoneRemoteDataSourceImpl
       {
         'title': 'Serah Terima & Penyelesaian',
         'persentase': 0.25,
-        'tipe_milestone_contractor': MilestoneTipe.pembangunan,
+        'tipe_milestone_contractor': MilestoneTipe.nonPembangunan,
       },
     ];
 
