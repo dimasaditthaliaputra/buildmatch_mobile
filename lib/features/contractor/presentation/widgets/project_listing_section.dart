@@ -27,7 +27,7 @@ class ProjectListingSection extends StatelessWidget {
         SectionHeader(
           title: 'Daftar Penawaran',
           actionText: 'LIHAT SEMUA',
-          onActionTap: () {
+          onActionTap: onSeeAll ?? () {
             context.push('/contractor-proyek-requests');
           },
         ),

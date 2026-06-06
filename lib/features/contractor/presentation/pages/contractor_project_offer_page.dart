@@ -78,6 +78,10 @@ class _ContractorProjectOfferViewState
       SnackbarUtils.showError('Lengkapi semua data penawaran');
       return;
     }
+    if (widget.project.hasSubmittedBid) {
+      SnackbarUtils.showError('Anda sudah mengirim penawaran untuk proyek ini');
+      return;
+    }
 
     context.read<ContractorProjectOfferBloc>().add(
       PenawaranSubmitted(projectId: widget.project.id),
@@ -256,13 +260,13 @@ class _ContractorProjectOfferViewState
                           ),
                         )
                       : MainButton(
-                          text: 'Kirim Penawaran',
+                          text: widget.project.hasSubmittedBid ? 'Penawaran Sudah Dikirim' : 'Kirim Penawaran',
                           icon: Icons.send_rounded,
-                          backgroundColor: state.isFormValid
+                          backgroundColor: (state.isFormValid && !widget.project.hasSubmittedBid)
                               ? AppColors.primary
                               : AppColors.primary.withOpacity(0.4),
-                          padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-                          onPressed: () => _onSubmit(context, state),
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+                          onPressed: (state.isFormValid && !widget.project.hasSubmittedBid) ? () => _onSubmit(context, state) : null,
                         ),
                 ),
               ),

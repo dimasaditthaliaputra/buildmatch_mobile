@@ -1,3 +1,4 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/entities/contractor_project_detail_entity.dart';
 import '../../domain/entities/contractor_project_request_entity.dart';
 
@@ -23,6 +24,7 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
     super.avgBid,
     super.avgWorkDays,
     required super.client,
+    super.hasSubmittedBid,
   });
 
   factory ContractorProjectDetailModel.fromJson(Map<String, dynamic> json) {
@@ -107,7 +109,12 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
               ? extParts.last.toUpperCase()
               : 'PDF';
           files.add(
-            ContractorProjectFile(name: name, type: type, size: '1.5 MB'),
+            ContractorProjectFile(
+              name: name,
+              type: type,
+              size: '1.5 MB',
+              url: rawFile,
+            ),
           );
         }
       }
@@ -169,6 +176,11 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
         ? '${(totalDays / daysCount).round()} Hari'
         : '-';
 
+    final String? currentUserId = Supabase.instance.client.auth.currentUser?.id;
+    final bool hasSubmittedBid = currentUserId != null && bids.any((bid) =>
+        bid is Map<String, dynamic> &&
+        bid['professional_id']?.toString() == currentUserId);
+
     return ContractorProjectDetailModel(
       id: (json['id'] ?? '').toString(),
       title: title,
@@ -190,6 +202,7 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
       avgBid: avgBid,
       avgWorkDays: avgWorkDays,
       client: client,
+      hasSubmittedBid: hasSubmittedBid,
     );
   }
 
@@ -211,7 +224,7 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
       'end_date': endDate,
       'description': description,
       'files': files
-          .map((f) => {'name': f.name, 'type': f.type, 'size': f.size})
+          .map((f) => {'name': f.name, 'type': f.type, 'size': f.size, 'url': f.url})
           .toList(),
       'bid_count': bidCount,
       'avg_bid': avgBid,

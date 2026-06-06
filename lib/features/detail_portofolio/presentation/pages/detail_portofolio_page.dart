@@ -72,8 +72,16 @@ class _DetailPortofolioPageState extends State<DetailPortofolioPage> {
   }
 
   void _onSubmit(BuildContext context, PortofolioState state) {
-    if (!state.isFormValid) {
-      SnackbarUtils.showError('Lengkapi semua data (Deskripsi min. 10 karakter)');
+    if (state.judul.trim().isEmpty) {
+      SnackbarUtils.showError('Judul portofolio wajib diisi');
+      return;
+    }
+    if (state.deskripsi.trim().length < 10) {
+      SnackbarUtils.showError('Deskripsi wajib diisi (minimal 10 karakter)');
+      return;
+    }
+    if (state.imagePaths.isEmpty) {
+      SnackbarUtils.showError('Foto portofolio wajib diunggah (minimal 1 foto)');
       return;
     }
     context.read<PortofolioBloc>().add(const PortofolioSubmitted());

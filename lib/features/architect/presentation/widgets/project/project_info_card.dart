@@ -96,19 +96,23 @@ class ProjectInfoCard extends StatelessWidget {
 
                 Row(
                   children: [
-                    _buildInfoChip(
-                      icon: Icons.monetization_on_outlined,
-                      label:
-                          'Rp ${_formatBudget(budgetMin)} - ${_formatBudget(budgetMax)}',
-                      iconColor: AppColors.primaryDark,
-                      sublabel: 'Budget klien',
+                    Expanded(
+                      child: _buildInfoChip(
+                        icon: Icons.monetization_on_outlined,
+                        label:
+                            'Rp ${_formatBudget(budgetMin)} - ${_formatBudget(budgetMax)}',
+                        iconColor: AppColors.primaryDark,
+                        sublabel: 'Budget klien',
+                      ),
                     ),
                     const SizedBox(width: 16),
-                    _buildInfoChip(
-                      icon: Icons.calendar_month_outlined,
-                      label: DateFormatter.formatDate(batasWaktu),
-                      iconColor: AppColors.primaryDark,
-                      sublabel: 'Batas Waktu klien',
+                    Expanded(
+                      child: _buildInfoChip(
+                        icon: Icons.calendar_month_outlined,
+                        label: DateFormatter.formatDate(batasWaktu),
+                        iconColor: AppColors.primaryDark,
+                        sublabel: 'Batas Waktu klien',
+                      ),
                     ),
                   ],
                 ),
@@ -149,25 +153,31 @@ class ProjectInfoCard extends StatelessWidget {
           child: Icon(icon, size: 18, color: iconColor),
         ),
         const SizedBox(width: 8),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: AppColors.textOrangeDark,
-                fontWeight: FontWeight.w600,
-                fontSize: 12,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: AppColors.textOrangeDark,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-            Text(
-              sublabel,
-              style: AppTextStyles.labelSmall.copyWith(
-                color: AppColors.textMid,
-                fontSize: 10,
+              Text(
+                sublabel,
+                style: AppTextStyles.labelSmall.copyWith(
+                  color: AppColors.textMid,
+                  fontSize: 10,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

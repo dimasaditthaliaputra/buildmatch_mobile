@@ -66,7 +66,8 @@ class PortofolioState extends Equatable {
   bool get isFormValid {
     final judulOk = judul.trim().isNotEmpty;
     final deskripsiOk = deskripsi.trim().length >= 10;
-    return judulOk && deskripsiOk;
+    final imagesOk = imagePaths.isNotEmpty;
+    return judulOk && deskripsiOk && imagesOk;
   }
 
   bool get isLoading => 
