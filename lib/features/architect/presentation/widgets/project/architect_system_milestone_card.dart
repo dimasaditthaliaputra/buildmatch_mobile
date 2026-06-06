@@ -11,12 +11,14 @@ class ArchitectSystemMilestoneCard extends StatelessWidget {
   final ArchitectMilestoneEntity milestone;
   final ValueChanged<DateTime> onDeadlineChanged;
   final bool isDisabled;
+  final DateTime? previousDeadline;
 
   const ArchitectSystemMilestoneCard({
     super.key,
     required this.milestone,
     required this.onDeadlineChanged,
     this.isDisabled = false,
+    this.previousDeadline,
   });
 
   @override
@@ -94,6 +96,7 @@ class ArchitectSystemMilestoneCard extends StatelessWidget {
               selectedDate: milestone.deadline,
               onDateSelected: onDeadlineChanged,
               isDisabled: isDisabled,
+              previousDeadline: previousDeadline,
             ),
           ],
         ),
@@ -106,11 +109,13 @@ class _DeadlineRow extends StatelessWidget {
   final DateTime? selectedDate;
   final ValueChanged<DateTime> onDateSelected;
   final bool isDisabled;
+  final DateTime? previousDeadline;
 
   const _DeadlineRow({
     required this.selectedDate,
     required this.onDateSelected,
     this.isDisabled = false,
+    this.previousDeadline,
   });
 
   Future<void> _pick(BuildContext context) async {
@@ -127,11 +132,26 @@ class _DeadlineRow extends StatelessWidget {
     }
 
     final now = DateTime.now();
+    final limitDate = previousDeadline ?? now;
+    final normalizedLimit = DateTime(limitDate.year, limitDate.month, limitDate.day);
+
+    DateTime initial;
+    if (selectedDate != null) {
+      final normalizedSelected = DateTime(selectedDate!.year, selectedDate!.month, selectedDate!.day);
+      if (normalizedSelected.isBefore(normalizedLimit)) {
+        initial = normalizedLimit;
+      } else {
+        initial = selectedDate!;
+      }
+    } else {
+      initial = normalizedLimit;
+    }
+
     final picked = await showDatePicker(
       context: context,
-      initialDate: selectedDate ?? now.add(const Duration(days: 30)),
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 365 * 3)),
+      initialDate: initial,
+      firstDate: normalizedLimit,
+      lastDate: normalizedLimit.add(const Duration(days: 365 * 3)),
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
           colorScheme: const ColorScheme.light(

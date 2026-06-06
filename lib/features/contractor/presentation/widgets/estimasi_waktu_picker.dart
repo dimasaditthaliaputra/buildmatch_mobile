@@ -9,21 +9,38 @@ class EstimasiWaktuPicker extends StatelessWidget {
   final DateTime? selectedDate;
   final String? errorText;
   final ValueChanged<DateTime> onDateSelected;
+  final DateTime? firstDate;
 
   const EstimasiWaktuPicker({
     super.key,
     this.selectedDate,
     this.errorText,
     required this.onDateSelected,
+    this.firstDate,
   });
 
   Future<void> _pickDate(BuildContext context) async {
     final now = DateTime.now();
+    final limitDate = firstDate ?? now;
+    final normalizedLimit = DateTime(limitDate.year, limitDate.month, limitDate.day);
+
+    DateTime initial;
+    if (selectedDate != null) {
+      final normalizedSelected = DateTime(selectedDate!.year, selectedDate!.month, selectedDate!.day);
+      if (normalizedSelected.isBefore(normalizedLimit)) {
+        initial = normalizedLimit;
+      } else {
+        initial = selectedDate!;
+      }
+    } else {
+      initial = normalizedLimit;
+    }
+
     final picked = await showDatePicker(
       context: context,
-      initialDate: selectedDate ?? now.add(const Duration(days: 30)),
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 365 * 3)),
+      initialDate: initial,
+      firstDate: normalizedLimit,
+      lastDate: normalizedLimit.add(const Duration(days: 365 * 3)),
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(

@@ -60,7 +60,7 @@ class _ContractorMilestoneFormViewState extends State<_ContractorMilestoneFormVi
       listener: (context, state) {
         if (state is ContractorMilestonePublishSuccess) {
           SnackbarUtils.showSuccess('Milestone berhasil dipublikasikan!');
-          Navigator.of(context).pop();
+          Navigator.of(context).pop(true);
         }
         if (state is ContractorMilestoneError) {
           SnackbarUtils.showError(state.message);
@@ -196,6 +196,7 @@ class _ContractorMilestoneContent extends StatelessWidget {
           TotalAlokasiWidget(percentage: state.totalAlokasi),
           const SizedBox(height: 12), 
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             decoration: BoxDecoration(
               color: Colors.white, 
@@ -205,23 +206,22 @@ class _ContractorMilestoneContent extends StatelessWidget {
                 width: 1,
               ),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Sisa Dana Keseluruhan:',
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600, 
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondaryDark,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
+                const SizedBox(height: 4),
                 Text(
                   IdrFormatter.formatFull(sisaDana),
                   style: AppTextStyles.bodyLarge.copyWith(
                     color: sisaDana >= 0
-                        ? const Color(
-                            0xFF387C2B,
-                          ) 
+                        ? const Color(0xFF387C2B)
                         : AppColors.error,
                     fontWeight: FontWeight.w700,
                   ),
@@ -270,11 +270,13 @@ class _SystemList extends StatelessWidget {
       itemBuilder: (_, i) {
         final m = state.milestones[i];
         final isDisabled = i > 0 && state.milestones[i - 1].due_date == null;
+        final previousDeadline = i > 0 ? state.milestones[i - 1].due_date : null;
 
         return ContractorSystemMilestoneCard(
           key: ValueKey(m.id),
           milestone: m,
           isDisabled: isDisabled,
+          previousDeadline: previousDeadline,
           onDeadlineChanged: (date) => bloc.add(
             ContractorMilestoneSystemDeadlineUpdated(
               milestoneId: m.id,
@@ -311,11 +313,14 @@ class _ManualList extends StatelessWidget {
       itemCount: state.milestones.length,
       itemBuilder: (_, i) {
         final m = state.milestones[i];
+        final previousDeadline = i > 0 ? state.milestones[i - 1].due_date : null;
+
         return ContractorManualMilestoneCard(
           key: ValueKey(m.id),
           milestone: m,
           index: i,
           totalNilaiKontrak: state.totalNilaiKontrak,
+          previousDeadline: previousDeadline,
           onChanged: (updated) => bloc.add(ContractorMilestoneUpdated(updated)),
           onDelete: () => bloc.add(ContractorMilestoneDeleted(m.id)),
         );

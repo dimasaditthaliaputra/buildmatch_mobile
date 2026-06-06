@@ -13,6 +13,7 @@ class ContractorManualMilestoneCard extends StatefulWidget {
   final double totalNilaiKontrak;
   final ValueChanged<ContractorMilestoneEntity> onChanged;
   final VoidCallback onDelete;
+  final DateTime? previousDeadline;
 
   const ContractorManualMilestoneCard({
     super.key,
@@ -21,6 +22,7 @@ class ContractorManualMilestoneCard extends StatefulWidget {
     required this.totalNilaiKontrak,
     required this.onChanged,
     required this.onDelete,
+    this.previousDeadline,
   });
 
   @override
@@ -257,6 +259,7 @@ class _ContractorManualMilestoneCardState
             selectedDate: widget.milestone.due_date,
             onDateSelected: (date) =>
                 widget.onChanged(widget.milestone.copyWith(due_date: date)),
+            previousDeadline: widget.previousDeadline,
           ),
         ],
       ),
@@ -267,10 +270,12 @@ class _ContractorManualMilestoneCardState
 class _DeadlinePickerOnly extends StatelessWidget {
   final DateTime? selectedDate;
   final ValueChanged<DateTime> onDateSelected;
+  final DateTime? previousDeadline;
 
   const _DeadlinePickerOnly({
     required this.selectedDate,
     required this.onDateSelected,
+    this.previousDeadline,
   });
 
   @override
@@ -278,6 +283,7 @@ class _DeadlinePickerOnly extends StatelessWidget {
     return EstimasiWaktuPicker(
       selectedDate: selectedDate,
       onDateSelected: onDateSelected,
+      firstDate: previousDeadline,
     );
   }
 }

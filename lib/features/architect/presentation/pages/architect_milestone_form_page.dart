@@ -60,7 +60,7 @@ class _ArchitectMilestoneFormViewState extends State<_ArchitectMilestoneFormView
       listener: (context, state) {
         if (state is ArchitectMilestonePublishSuccess) {
           SnackbarUtils.showSuccess('Milestone berhasil dipublikasikan!');
-          Navigator.of(context).pop();
+          Navigator.of(context).pop(true);
         }
         if (state is ArchitectMilestoneError) {
           SnackbarUtils.showError(state.message);
@@ -251,6 +251,7 @@ class _ArchitectMilestoneContent extends StatelessWidget {
           TotalAlokasiWidget(percentage: state.totalAlokasi),
           const SizedBox(height: 12),
           Container(
+            width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -260,16 +261,17 @@ class _ArchitectMilestoneContent extends StatelessWidget {
                 width: 1,
               ),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Sisa Dana Keseluruhan:',
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondaryDark,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
+                const SizedBox(height: 4),
                 Text(
                   IdrFormatter.formatFull(sisaDana),
                   style: AppTextStyles.bodyLarge.copyWith(
@@ -323,11 +325,13 @@ class _SystemList extends StatelessWidget {
       itemBuilder: (_, i) {
         final m = state.milestones[i];
         final isDisabled = i > 0 && state.milestones[i - 1].deadline == null;
+        final previousDeadline = i > 0 ? state.milestones[i - 1].deadline : null;
 
         return ArchitectSystemMilestoneCard(
           key: ValueKey(m.id),
           milestone: m,
           isDisabled: isDisabled,
+          previousDeadline: previousDeadline,
           onDeadlineChanged: (date) => bloc.add(
             ArchitectMilestoneSystemDeadlineUpdated(
               milestoneId: m.id,
@@ -364,11 +368,14 @@ class _ManualList extends StatelessWidget {
       itemCount: state.milestones.length,
       itemBuilder: (_, i) {
         final m = state.milestones[i];
+        final previousDeadline = i > 0 ? state.milestones[i - 1].deadline : null;
+
         return ArchitectManualMilestoneCard(
           key: ValueKey(m.id),
           milestone: m,
           index: i,
           totalNilaiKontrak: state.totalNilaiKontrak,
+          previousDeadline: previousDeadline,
           onChanged: (updated) => bloc.add(ArchitectMilestoneUpdated(updated)),
           onDelete: () => bloc.add(ArchitectMilestoneDeleted(m.id)),
         );
