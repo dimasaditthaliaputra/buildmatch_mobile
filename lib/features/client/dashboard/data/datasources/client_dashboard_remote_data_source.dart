@@ -30,16 +30,21 @@ class ClientDashboardRemoteDataSourceImpl implements ClientDashboardRemoteDataSo
 
       final hour = DateTime.now().hour;
       String greeting = 'Selamat Pagi';
-      if (hour >= 11 && hour < 15) greeting = 'Selamat Siang';
-      else if (hour >= 15 && hour < 18) greeting = 'Selamat Sore';
-      else if (hour >= 18) greeting = 'Selamat Malam';
+      if (hour >= 11 && hour < 15) {
+        greeting = 'Selamat Siang';
+      } else if (hour >= 15 && hour < 18) {
+        greeting = 'Selamat Sore';
+      } else if (hour >= 18) {
+        greeting = 'Selamat Malam';
+      }
 
       final projectsResponse = await client
           .from('projects')
           .select('''
             *,
             architect:architect_id(full_name),
-            contractor:contractor_id(full_name)
+            contractor:contractor_id(full_name),
+            milestones(*)
           ''')
           .eq('client_id', actualClientId)
           .eq('status', 'in_progress')
@@ -62,14 +67,41 @@ class ClientDashboardRemoteDataSourceImpl implements ClientDashboardRemoteDataSo
           profName = json['architect']['full_name'];
         }
 
+        final milestoneList = List<Map<String, dynamic>>.from(json['milestones'] ?? []);
+        milestoneList.sort((a, b) {
+          final aDate = a['created_at'] ?? '';
+          final bDate = b['created_at'] ?? '';
+          return aDate.compareTo(bDate);
+        });
+
+        String phase = 'Fase 1';
+        double progressPercent = 0.0;
+
+        if (milestoneList.isNotEmpty) {
+          final totalMilestones = milestoneList.length;
+          final completedMilestones = milestoneList.where((m) => m['status'] == 'completed').length;
+          progressPercent = completedMilestones / totalMilestones;
+
+          if (completedMilestones == totalMilestones) {
+            phase = 'Selesai';
+          } else {
+            final activeIndex = milestoneList.indexWhere((m) => m['status'] != 'completed');
+            if (activeIndex != -1) {
+              phase = 'Fase ${activeIndex + 1}';
+            } else {
+              phase = 'Fase 1';
+            }
+          }
+        }
+
         return {
           'id': json['id'],
           'name': json['title'] ?? '',
           'location': json['location'] ?? '',
           'start_date': json['start_date'],
           'status': status,
-          'phase': 'Fase 1', 
-          'progress_percent': 0.0,
+          'phase': phase, 
+          'progress_percent': progressPercent,
           'professional_name': profName,
           'professional_type': type,
           'end_date': json['end_date'],

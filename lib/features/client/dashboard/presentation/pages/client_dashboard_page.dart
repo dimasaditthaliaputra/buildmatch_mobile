@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../../core/widgets/dashboard_background_global_widget.dart';
 import '../../../../../core/widgets/global_skeleton.dart';
 import '../../../../../config/injection_container.dart';
@@ -74,29 +75,106 @@ class _ClientDashboardPageState extends State<ClientDashboardPage> {
 
   Widget _buildLoadingState() {
     return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      physics: const NeverScrollableScrollPhysics(),
+      child: Stack(
         children: [
-          const DashboardBackgroundGlobalWidget(heightPct: 0.3, minHeight: 220),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+          const DashboardBackgroundGlobalWidget(
+            heightPct: 0.3,
+            minHeight: 220,
+          ),
+          SafeArea(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 16),
-                GlobalSkeleton.card(height: 140),
+                // Skeleton Header (greetings + nama)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                  child: Row(
+                    children: [
+                      // Avatar placeholder
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.textLight.withValues(alpha: 0.25),
+                          border: Border.all(
+                            color: AppColors.textLight.withValues(alpha: 0.5),
+                            width: 2,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.person_rounded,
+                            color: AppColors.textLight,
+                            size: 24,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            GlobalSkeleton.text(width: 100, height: 16),
+                            const SizedBox(height: 8),
+                            GlobalSkeleton.text(width: 140, height: 20),
+                          ],
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.all(8.0),
+                        child: Icon(
+                          Icons.notifications_none_rounded,
+                          color: AppColors.textLight,
+                          size: 24,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                // Normal Actions Cards (no skeleton!)
+                ClientActionCardsWidget(
+                  onDesainBaru: () {},
+                  onCariKontraktor: () {},
+                  onListPenawaran: () {},
+                  onProyekBerjalan: () {},
+                ),
+
                 const SizedBox(height: 28),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    GlobalSkeleton.text(width: 150, height: 24),
-                    GlobalSkeleton.text(width: 80, height: 16),
-                  ],
+
+                // Ongoing Projects Skeleton Section (project berjalan)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Project Berjalan',
+                        style: AppTextStyles.heading3.copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 20,
+                        ),
+                      ),
+                      GlobalSkeleton.text(width: 80, height: 16),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
-                GlobalSkeleton.card(height: 180),
-                const SizedBox(height: 14),
-                GlobalSkeleton.card(height: 180),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Column(
+                    children: [
+                      GlobalSkeleton.card(height: 140),
+                      const SizedBox(height: 14),
+                      GlobalSkeleton.card(height: 140),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
               ],
             ),
           ),

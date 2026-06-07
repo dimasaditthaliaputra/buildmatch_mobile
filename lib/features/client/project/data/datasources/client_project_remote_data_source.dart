@@ -2,10 +2,12 @@ import 'package:buildmatch_mobile/core/utils/snackbar_utils.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:buildmatch_mobile/core/utils/date_formatter.dart';
 import '../models/client_project_model.dart';
+import '../models/client_project_detail_model.dart';
 
 abstract class ClientProjectRemoteDataSource {
   Future<List<ClientProjectModel>> getPenawaranProjects(String clientId);
   Future<List<ClientProjectModel>> getAllProjects(String clientId);
+  Future<ClientProjectDetailModel> getProjectDetail(String projectId);
 }
 
 class ClientProjectRemoteDataSourceImpl implements ClientProjectRemoteDataSource {
@@ -26,7 +28,8 @@ class ClientProjectRemoteDataSourceImpl implements ClientProjectRemoteDataSource
           .select('''
             *,
             architect:architect_id(full_name),
-            contractor:contractor_id(full_name)
+            contractor:contractor_id(full_name),
+            milestones(*)
           ''')
           .eq('client_id', actualClientId)
           .order('created_at', ascending: false);
@@ -64,7 +67,8 @@ class ClientProjectRemoteDataSourceImpl implements ClientProjectRemoteDataSource
           .select('''
             *,
             architect:architect_id(full_name),
-            contractor:contractor_id(full_name)
+            contractor:contractor_id(full_name),
+            milestones(*)
           ''')
           .eq('client_id', actualClientId)
           .order('created_at', ascending: false);
@@ -90,6 +94,42 @@ class ClientProjectRemoteDataSourceImpl implements ClientProjectRemoteDataSource
     }
   }
 
+  @override
+  Future<ClientProjectDetailModel> getProjectDetail(String projectId) async {
+    try {
+      final response = await client
+          .from('projects')
+          .select('''
+            *,
+            architect:architect_id(
+              id,
+              full_name,
+              avatar_url,
+              address,
+              contractor_verifications(status)
+            ),
+            contractor:contractor_id(
+              id,
+              full_name,
+              avatar_url,
+              address,
+              contractor_verifications(status)
+            ),
+            milestones(*)
+          ''')
+          .eq('id', projectId)
+          .maybeSingle();
+
+      if (response == null) {
+        throw Exception('Proyek tidak ditemukan');
+      }
+
+      return ClientProjectDetailModel.fromJson(response);
+    } catch (e) {
+      throw Exception('Gagal memuat detail proyek: $e');
+    }
+  }
+
   List<ClientProjectModel> _mapToModels(List<dynamic> data) {
     return data.map((json) {
       String status = 'MENUNGGU';
@@ -107,14 +147,43 @@ class ClientProjectRemoteDataSourceImpl implements ClientProjectRemoteDataSource
         profName = json['architect']['full_name'];
       }
 
+      final milestoneList = List<Map<String, dynamic>>.from(json['milestones'] ?? []);
+      // Sort milestones chronologically
+      milestoneList.sort((a, b) {
+        final aDate = a['created_at'] ?? '';
+        final bDate = b['created_at'] ?? '';
+        return aDate.compareTo(bDate);
+      });
+
+      String phase = 'Fase 1';
+      double progressPercent = 0.0;
+
+      if (milestoneList.isNotEmpty) {
+        final totalMilestones = milestoneList.length;
+        final completedMilestones = milestoneList.where((m) => m['status'] == 'completed').length;
+        progressPercent = completedMilestones / totalMilestones;
+
+        if (completedMilestones == totalMilestones) {
+          phase = 'Selesai';
+        } else {
+          // Find the first milestone that is NOT completed
+          final activeIndex = milestoneList.indexWhere((m) => m['status'] != 'completed');
+          if (activeIndex != -1) {
+            phase = 'Fase ${activeIndex + 1}';
+          } else {
+            phase = 'Fase 1';
+          }
+        }
+      }
+
       return ClientProjectModel(
         id: json['id'],
         name: json['title'] ?? '',
         location: json['location'] ?? '',
         startDate: DateFormatter.formatString(json['start_date']),
         status: status,
-        phase: 'Fase 1', 
-        progressPercent: 0.0,
+        phase: phase, 
+        progressPercent: progressPercent,
         professionalName: profName,
         professionalType: type,
         endDate: json['end_date'] != null 

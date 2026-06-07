@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:open_filex/open_filex.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
@@ -14,7 +15,6 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/entities/chat_message_entity.dart';
 import 'full_screen_attachment_viewer.dart';
 import '../../../../core/utils/attachment_cache_manager.dart';
-import 'package:open_file_plus/open_file_plus.dart';
 
 class ChatBubbleWidget extends StatelessWidget {
   final ChatMessageEntity message;
@@ -700,10 +700,10 @@ class _AttachmentActionsWidgetState extends State<AttachmentActionsWidget> {
       final type = widget.message.attachmentType ?? 'file';
 
       if (!kIsWeb) {
-        // Try opening with open_file_plus directly from cache if it exists
+        // Try opening with open_filex directly from cache if it exists
         final cachedFile = await AttachmentCacheManager.getCachedFile(url, type);
         if (cachedFile != null) {
-          final result = await OpenFile.open(cachedFile.path);
+          final result = await OpenFilex.open(cachedFile.path);
           if (result.type == ResultType.done) {
             return;
           }
@@ -812,7 +812,7 @@ class _AttachmentActionsWidgetState extends State<AttachmentActionsWidget> {
       if (!kIsWeb) {
         final cachedFile = await AttachmentCacheManager.getCachedFile(url, type);
         if (cachedFile != null) {
-          final result = await OpenFile.open(cachedFile.path);
+          final result = await OpenFilex.open(cachedFile.path);
           if (result.type == ResultType.done) {
             return;
           }

@@ -17,6 +17,18 @@ import '../bloc/client_project_detail_bloc.dart';
 import '../bloc/client_project_detail_event.dart';
 import '../bloc/client_project_detail_state.dart';
 
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:open_filex/open_filex.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../../../core/utils/attachment_cache_manager.dart';
+import '../../../../../core/utils/file_helper.dart' as file_helper;
+import '../../../../../core/utils/snackbar_utils.dart';
+import '../../../../inbox/presentation/widgets/full_screen_attachment_viewer.dart';
+
 // --- Private Components Replicating Contractor's Design ---
 
 class _DetailRow extends StatelessWidget {
@@ -740,18 +752,31 @@ class _ProjectDetailContent extends StatelessWidget {
         background: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              project.imageUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                color: AppColors.surfaceCream,
-                child: Icon(
-                  LucideIcons.building2,
-                  size: context.widthPct(0.16),
-                  color: AppColors.primaryLight,
-                ),
-              ),
-            ),
+            project.imageUrl.startsWith('http')
+                ? Image.network(
+                    project.imageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: AppColors.surfaceCream,
+                      child: Icon(
+                        LucideIcons.building2,
+                        size: context.widthPct(0.16),
+                        color: AppColors.primaryLight,
+                      ),
+                    ),
+                  )
+                : Image.asset(
+                    project.imageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: AppColors.surfaceCream,
+                      child: Icon(
+                        LucideIcons.building2,
+                        size: context.widthPct(0.16),
+                        color: AppColors.primaryLight,
+                      ),
+                    ),
+                  ),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -1050,23 +1075,29 @@ class _ProjectDetailContent extends StatelessWidget {
                   color: AppColors.textPrimary,
                 ),
               ),
-              Text(
-                'Unduh Semua',
-                style: GoogleFonts.inter(
-                  fontSize: context.widthPct(0.033).clamp(12.0, 14.0),
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+              GestureDetector(
+                onTap: () => _downloadAllFiles(context, project.files),
+                child: Text(
+                  'Unduh Semua',
+                  style: GoogleFonts.inter(
+                    fontSize: context.widthPct(0.033).clamp(12.0, 14.0),
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
             ],
           ),
           SizedBox(height: context.heightPct(0.015)),
           ...project.files.map(
-            (file) => FileRow(
-              fileName: file.name,
-              fileType: file.type,
-              fileSize: file.size,
-              onDownload: () {},
+            (file) => GestureDetector(
+              onTap: () => _previewFile(context, file),
+              child: FileRow(
+                fileName: file.name,
+                fileType: file.type,
+                fileSize: file.size,
+                onDownload: () => _downloadFile(context, file),
+              ),
             ),
           ),
         ],
@@ -1115,11 +1146,20 @@ class _ProjectDetailContent extends StatelessWidget {
           SizedBox(height: context.heightPct(0.02)),
           Row(
             children: [
-              const _InsightItem(value: '100%', label: 'Desain'),
+              _InsightItem(
+                value: '${(project.progressPercent * 100).round()}%',
+                label: project.category == 'design_request' ? 'Desain' : 'Konstruksi',
+              ),
               SizedBox(width: context.widthPct(0.02)),
-              const _InsightItem(value: '3/5', label: 'Milestone'),
+              _InsightItem(
+                value: '${project.completedMilestones}/${project.totalMilestones}',
+                label: 'Milestone',
+              ),
               SizedBox(width: context.widthPct(0.02)),
-              const _InsightItem(value: 'On Track', label: 'Timeline'),
+              _InsightItem(
+                value: project.timelineStatus,
+                label: 'Timeline',
+              ),
             ],
           ),
         ],
@@ -1133,60 +1173,73 @@ class _ProjectDetailContent extends StatelessWidget {
     final double nameFontSize = context.widthPct(0.040).clamp(14.0, 18.0);
     final double subFontSize = context.widthPct(0.030).clamp(11.0, 13.0);
 
-    return GlobalCard(
-      margin: EdgeInsets.symmetric(horizontal: context.widthPct(0.05)),
-      width: double.infinity,
-      backgroundColor: AppColors.surface,
-      child: Row(
-        children: [
-          Container(
-            width: avatarSize,
-            height: avatarSize,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceSoft,
-              shape: BoxShape.circle,
-              image: DecorationImage(
-                image: NetworkImage(mitra.avatarUrl),
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-          SizedBox(width: context.widthPct(0.04)),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                mitra.name,
-                style: AppTextStyles.bodyLarge.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: nameFontSize,
-                  color: AppColors.textPrimary,
+    return GestureDetector(
+      onTap: () {
+        if (mitra.id.isNotEmpty) {
+          context.pushNamed(
+            'mitra-profile',
+            pathParameters: {'professionalId': mitra.id},
+            queryParameters: {
+              'projectId': project.id,
+            },
+          );
+        }
+      },
+      child: GlobalCard(
+        margin: EdgeInsets.symmetric(horizontal: context.widthPct(0.05)),
+        width: double.infinity,
+        backgroundColor: AppColors.surface,
+        child: Row(
+          children: [
+            Container(
+              width: avatarSize,
+              height: avatarSize,
+              decoration: BoxDecoration(
+                color: AppColors.surfaceSoft,
+                shape: BoxShape.circle,
+                image: DecorationImage(
+                  image: NetworkImage(mitra.avatarUrl),
+                  fit: BoxFit.cover,
                 ),
               ),
-              SizedBox(height: context.heightPct(0.005)),
-              Row(
-                children: [
-                  Text(
-                    mitra.isVerified ? 'Mitra Terverifikasi ✓' : 'Mitra',
-                    style: GoogleFonts.inter(
-                      fontSize: subFontSize,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
+            ),
+            SizedBox(width: context.widthPct(0.04)),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  mitra.name,
+                  style: AppTextStyles.bodyLarge.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: nameFontSize,
+                    color: AppColors.textPrimary,
                   ),
-                  Text(
-                    ' · ${mitra.location}',
-                    style: GoogleFonts.inter(
-                      fontSize: subFontSize,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                ),
+                SizedBox(height: context.heightPct(0.005)),
+                Row(
+                  children: [
+                    Text(
+                      mitra.isVerified ? 'Mitra Terverifikasi ✓' : 'Mitra',
+                      style: GoogleFonts.inter(
+                        fontSize: subFontSize,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
+                    Text(
+                      ' · ${mitra.location}',
+                      style: GoogleFonts.inter(
+                        fontSize: subFontSize,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1237,5 +1290,496 @@ class _ProjectDetailContent extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String? _getStoragePath(String url) {
+    final keyword = 'storage_public/';
+    final index = url.indexOf(keyword);
+    if (index != -index) {
+      if (index != -1) {
+        return url.substring(index + keyword.length);
+      }
+    }
+    return null;
+  }
+
+  Future<Uint8List> _downloadBytes(String url, String type) async {
+    final cached = await AttachmentCacheManager.getCachedFile(url, type);
+    if (cached != null) {
+      return await cached.readAsBytes();
+    }
+
+    Uint8List bytes;
+    final path = _getStoragePath(url);
+    if (path != null) {
+      try {
+        final fetched = await Supabase.instance.client.storage
+            .from('storage_public')
+            .download(path);
+        bytes = fetched;
+      } catch (_) {
+        final response = await http.get(Uri.parse(url));
+        if (response.statusCode != 200) {
+          throw Exception('Gagal mengunduh data berkas');
+        }
+        bytes = response.bodyBytes;
+      }
+    } else {
+      final response = await http.get(Uri.parse(url));
+      if (response.statusCode != 200) {
+        throw Exception('Gagal mengunduh data berkas');
+      }
+      bytes = response.bodyBytes;
+    }
+
+    AttachmentCacheManager.saveToCache(url, type, bytes).catchError((e) {
+      debugPrint('Background caching failed: $e');
+      return File('');
+    });
+
+    return bytes;
+  }
+
+  void _showLoadingDialog(BuildContext context, String message) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        content: Row(
+          children: [
+            const CircularProgressIndicator(color: AppColors.primary),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Text(
+                message,
+                style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _previewFile(BuildContext context, ClientProjectFile file) async {
+    final url = file.url;
+    final name = file.name;
+    final type = file.type.toLowerCase();
+
+    if (url.isEmpty) {
+      _showError(context, 'Tautan berkas tidak valid.');
+      return;
+    }
+
+    _showLoadingDialog(context, 'Mempersiapkan pratinjau...');
+
+    try {
+      if (!kIsWeb) {
+        final cachedFile = await AttachmentCacheManager.getCachedFile(url, type);
+        if (cachedFile != null) {
+          final result = await OpenFilex.open(cachedFile.path);
+          if (result.type == ResultType.done) {
+            Navigator.of(context).pop(); // Dismiss loading
+            return;
+          }
+        }
+      }
+
+      final bytes = await _downloadBytes(url, type);
+
+      final lowercaseName = name.toLowerCase();
+      final isImage = lowercaseName.endsWith('.jpg') ||
+                      lowercaseName.endsWith('.jpeg') ||
+                      lowercaseName.endsWith('.png') ||
+                      lowercaseName.endsWith('.webp') ||
+                      lowercaseName.endsWith('.gif') ||
+                      lowercaseName.endsWith('.heic') ||
+                      lowercaseName.endsWith('.heif');
+      final isVideo = lowercaseName.endsWith('.mp4') ||
+                      lowercaseName.endsWith('.mov') ||
+                      lowercaseName.endsWith('.avi') ||
+                      lowercaseName.endsWith('.mkv') ||
+                      lowercaseName.endsWith('.3gp') ||
+                      lowercaseName.endsWith('.webm');
+      final isPdf = lowercaseName.endsWith('.pdf');
+      final isTxt = lowercaseName.endsWith('.txt');
+
+      if (!context.mounted) return;
+      Navigator.of(context).pop(); // Dismiss loading
+
+      if (isImage) {
+        if (kIsWeb) {
+          final blobUrl = await file_helper.createBlobUrlWeb(bytes);
+          if (!context.mounted) return;
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => FullScreenAttachmentViewer(
+                url: blobUrl,
+                title: name,
+                type: 'image',
+              ),
+            ),
+          );
+        } else {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => FullScreenAttachmentViewer(
+                url: url,
+                title: name,
+                type: 'image',
+                bytes: bytes,
+              ),
+            ),
+          );
+        }
+        return;
+      }
+
+      if (isVideo) {
+        String playUrl = url;
+        if (!kIsWeb) {
+          final cachedFile = await AttachmentCacheManager.getCachedFile(url, type);
+          if (cachedFile != null) {
+            playUrl = cachedFile.path;
+          }
+        }
+        if (!context.mounted) return;
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => FullScreenAttachmentViewer(
+              url: playUrl,
+              title: name,
+              type: 'video',
+            ),
+          ),
+        );
+        return;
+      }
+
+      if (isTxt) {
+        final text = utf8.decode(bytes, allowMalformed: true);
+        _showTextPreviewDialog(context, name, text);
+        return;
+      }
+
+      if (isPdf) {
+        if (kIsWeb) {
+          final viewId = 'pdf_preview_${DateTime.now().millisecondsSinceEpoch}';
+          await file_helper.previewBlobWeb(bytes, name, viewId);
+          if (!context.mounted) return;
+          _showWebPdfPreviewDialog(context, name, viewId);
+        } else {
+          String viewUrl = url;
+          final path = _getStoragePath(url);
+          if (path != null) {
+            try {
+              final signedResponse = await Supabase.instance.client.storage
+                  .from('storage_public')
+                  .createSignedUrl(path, 60);
+              viewUrl = signedResponse;
+            } catch (_) {}
+          }
+          if (!context.mounted) return;
+          _showNativePdfPreviewDialog(context, name, viewUrl);
+        }
+        return;
+      }
+
+      if (!kIsWeb) {
+        final cachedFile = await AttachmentCacheManager.getCachedFile(url, type);
+        if (cachedFile != null) {
+          final result = await OpenFilex.open(cachedFile.path);
+          if (result.type == ResultType.done) {
+            return;
+          }
+        }
+      }
+
+      _showError(context, 'Format file ini tidak mendukung pratinjau langsung. Silakan unduh file untuk melihat isinya.');
+    } catch (e) {
+      if (context.mounted) {
+        Navigator.of(context).pop(); // Dismiss loading
+      }
+      debugPrint('Gagal memuat pratinjau file: $e');
+      _showError(context, 'Gagal memuat pratinjau file');
+    }
+  }
+
+  void _downloadFile(BuildContext context, ClientProjectFile file) async {
+    final url = file.url;
+    final name = file.name;
+    final type = file.type.toLowerCase();
+
+    if (url.isEmpty) {
+      _showError(context, 'Tautan berkas tidak valid.');
+      return;
+    }
+
+    _showLoadingDialog(context, 'Mengunduh file...');
+
+    try {
+      final bytes = await _downloadBytes(url, type);
+      
+      final uri = Uri.parse(url);
+      final filename = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : name;
+
+      await file_helper.downloadBlob(bytes, filename);
+      
+      if (context.mounted) {
+        Navigator.of(context).pop(); // Dismiss loading
+      }
+      
+      if (kIsWeb) {
+        SnackbarUtils.showSuccess('File berhasil diunduh ke folder Downloads.');
+      } else {
+        SnackbarUtils.showSuccess('File berhasil disimpan!');
+      }
+    } catch (e) {
+      if (context.mounted) {
+        Navigator.of(context).pop(); // Dismiss loading
+      }
+      debugPrint('Gagal mengunduh file: $e');
+      _showError(context, 'Gagal mengunduh file');
+    }
+  }
+
+  void _downloadAllFiles(BuildContext context, List<ClientProjectFile> files) async {
+    final validFiles = files.where((f) => f.url.isNotEmpty).toList();
+    if (validFiles.isEmpty) {
+      _showError(context, 'Tidak ada berkas valid untuk diunduh.');
+      return;
+    }
+
+    _showLoadingDialog(context, 'Mengunduh semua berkas...');
+
+    int successCount = 0;
+    int failCount = 0;
+
+    for (final file in validFiles) {
+      try {
+        final bytes = await _downloadBytes(file.url, file.type.toLowerCase());
+        final uri = Uri.parse(file.url);
+        final filename = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : file.name;
+        await file_helper.downloadBlob(bytes, filename);
+        successCount++;
+      } catch (e) {
+        debugPrint('Gagal mengunduh berkas ${file.name}: $e');
+        failCount++;
+      }
+    }
+
+    if (context.mounted) {
+      Navigator.of(context).pop(); // Dismiss loading
+    }
+
+    if (successCount == validFiles.length) {
+      SnackbarUtils.showSuccess('Berhasil mengunduh semua berkas ($successCount berkas).');
+    } else if (successCount > 0) {
+      SnackbarUtils.showInfo('$successCount berkas berhasil diunduh, $failCount berkas gagal.');
+    } else {
+      _showError(context, 'Gagal mengunduh semua berkas.');
+    }
+  }
+
+  void _showTextPreviewDialog(BuildContext context, String filename, String text) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+        title: Row(
+          children: [
+            const Icon(LucideIcons.fileText, color: AppColors.primary, size: 24),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                filename,
+                style: AppTextStyles.bodyLarge.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close, color: AppColors.textSecondary),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceCream,
+              borderRadius: const BorderRadius.all(Radius.circular(8)),
+            ),
+            child: Text(
+              text,
+              style: AppTextStyles.bodyMedium.copyWith(
+                fontFamily: 'monospace',
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(
+              'Tutup',
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showWebPdfPreviewDialog(BuildContext context, String filename, String viewId) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+        title: Row(
+          children: [
+            const Icon(Icons.picture_as_pdf_outlined, color: AppColors.primary, size: 24),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                filename,
+                style: AppTextStyles.bodyLarge.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close, color: AppColors.textSecondary),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: MediaQuery.of(context).size.width * 0.8,
+          height: MediaQuery.of(context).size.height * 0.7,
+          child: HtmlElementView(viewType: viewId),
+        ),
+      ),
+    );
+  }
+
+  void _showNativePdfPreviewDialog(BuildContext context, String filename, String signedUrl) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
+        title: Row(
+          children: [
+            const Icon(Icons.picture_as_pdf_outlined, color: AppColors.primary, size: 24),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                filename,
+                style: AppTextStyles.bodyLarge.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close, color: AppColors.textSecondary),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceCream,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.picture_as_pdf_rounded,
+                size: 48,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Pratinjau Dokumen PDF Terbuka',
+              style: AppTextStyles.bodyMedium.copyWith(
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Silakan ketuk tombol di bawah untuk membaca dokumen ini menggunakan penampil in-app perangkat Anda.',
+              style: AppTextStyles.bodySmall.copyWith(
+                color: AppColors.textSecondaryDark,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+        actionsPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(
+              'Batal',
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textSecondaryDark,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            onPressed: () async {
+              Navigator.of(context).pop();
+              try {
+                final uri = Uri.parse(signedUrl);
+                await launchUrl(
+                  uri,
+                  mode: LaunchMode.inAppBrowserView,
+                );
+              } catch (e) {
+                debugPrint('Gagal membuka penampil in-app: $e');
+                _showError(context, 'Gagal membuka penampil in-app');
+              }
+            },
+            child: Text(
+              'Buka Dokumen',
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showError(BuildContext context, String message) {
+    SnackbarUtils.showError(message);
   }
 }
