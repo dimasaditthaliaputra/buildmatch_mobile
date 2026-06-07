@@ -150,6 +150,7 @@ import '../features/client/project/domain/repositories/client_project_repository
 import '../features/client/project/domain/usecases/get_client_projects_usecase.dart';
 import '../features/client/project/presentation/bloc/client_project_bloc.dart';
 import '../features/client/project/presentation/bloc/client_project_detail_bloc.dart';
+import '../features/client/project/domain/usecases/get_client_project_detail_usecase.dart';
 
 // milestone contractor
 import '../features/milestone/data/datasources/milestone_contractor_remote_data_source.dart';
@@ -578,7 +579,8 @@ void initClientProject() {
       getAllProjectsUseCase: sl(),
     ),
   );
-  sl.registerFactory(() => ClientProjectDetailBloc());
+  sl.registerFactory(() => ClientProjectDetailBloc(getDetailUseCase: sl()));
+  sl.registerLazySingleton(() => GetClientProjectDetailUseCase(repository: sl()));
   sl.registerLazySingleton(() => GetClientPenawaranUseCase(repository: sl()));
   sl.registerLazySingleton(() => GetClientAllProjectsUseCase(repository: sl()));
   sl.registerLazySingleton<ClientProjectRepository>(

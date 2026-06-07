@@ -300,7 +300,11 @@ class MitraProfileDetailPage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           if (portfolios.isEmpty)
-            const Text("Belum ada portofolio")
+            _buildEmptyStateCard(
+              context,
+              'Belum ada portofolio yang dibagikan.',
+              Icons.collections_bookmark_outlined,
+            )
           else
             GridView.builder(
               shrinkWrap: true,
@@ -344,7 +348,11 @@ class MitraProfileDetailPage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           if (reviews.isEmpty)
-            const Text("Belum ada review")
+            _buildEmptyStateCard(
+              context,
+              'Belum ada review dari klien.',
+              Icons.rate_review_outlined,
+            )
           else
             ListView.separated(
               shrinkWrap: true,
@@ -494,6 +502,37 @@ class MitraProfileDetailPage extends StatelessWidget {
                       ],
                     ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyStateCard(BuildContext context, String message, IconData icon) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCream.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.surfaceCream, width: 1.5),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            color: AppColors.primary.withValues(alpha: 0.6),
+            size: 40,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            message,
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.textBrown,
+              fontWeight: FontWeight.w600,
+            ),
+            textAlign: TextAlign.center,
           ),
         ],
       ),

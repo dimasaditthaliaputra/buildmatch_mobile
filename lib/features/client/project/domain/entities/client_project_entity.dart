@@ -3,11 +3,11 @@ class ClientProjectEntity {
   final String name;
   final String location;
   final String startDate;
-  final String status; // 'MENUNGGU' | 'BERJALAN' | 'REVIEW' | 'SELESAI'
+  final String status;
   final String phase;
   final double progressPercent;
-  final String? professionalName; // arsitek or kontraktor name
-  final String professionalType; // 'ARSITEK' | 'KONTRAKTOR'
+  final String? professionalName;
+  final String professionalType;
   final String? endDate;
   final String? deadline;
 

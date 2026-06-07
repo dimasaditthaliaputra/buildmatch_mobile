@@ -15,6 +15,11 @@ class ClientProjectDetailEntity {
   final ClientProjectMitra mitra;
   final String status;
 
+  final double progressPercent;
+  final int completedMilestones;
+  final int totalMilestones;
+  final String timelineStatus;
+
   const ClientProjectDetailEntity({
     required this.id,
     required this.title,
@@ -31,6 +36,10 @@ class ClientProjectDetailEntity {
     this.files = const [],
     required this.mitra,
     required this.status,
+    this.progressPercent = 0.0,
+    this.completedMilestones = 0,
+    this.totalMilestones = 0,
+    this.timelineStatus = 'On Track',
   });
 }
 
@@ -38,15 +47,18 @@ class ClientProjectFile {
   final String name;
   final String type;
   final String size;
+  final String url;
 
   const ClientProjectFile({
     required this.name,
     required this.type,
     required this.size,
+    this.url = '',
   });
 }
 
 class ClientProjectMitra {
+  final String id;
   final String name;
   final String role; // 'Arsitek' or 'Kontraktor'
   final bool isVerified;
@@ -54,6 +66,7 @@ class ClientProjectMitra {
   final String avatarUrl;
 
   const ClientProjectMitra({
+    required this.id,
     required this.name,
     required this.role,
     this.isVerified = false,

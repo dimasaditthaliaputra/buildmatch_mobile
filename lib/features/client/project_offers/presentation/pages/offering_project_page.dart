@@ -221,7 +221,7 @@ class _PenawaranProjectPageState extends State<PenawaranProjectPage> {
               title: isSearching ? 'Tidak Ditemukan' : 'Belum Ada Penawaran',
               subtitle: isSearching
                   ? 'Penawaran dengan kata kunci tersebut\ntidak ditemukan.'
-                  : 'Penawaran dari kontraktor atau profesional\nakan muncul di sini setelah\nmereka mengirimkan penawaran.',
+                  : 'Penawaran dari profesional\nakan muncul di sini setelah\nmereka mengirimkan penawaran.',
             ),
           ),
         ],
