@@ -3,7 +3,14 @@ import '../entities/chat_message_entity.dart';
 
 abstract class InboxRepository {
   Future<List<ConsultationRoomEntity>> getConsultationRooms(String currentUserId);
-  Future<List<ChatMessageEntity>> getChatMessages(String roomId);
+
+  /// Loads [limit] messages before [beforeCursor] (exclusive). If null, loads latest.
+  Future<List<ChatMessageEntity>> getPagedChatMessages(
+    String roomId, {
+    required int limit,
+    DateTime? beforeCursor,
+  });
+
   Future<ChatMessageEntity> sendMessage({
     required String roomId,
     required String senderId,
@@ -21,7 +28,7 @@ abstract class InboxRepository {
     required String newMessage,
   });
   Future<void> markMessagesAsRead(String roomId, String currentUserId);
-  
+
   Stream<List<ChatMessageEntity>> streamChatMessages(String roomId);
   Future<ConsultationRoomEntity> getOrCreateRoom({
     required String clientId,

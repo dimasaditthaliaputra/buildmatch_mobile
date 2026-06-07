@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:buildmatch_mobile/core/utils/file_utils.dart';
 import '../../../../core/constants/supabase_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -509,7 +510,7 @@ class _MilestoneProgressItemWidgetState
                                                     }
                                                     return;
                                                   }
-                                                  final fileName = '${DateTime.now().millisecondsSinceEpoch}_${path.split('/').last}';
+                                                  final fileName = generateFormattedFileName(path);
                                                   final storagePath = 'milestone_proofs/$fileName';
                                                   await adminClient.storage.from('storage_public').upload(storagePath, file);
                                                   uploadedUrls.add(storagePath);

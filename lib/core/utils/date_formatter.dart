@@ -11,14 +11,15 @@ class DateFormatter {
   }
   
   static String timeAgo(DateTime date) {
-    final now = DateTime.now();
-    final diff = now.difference(date);
+    final now = DateTime.now().toUtc();
+    final dateUtc = date.toUtc();
+    final diff = now.difference(dateUtc);
 
     if (diff.inSeconds < 60) return 'Baru saja';
     if (diff.inMinutes < 60) return '${diff.inMinutes} menit yang lalu';
     if (diff.inHours < 24) return '${diff.inHours} jam yang lalu';
     if (diff.inDays < 7) return '${diff.inDays} hari yang lalu';
-    return formatDate(date);
+    return formatDate(date.toLocal());
   }
 
   static String formatString(String? dateStr) {

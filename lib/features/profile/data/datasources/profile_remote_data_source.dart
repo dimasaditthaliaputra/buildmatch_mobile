@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/utils/file_utils.dart';
 import '../models/profile_model.dart';
 
 abstract class ProfileRemoteDataSource {
@@ -143,7 +144,7 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
       return localPath;
     }
 
-    final fileName = '${DateTime.now().microsecondsSinceEpoch}_${localPath.split('/').last}';
+    final fileName = generateFormattedFileName(localPath);
     final storagePath = '$folder/$fileName';
 
     await client.storage.from('storage_public').upload(

@@ -28,6 +28,14 @@ class SnackbarUtils {
   static String getFriendlyAuthErrorMessage(String rawMessage) {
     final String cleanMessage = rawMessage.toLowerCase();
 
+    if (cleanMessage.contains('terjadi kesalahan') ||
+        cleanMessage.contains('google') ||
+        cleanMessage.contains('oauth') ||
+        cleanMessage.contains('xhr') ||
+        cleanMessage.contains('supabase')) {
+      return 'Terjadi kesalahan';
+    }
+
     if (cleanMessage.contains('invalid login credentials') ||
         cleanMessage.contains('invalid credential') ||
         cleanMessage.contains('kredensial login tidak valid') ||
