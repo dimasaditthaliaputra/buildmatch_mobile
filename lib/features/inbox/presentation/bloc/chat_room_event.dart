@@ -15,11 +15,23 @@ class LoadChatMessagesEvent extends ChatRoomEvent {
   List<Object?> get props => [roomId, currentUserId];
 }
 
+/// Fired when user scrolls to top — loads the previous page.
+class LoadMoreMessagesEvent extends ChatRoomEvent {}
+
+/// Internal — fired by realtime stream with the latest full snapshot.
 class UpdateChatMessagesEvent extends ChatRoomEvent {
   final List<ChatMessageEntity> messages;
   const UpdateChatMessagesEvent(this.messages);
   @override
   List<Object?> get props => [messages];
+}
+
+/// Fired when the realtime channel status changes.
+class RealtimeStatusChangedEvent extends ChatRoomEvent {
+  final bool isConnected;
+  const RealtimeStatusChangedEvent(this.isConnected);
+  @override
+  List<Object?> get props => [isConnected];
 }
 
 class SendChatMessageEvent extends ChatRoomEvent {
@@ -74,3 +86,11 @@ class SetEditingMessageEvent extends ChatRoomEvent {
 }
 
 class ClearEditingMessageEvent extends ChatRoomEvent {}
+
+class UpdateUploadProgressEvent extends ChatRoomEvent {
+  final int progress;
+  const UpdateUploadProgressEvent(this.progress);
+  @override
+  List<Object?> get props => [progress];
+}
+

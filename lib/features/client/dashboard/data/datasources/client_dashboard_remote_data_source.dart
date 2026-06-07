@@ -34,7 +34,6 @@ class ClientDashboardRemoteDataSourceImpl implements ClientDashboardRemoteDataSo
       else if (hour >= 15 && hour < 18) greeting = 'Selamat Sore';
       else if (hour >= 18) greeting = 'Selamat Malam';
 
-      // Fetch ongoing projects for the client
       final projectsResponse = await client
           .from('projects')
           .select('''

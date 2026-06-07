@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -6,12 +7,14 @@ class FullScreenAttachmentViewer extends StatelessWidget {
   final String url;
   final String title;
   final String type; // 'image' or 'video'
+  final Uint8List? bytes;
 
   const FullScreenAttachmentViewer({
     super.key,
     required this.url,
     required this.title,
     required this.type,
+    this.bytes,
   });
 
   @override
@@ -43,29 +46,34 @@ class FullScreenAttachmentViewer extends StatelessWidget {
                   panEnabled: true,
                   minScale: 0.5,
                   maxScale: 4.0,
-                  child: isNetwork
-                      ? Image.network(
-                          url,
+                  child: bytes != null
+                      ? Image.memory(
+                          bytes!,
                           fit: BoxFit.contain,
-                          loadingBuilder: (context, child, loadingProgress) {
-                            if (loadingProgress == null) return child;
-                            return const Center(
-                              child: CircularProgressIndicator(
-                                color: AppColors.primary,
-                              ),
-                            );
-                          },
-                          errorBuilder: (_, __, ___) => const Icon(
-                            Icons.broken_image_rounded,
-                            color: Colors.white54,
-                            size: 64,
-                          ),
                         )
-                      : const Icon(
-                          Icons.broken_image_rounded,
-                          color: Colors.white54,
-                          size: 64,
-                        ),
+                      : (isNetwork
+                          ? Image.network(
+                              url,
+                              fit: BoxFit.contain,
+                              loadingBuilder: (context, child, loadingProgress) {
+                                if (loadingProgress == null) return child;
+                                return const Center(
+                                  child: CircularProgressIndicator(
+                                    color: AppColors.primary,
+                                  ),
+                                );
+                              },
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.broken_image_rounded,
+                                color: Colors.white54,
+                                size: 64,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.broken_image_rounded,
+                              color: Colors.white54,
+                              size: 64,
+                            )),
                 )
               : _buildVideoPlaceholder(),
         ),

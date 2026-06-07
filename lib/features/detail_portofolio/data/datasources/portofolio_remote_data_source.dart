@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/utils/file_utils.dart';
 import '../../../../core/error/exceptions.dart';
 import '../models/portofolio_model.dart';
 
@@ -150,7 +151,7 @@ class PortofolioRemoteDataSourceImpl implements PortofolioRemoteDataSource {
         final file = File(path);
         if (!await file.exists()) continue;
 
-        final fileName = '${DateTime.now().microsecondsSinceEpoch}_${path.split('/').last}';
+        final fileName = generateFormattedFileName(path);
         final storagePath = 'portfolios/$fileName';
 
         await client.storage.from('storage_public').upload(

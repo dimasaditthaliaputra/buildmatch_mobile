@@ -8,6 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:buildmatch_mobile/core/utils/file_utils.dart';
 
 class FileUploadWidget extends StatefulWidget {
   final String label;
@@ -42,6 +43,9 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
     final name = widget.fileName!;
     if (name.startsWith('http')) {
       final decoded = Uri.decodeFull(name.split('/').last);
+      if (decoded.startsWith('build_match_')) {
+        return decoded;
+      }
       final underscoreIndex = decoded.indexOf('_');
       if (underscoreIndex != -1 && underscoreIndex < decoded.length - 1) {
         return decoded.substring(underscoreIndex + 1);
@@ -75,7 +79,7 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
       });
 
       final supabase = Supabase.instance.client;
-      final uniqueName = '${DateTime.now().microsecondsSinceEpoch}_${file.name}';
+      final uniqueName = generateFormattedFileName(file.name);
       final storagePath = 'requests/$uniqueName';
 
       // Start upload task

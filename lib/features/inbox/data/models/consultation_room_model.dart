@@ -50,6 +50,12 @@ class ConsultationRoomModel extends ConsultationRoomEntity {
       'status': status,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
+      'project_title': projectTitle,
+      'other_user_name': otherUserName,
+      'other_user_avatar_url': otherUserAvatarUrl,
+      'last_message': lastMessage,
+      'last_message_time': lastMessageTime?.toIso8601String(),
+      'unread_count': unreadCount,
     };
   }
 }

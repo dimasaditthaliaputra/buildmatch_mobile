@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -39,31 +40,45 @@ class _ListContactChatBodyState extends State<_ListContactChatBody> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   RealtimeChannel? _realtimeChannel;
+  Timer? _rebuildTimer;
 
   @override
   void initState() {
     super.initState();
     _subscribeToRealtime();
+    _startRebuildTimer();
+  }
+
+  void _startRebuildTimer() {
+    _rebuildTimer = Timer.periodic(const Duration(seconds: 30), (timer) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
   }
 
   void _subscribeToRealtime() {
     final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
-    _realtimeChannel = Supabase.instance.client.channel('inbox_list_realtime');
+    _realtimeChannel = Supabase.instance.client.channel('inbox_list_realtime_$currentUserId');
     
     _realtimeChannel!.onPostgresChanges(
       event: PostgresChangeEvent.all,
       schema: 'public',
       table: 'chat_messages',
       callback: (payload) {
+        debugPrint('Realtime change received: ${payload.toString()}');
         if (mounted) {
           context.read<InboxListBloc>().add(LoadInboxRoomsEvent(currentUserId));
         }
       },
-    ).subscribe();
+    ).subscribe((status, [error]) {
+      debugPrint('Realtime channel subscription status: $status, error: $error');
+    });
   }
 
   @override
   void dispose() {
+    _rebuildTimer?.cancel();
     if (_realtimeChannel != null) {
       Supabase.instance.client.removeChannel(_realtimeChannel!);
     }
@@ -190,12 +205,16 @@ class _ListContactChatBodyState extends State<_ListContactChatBody> {
         final room = rooms[index];
         return InboxContactTileWidget(
           room: room,
-          onTap: () {
-            context.pushNamed(
+          onTap: () async {
+            await context.pushNamed(
               'room-chat',
               pathParameters: {'roomId': room.id},
               extra: room,
             );
+            if (context.mounted) {
+              final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
+              context.read<InboxListBloc>().add(LoadInboxRoomsEvent(currentUserId));
+            }
           },
         );
       },

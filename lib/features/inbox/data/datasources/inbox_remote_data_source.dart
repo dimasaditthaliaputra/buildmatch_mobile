@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:buildmatch_mobile/core/utils/file_utils.dart';
+import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/error/exceptions.dart';
 import '../models/consultation_room_model.dart';
@@ -6,7 +8,13 @@ import '../models/chat_message_model.dart';
 
 abstract class InboxRemoteDataSource {
   Future<List<ConsultationRoomModel>> getConsultationRooms(String currentUserId);
-  Future<List<ChatMessageModel>> getChatMessages(String roomId);
+
+  Future<List<ChatMessageModel>> getPagedChatMessages(
+    String roomId, {
+    required int limit,
+    DateTime? beforeCursor,
+  });
+
   Future<ChatMessageModel> sendMessage({
     required String roomId,
     required String senderId,
@@ -83,8 +91,15 @@ class InboxRemoteDataSourceImpl implements InboxRemoteDataSource {
           sorted.sort((a, b) {
             final aTimeStr = a['created_at'] as String?;
             final bTimeStr = b['created_at'] as String?;
-            if (aTimeStr == null || bTimeStr == null) return 0;
-            return aTimeStr.compareTo(bTimeStr);
+            if (aTimeStr == null) return -1;
+            if (bTimeStr == null) return 1;
+            try {
+              final aTime = DateTime.parse(aTimeStr);
+              final bTime = DateTime.parse(bTimeStr);
+              return aTime.compareTo(bTime);
+            } catch (_) {
+              return aTimeStr.compareTo(bTimeStr);
+            }
           });
           final lastMsg = sorted.last;
           
@@ -131,15 +146,31 @@ class InboxRemoteDataSourceImpl implements InboxRemoteDataSource {
   }
 
   @override
-  Future<List<ChatMessageModel>> getChatMessages(String roomId) async {
+  Future<List<ChatMessageModel>> getPagedChatMessages(
+    String roomId, {
+    required int limit,
+    DateTime? beforeCursor,
+  }) async {
     try {
-      final response = await client
+      // Build filter chain before applying order+limit
+      final baseQuery = client
           .from('chat_messages')
           .select()
-          .eq('room_id', roomId)
-          .order('created_at', ascending: true);
-          
-      return (response as List).map((json) => ChatMessageModel.fromJson(json)).toList();
+          .eq('room_id', roomId);
+
+      final filteredQuery = beforeCursor != null
+          ? baseQuery.lt('created_at', beforeCursor.toUtc().toIso8601String())
+          : baseQuery;
+
+      final response = await filteredQuery
+          .order('created_at', ascending: false)
+          .limit(limit);
+
+      final messages = (response as List)
+          .map((json) => ChatMessageModel.fromJson(json))
+          .toList();
+      // reverse so they are ascending (oldest first)
+      return messages.reversed.toList();
     } catch (e) {
       throw ServerException(e.toString());
     }
@@ -161,7 +192,7 @@ class InboxRemoteDataSourceImpl implements InboxRemoteDataSource {
       return localPath;
     }
 
-    final fileName = '${DateTime.now().microsecondsSinceEpoch}_${localPath.split(RegExp(r'[/\\]')).last}';
+    final fileName = generateFormattedFileName(localPath);
     final storagePath = 'chat/$fileName';
 
     await client.storage.from('storage_public').upload(

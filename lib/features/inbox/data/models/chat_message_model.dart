@@ -21,13 +21,16 @@ class ChatMessageModel extends ChatMessageEntity {
   });
 
   factory ChatMessageModel.fromJson(Map<String, dynamic> json) {
-    final metadata = json['metadata'] as Map<String, dynamic>? ?? {};
+    final rawMetadata = json['metadata'];
+    final Map<String, dynamic> metadataMap = rawMetadata is Map
+        ? Map<String, dynamic>.from(rawMetadata)
+        : {};
     return ChatMessageModel(
       id: json['id'] ?? '',
       roomId: json['room_id'] ?? '',
       senderId: json['sender_id'] ?? '',
       message: json['message'] ?? '',
-      metadata: json['metadata'] as Map<String, dynamic>?,
+      metadata: metadataMap,
       isRead: json['is_read'] ?? false,
       createdAt: json['created_at'] != null
           ? DateTime.parse(json['created_at'])
@@ -37,16 +40,16 @@ class ChatMessageModel extends ChatMessageEntity {
           : DateTime.now(),
 
       // Membaca dari kolom JSONB 'metadata'
-      replyToId: metadata['reply_to_id'],
-      replyToMessage: metadata['reply_to_message'],
-      replyToSenderId: metadata['reply_to_sender_id'],
-      isEdited: metadata['is_edited'] ?? false,
-      editedAt: metadata['edited_at'] != null
-          ? DateTime.parse(metadata['edited_at'])
+      replyToId: metadataMap['reply_to_id'],
+      replyToMessage: metadataMap['reply_to_message'],
+      replyToSenderId: metadataMap['reply_to_sender_id'],
+      isEdited: metadataMap['is_edited'] ?? false,
+      editedAt: metadataMap['edited_at'] != null
+          ? DateTime.parse(metadataMap['edited_at'])
           : null,
-      attachmentUrl: metadata['attachment_url'],
-      attachmentType: metadata['attachment_type'],
-      attachmentName: metadata['attachment_name'],
+      attachmentUrl: metadataMap['attachment_url'],
+      attachmentType: metadataMap['attachment_type'],
+      attachmentName: metadataMap['attachment_name'],
     );
   }
 
@@ -57,6 +60,8 @@ class ChatMessageModel extends ChatMessageEntity {
       'sender_id': senderId,
       'message': message,
       'is_read': isRead,
+      'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
       // Mengemas kolom-kolom tambahan ke dalam JSONB metadata
       'metadata': {
         'reply_to_id': replyToId,

@@ -174,6 +174,7 @@ import '../features/notifications/presentation/bloc/notification_bloc.dart';
 
 // Inbox Feature
 import '../features/inbox/data/datasources/inbox_remote_data_source.dart';
+import '../features/inbox/data/datasources/inbox_local_data_source.dart';
 import '../features/inbox/data/repositories/inbox_repository_impl.dart';
 import '../features/inbox/domain/repositories/inbox_repository.dart';
 import '../features/inbox/domain/usecases/get_consultation_rooms_usecase.dart';
@@ -712,6 +713,7 @@ void initInbox() {
   sl.registerFactory(
     () => ChatRoomBloc(
       getChatMessagesUseCase: sl(),
+      streamChatMessagesUseCase: sl(),
       sendMessageUseCase: sl(),
       editMessageUseCase: sl(),
       markMessagesAsReadUseCase: sl(),
@@ -720,17 +722,24 @@ void initInbox() {
   // Use Cases
   sl.registerLazySingleton(() => GetConsultationRoomsUseCase(sl()));
   sl.registerLazySingleton(() => GetChatMessagesUseCase(sl()));
+  sl.registerLazySingleton(() => StreamChatMessagesUseCase(sl()));
   sl.registerLazySingleton(() => SendMessageUseCase(sl()));
   sl.registerLazySingleton(() => EditMessageUseCase(sl()));
   sl.registerLazySingleton(() => GetOrCreateChatRoomUseCase(sl()));
   sl.registerLazySingleton(() => MarkMessagesAsReadUseCase(sl()));
   // Repository
   sl.registerLazySingleton<InboxRepository>(
-    () => InboxRepositoryImpl(remoteDataSource: sl()),
+    () => InboxRepositoryImpl(
+      remoteDataSource: sl(),
+      localDataSource: sl(),
+    ),
   );
-  // Data Source
+  // Data Sources
   sl.registerLazySingleton<InboxRemoteDataSource>(
     () => InboxRemoteDataSourceImpl(),
+  );
+  sl.registerLazySingleton<InboxLocalDataSource>(
+    () => InboxLocalDataSourceImpl(),
   );
 }
 

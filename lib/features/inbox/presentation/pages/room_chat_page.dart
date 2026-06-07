@@ -32,14 +32,15 @@ class RoomChatPage extends StatelessWidget {
       create: (_) => sl<ChatRoomBloc>()
         ..add(LoadChatMessagesEvent(
             roomId: roomId, currentUserId: currentUserId)),
-      child: _RoomChatBody(room: room),
+      child: _RoomChatBody(room: room, roomId: roomId),
     );
   }
 }
 
 class _RoomChatBody extends StatefulWidget {
   final ConsultationRoomEntity? room;
-  const _RoomChatBody({this.room});
+  final String roomId;
+  const _RoomChatBody({this.room, required this.roomId});
 
   @override
   State<_RoomChatBody> createState() => _RoomChatBodyState();
@@ -49,11 +50,39 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
+  // Track whether we were at bottom before a new message arrived
+  bool _isAtBottom = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+
+    // In reverse ListView, position 0.0 = bottom.
+    _isAtBottom = _scrollController.position.pixels <=
+        _scrollController.position.minScrollExtent + 80;
+
+    // Trigger load-more when user reaches the top (= maxScrollExtent in reverse list)
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      final bloc = context.read<ChatRoomBloc>();
+      final state = bloc.state;
+      if (state is ChatRoomLoaded && !state.isLoadingMore && state.hasMore) {
+        bloc.add(LoadMoreMessagesEvent());
+      }
+    }
   }
 
   void _scrollToBottom({bool animated = true}) {
@@ -61,12 +90,12 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
       if (_scrollController.hasClients) {
         if (animated) {
           _scrollController.animateTo(
-            _scrollController.position.maxScrollExtent,
+            0.0,
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOut,
           );
         } else {
-          _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+          _scrollController.jumpTo(0.0);
         }
       }
     });
@@ -76,21 +105,18 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
     final text = _messageController.text.trim();
     final blocState = context.read<ChatRoomBloc>().state;
     if (blocState is! ChatRoomLoaded) return;
-
     if (text.isEmpty) return;
 
     if (blocState.editingMessage != null) {
-      // Edit mode
       context.read<ChatRoomBloc>().add(EditChatMessageEvent(
-            roomId: widget.room?.id ?? '',
+            roomId: widget.room?.id ?? widget.roomId,
             messageId: blocState.editingMessage!.id,
             newMessage: text,
           ));
     } else {
-      // Send mode
       final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
       context.read<ChatRoomBloc>().add(SendChatMessageEvent(
-            roomId: widget.room?.id ?? '',
+            roomId: widget.room?.id ?? widget.roomId,
             senderId: currentUserId,
             message: text,
             replyTo: blocState.replyingTo,
@@ -123,7 +149,7 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
         if (!context.mounted) return;
         final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
         context.read<ChatRoomBloc>().add(SendChatMessageEvent(
-              roomId: widget.room?.id ?? '',
+              roomId: widget.room?.id ?? widget.roomId,
               senderId: currentUserId,
               message: '',
               attachmentType: 'image',
@@ -132,8 +158,8 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
             ));
         _scrollToBottom();
       }
-    } catch (e) {
-      debugPrint('Kamera error: $e');
+    } catch (_) {
+      SnackbarUtils.showError('Terjadi kesalahan');
     }
   }
 
@@ -148,9 +174,10 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
         final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
         for (final file in result.files) {
           final ext = file.extension?.toLowerCase() ?? '';
-          final isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic'].contains(ext);
+          final isImage =
+              ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic'].contains(ext);
           context.read<ChatRoomBloc>().add(SendChatMessageEvent(
-                roomId: widget.room?.id ?? '',
+                roomId: widget.room?.id ?? widget.roomId,
                 senderId: currentUserId,
                 message: '',
                 attachmentType: isImage ? 'image' : 'video',
@@ -160,8 +187,8 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
         }
         _scrollToBottom();
       }
-    } catch (e) {
-      debugPrint('Penyimpanan media error: $e');
+    } catch (_) {
+      SnackbarUtils.showError('Terjadi kesalahan');
     }
   }
 
@@ -176,7 +203,7 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
         final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
         for (final file in result.files) {
           context.read<ChatRoomBloc>().add(SendChatMessageEvent(
-                roomId: widget.room?.id ?? '',
+                roomId: widget.room?.id ?? widget.roomId,
                 senderId: currentUserId,
                 message: '',
                 attachmentType: 'document',
@@ -186,8 +213,8 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
         }
         _scrollToBottom();
       }
-    } catch (e) {
-      debugPrint('Penyimpanan dokumen error: $e');
+    } catch (_) {
+      SnackbarUtils.showError('Terjadi kesalahan');
     }
   }
 
@@ -217,12 +244,13 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
                   _pickFromCamera(context);
                 }),
                 _attachmentOption(
-                    Icons.image_rounded, 'Galeri Media', AppColors.primaryBlue, () {
+                    Icons.image_rounded, 'Galeri Media', AppColors.primaryBlue,
+                    () {
                   context.pop();
                   _pickMediaFromStorage(context);
                 }),
-                _attachmentOption(
-                    Icons.insert_drive_file_rounded, 'Dokumen', AppColors.primaryGreen, () {
+                _attachmentOption(Icons.insert_drive_file_rounded, 'Dokumen',
+                    AppColors.primaryGreen, () {
                   context.pop();
                   _pickDocumentFromStorage(context);
                 }),
@@ -264,12 +292,31 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
       backgroundColor: AppColors.background,
       appBar: _buildAppBar(context),
       body: BlocConsumer<ChatRoomBloc, ChatRoomState>(
-        listener: (context, state) {
-          if (state is ChatRoomLoaded) {
-            _scrollToBottom();
-          } else if (state is ChatRoomError) {
-            SnackbarUtils.showError('Terjadi kesalahan');
+        listenWhen: (prev, curr) {
+          // Only scroll when a new message is added and we were at bottom
+          if (prev is ChatRoomLoaded && curr is ChatRoomLoaded) {
+            return curr.messages.length > prev.messages.length && _isAtBottom;
           }
+          return false;
+        },
+        listener: (context, state) {
+          if (state is ChatRoomLoaded) _scrollToBottom();
+        },
+        buildWhen: (prev, curr) {
+          // Skip rebuild for read-only state changes (isRealtimeConnected flip)
+          if (prev is ChatRoomLoaded && curr is ChatRoomLoaded) {
+            // Allow rebuild for isLoadingMore, new messages, isSending, etc.
+            if (prev.messages.length != curr.messages.length) return true;
+            if (prev.isSending != curr.isSending) return true;
+            if (prev.uploadProgress != curr.uploadProgress) return true;
+            if (prev.isLoadingMore != curr.isLoadingMore) return true;
+            if (prev.replyingTo != curr.replyingTo) return true;
+            if (prev.editingMessage != curr.editingMessage) return true;
+            if (prev.hasMore != curr.hasMore) return true;
+            // Skip if only isRealtimeConnected changed
+            return false;
+          }
+          return true;
         },
         builder: (context, state) {
           if (state is ChatRoomLoading) {
@@ -283,10 +330,59 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
                         .copyWith(color: AppColors.textSecondaryDark)));
           }
           if (state is ChatRoomLoaded) {
-            final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
+            final currentUserId =
+                Supabase.instance.client.auth.currentUser?.id ?? '';
             return Column(
               children: [
-                Expanded(child: _buildMessageList(state)),
+                Expanded(
+                  child: _buildMessageList(
+                    state,
+                    currentUserId: currentUserId,
+                  ),
+                ),
+                if (state.uploadProgress != null &&
+                    state.uploadProgress!.isNotEmpty)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 12, horizontal: 16),
+                    margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.05),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                      border: Border.all(
+                          color: AppColors.primary.withValues(alpha: 0.2)),
+                    ),
+                    child: Row(
+                      children: [
+                        const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Text(
+                            state.uploadProgress!,
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ChatInputBarWidget(
                   controller: _messageController,
                   currentUserId: currentUserId,
@@ -295,9 +391,8 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
                   isSending: state.isSending,
                   replyingTo: state.replyingTo,
                   editingMessage: state.editingMessage,
-                  onCancelReply: () => context
-                      .read<ChatRoomBloc>()
-                      .add(ClearReplyMessageEvent()),
+                  onCancelReply: () =>
+                      context.read<ChatRoomBloc>().add(ClearReplyMessageEvent()),
                   onCancelEdit: () {
                     _messageController.clear();
                     context
@@ -375,28 +470,51 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
     );
   }
 
-  Widget _buildMessageList(ChatRoomLoaded state) {
+  Widget _buildMessageList(
+    ChatRoomLoaded state, {
+    required String currentUserId,
+  }) {
     final messages = state.messages;
-    if (messages.isEmpty) return _buildEmptyChatState();
+    if (messages.isEmpty && !state.isLoadingMore) {
+      return _buildEmptyChatState();
+    }
 
-    final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
+    // Reversed list: index 0 = newest, index last = oldest
+    final reversedMessages = messages.reversed.toList();
+
     return ListView.builder(
+      reverse: true,
       controller: _scrollController,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      itemCount: messages.length,
+      itemCount: reversedMessages.length + (state.isLoadingMore ? 1 : 0),
       itemBuilder: (context, index) {
-        final message = messages[index];
-        final isLast = index == messages.length - 1;
+        // Loading indicator at the very top (end of reversed list)
+        if (index == reversedMessages.length) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2, color: AppColors.primary),
+              ),
+            ),
+          );
+        }
 
-        // Date divider logic
+        final message = reversedMessages[index];
+        final isNewest = index == 0;
+
+        // Date divider logic (in reversed list, older messages come after)
         bool showDivider = false;
         String dividerLabel = '';
-        if (index == 0) {
+        if (index == reversedMessages.length - 1) {
           showDivider = true;
           dividerLabel = _buildDateLabel(message.createdAt);
         } else {
-          final prev = messages[index - 1];
-          if (!_isSameDay(prev.createdAt, message.createdAt)) {
+          final olderMsg = reversedMessages[index + 1];
+          if (!_isSameDay(olderMsg.createdAt, message.createdAt)) {
             showDivider = true;
             dividerLabel = _buildDateLabel(message.createdAt);
           }
@@ -406,9 +524,11 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
           children: [
             if (showDivider) ChatDateDividerWidget(label: dividerLabel),
             ChatBubbleWidget(
+              key: ValueKey(message.id),
               message: message,
               currentUserId: currentUserId,
-              showTimestamp: isLast || _isLastInSequence(messages, index),
+              showTimestamp:
+                  isNewest || _isLastInSequence(reversedMessages, index),
               senderName: widget.room?.otherUserName,
               onReply: () => _onReply(state, message),
               onEdit: () => _onEdit(state, message),
@@ -420,8 +540,8 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
   }
 
   bool _isLastInSequence(List messages, int index) {
-    if (index == messages.length - 1) return true;
-    return messages[index].senderId != messages[index + 1].senderId;
+    if (index == 0) return true;
+    return messages[index].senderId != messages[index - 1].senderId;
   }
 
   bool _isSameDay(DateTime a, DateTime b) =>
@@ -449,11 +569,12 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
             const SizedBox(height: 16),
             Text('Mulailah percakapan!',
                 style: AppTextStyles.heading3.copyWith(
-                    fontWeight: FontWeight.bold, color: AppColors.textPrimary)),
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary)),
             const SizedBox(height: 8),
             Text('Kirim pesan pertama Anda untuk memulai konsultasi',
-                style: AppTextStyles.bodyMedium
-                    .copyWith(color: AppColors.textSecondaryDark, height: 1.4),
+                style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.textSecondaryDark, height: 1.4),
                 textAlign: TextAlign.center),
           ],
         ),

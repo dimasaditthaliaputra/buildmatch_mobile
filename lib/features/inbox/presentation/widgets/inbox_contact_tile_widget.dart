@@ -140,9 +140,6 @@ class InboxContactTileWidget extends StatelessWidget {
   }
 
   String _formatTime(DateTime time) {
-    final now = DateTime.now();
-    final diff = now.difference(time);
-    if (diff.inMinutes < 60) return DateFormatter.timeAgo(time).split(' ').take(2).join(' ');
-    return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+    return DateFormatter.timeAgo(time);
   }
 }

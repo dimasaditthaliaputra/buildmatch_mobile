@@ -88,10 +88,16 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final GoogleSignIn googleSignIn = GoogleSignIn(
         serverClientId: googleClientId.isEmpty ? null : googleClientId,
       );
+
+      // Force account chooser by signing out any cached previous session
+      try {
+        await googleSignIn.signOut();
+      } catch (_) {}
+
       final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
       
       if (googleUser == null) {
-        throw const AuthException('Login Google dibatalkan oleh pengguna');
+        throw const AuthException('Terjadi kesalahan');
       }
 
       final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
@@ -99,7 +105,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       final String? accessToken = googleAuth.accessToken;
 
       if (idToken == null) {
-        throw const AuthException('ID Token Google tidak ditemukan');
+        throw const AuthException('Terjadi kesalahan');
       }
 
       final response = await _client.auth.signInWithIdToken(
@@ -109,16 +115,16 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       );
 
       if (response.user == null) {
-        throw const AuthException('Gagal masuk ke Supabase via Google');
+        throw const AuthException('Terjadi kesalahan');
       }
 
       return UserModel.fromSupabaseUser(response.user!);
-    } on AuthApiException catch (e) {
-      throw AuthException(e.message);
-    } on supa.AuthException catch (e) {
-      throw AuthException(e.message);
-    } catch (e) {
-      throw ServerException(e.toString());
+    } on AuthApiException catch (_) {
+      throw const AuthException('Terjadi kesalahan');
+    } on supa.AuthException catch (_) {
+      throw const AuthException('Terjadi kesalahan');
+    } catch (_) {
+      throw const ServerException('Terjadi kesalahan');
     }
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/utils/file_utils.dart';
 import '../models/milestone_model.dart';
 import '../../../../core/constants/supabase_constants.dart';
 
@@ -62,7 +63,7 @@ class MilestoneArchitectRemoteDataSourceImpl implements MilestoneArchitectRemote
         if (!path.startsWith('http://') && !path.startsWith('https://') && path.startsWith('/')) {
           final file = File(path);
           if (file.existsSync()) {
-            final fileName = '${DateTime.now().millisecondsSinceEpoch}_${path.split('/').last}';
+            final fileName = generateFormattedFileName(path);
             final storagePath = 'milestone_proofs/$fileName';
             await adminClient.storage.from('storage_public').upload(storagePath, file);
             uploadedUrls.add(storagePath);
