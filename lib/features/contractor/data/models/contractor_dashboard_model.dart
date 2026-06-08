@@ -41,6 +41,48 @@ class ContractorDashboardModel extends ContractorDashboardEntity {
       'contractor_name': contractorName,
       'contractor_role': contractorRole,
       'avatar_url': avatarUrl,
+      'financial_summary': {
+        'total_income': financialSummary.totalIncome,
+        'disbursed': financialSummary.disbursed,
+        'not_disbursed': financialSummary.notDisbursed,
+        'disbursed_transactions': financialSummary.disbursedTransactions,
+        'pending_transactions': financialSummary.pendingTransactions,
+        'disbursed_count': financialSummary.disbursedCount,
+        'not_disbursed_count': financialSummary.notDisbursedCount,
+        'period': financialSummary.period,
+      },
+      'active_projects': activeProjects.map((e) => {
+        'id': e.id,
+        'name': e.name,
+        'location': e.location,
+        'phase': e.phase,
+        'progress_percent': e.progressPercent,
+        'status': e.status,
+        'target_date': e.targetDate,
+        'start_date': e.startDate,
+        'image_url': e.imageUrl,
+      }).toList(),
+      'project_listings': projectListings.map((e) => {
+        'id': e.id,
+        'name': e.name,
+        'location': e.location,
+        'min_price': e.minPrice,
+        'max_price': e.maxPrice,
+        'building_area': e.buildingArea,
+        'is_new': e.isNew,
+      }).toList(),
+      'financial_chart_data': financialChartData.map((e) => {
+        'month': e.month,
+        'income': e.income,
+        'expense': e.expense,
+      }).toList(),
+      'project_stats': {
+        'total': projectStats.total,
+        'active': projectStats.active,
+        'done': projectStats.done,
+        'pending': projectStats.pending,
+        'average_rating': projectStats.averageRating,
+      },
     };
   }
 }

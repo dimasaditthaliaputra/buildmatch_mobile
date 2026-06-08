@@ -46,6 +46,21 @@ class SettingRepositoryImpl implements SettingRepository {
   }
 
   @override
+  Either<Failure, SettingUserEntity>? getCachedUserProfile() {
+    try {
+      final cachedJson = localStorageService.getString('cached_user_profile');
+      if (cachedJson != null && cachedJson.isNotEmpty) {
+        final Map<String, dynamic> decoded = jsonDecode(cachedJson);
+        final cachedModel = SettingUserModel.fromJson(decoded);
+        return Right(cachedModel);
+      }
+    } catch (e) {
+      return Left(CacheFailure(e.toString()));
+    }
+    return null;
+  }
+
+  @override
   Future<Either<Failure, SettingUserEntity>> updateUserProfile({
     String? fullName,
     String? phoneNumber,

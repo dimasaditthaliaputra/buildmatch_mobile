@@ -12,6 +12,9 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
     required super.status,
     super.reportNotes,
     required super.attachmentUrls,
+    super.latitude,
+    super.longitude,
+    super.uploadAddress,
     required super.dueDate,
     required super.createdAt,
     required super.updatedAt,
@@ -32,6 +35,9 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
               ?.map((e) => e as String)
               .toList() ??
           [],
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
+      uploadAddress: json['upload_address'] as String?,
       dueDate: json['due_date'] as String? ?? '',
       createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
           DateTime.now(),
@@ -52,6 +58,9 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
       'status': status,
       'report_notes': reportNotes,
       'attachment_urls': attachmentUrls,
+      'latitude': latitude,
+      'longitude': longitude,
+      'upload_address': uploadAddress,
       'due_date': dueDate,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),

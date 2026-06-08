@@ -1,18 +1,26 @@
+import 'package:buildmatch_mobile/core/utils/screen_size.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/widgets/badge_widget.dart';
 import '../../../../core/widgets/custom_progress_bar.dart';
 import '../../../../core/widgets/global_app_bar.dart';
 import '../../../../core/widgets/global_card.dart';
+import '../../../../core/widgets/main_button.dart';
 import '../../domain/entities/client_milestone_entity.dart';
+import '../../domain/entities/milestone_entity.dart';
+import 'milestone_proof_page.dart';
 
 /// Halaman Timeline lengkap semua milestone klien.
-/// Menerima data milestones yang sudah di-load dari halaman sebelumnya
-/// via GoRouter extra parameter.
-class ClientMilestoneTimelinePage extends StatelessWidget {
+/// Menerima data milestones via GoRouter extra parameter.
+class ClientMilestoneTimelinePage extends StatefulWidget {
   final String projectId;
   final String projectName;
   final String projectLocation;
@@ -27,10 +35,155 @@ class ClientMilestoneTimelinePage extends StatelessWidget {
   });
 
   @override
+  State<ClientMilestoneTimelinePage> createState() =>
+      _ClientMilestoneTimelinePageState();
+}
+
+class _ClientMilestoneTimelinePageState
+    extends State<ClientMilestoneTimelinePage> {
+  late List<ClientMilestoneEntity> _milestones;
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _milestones = List.from(widget.milestones);
+  }
+
+  Future<void> _approveMilestone(ClientMilestoneEntity m) async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final supabase = Supabase.instance.client;
+      await supabase
+          .from('milestones')
+          .update({'status': 'completed'})
+          .eq('id', m.id);
+
+      // Update local state
+      setState(() {
+        final idx = _milestones.indexWhere((item) => item.id == m.id);
+        if (idx != -1) {
+          final updated = ClientMilestoneEntity(
+            id: m.id,
+            projectId: m.projectId,
+            parentMilestoneId: m.parentMilestoneId,
+            isDownPayment: m.isDownPayment,
+            title: m.title,
+            description: m.description,
+            amountDue: m.amountDue,
+            status: 'completed',
+            attachmentUrls: m.attachmentUrls,
+            reportNotes: m.reportNotes,
+            latitude: m.latitude,
+            longitude: m.longitude,
+            uploadAddress: m.uploadAddress,
+            dueDate: m.dueDate,
+            createdAt: m.createdAt,
+            updatedAt: DateTime.now(),
+          );
+          _milestones[idx] = updated;
+        }
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Milestone berhasil disetujui!'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal menyetujui milestone: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  void _navigateToProofPage(ClientMilestoneEntity m) {
+    final milestoneEntity = MilestoneEntity(
+      id: m.id,
+      title: m.title,
+      description: m.description,
+      status: m.isCompleted
+          ? 'SELESAI'
+          : (m.isPending ? 'BELUM MULAI' : 'MENUNGGU'),
+      isConstruction: false,
+      paymentAmount: m.amountDue.toInt(),
+      paymentStatus: m.isCompleted ? 'LUNAS' : 'MENUNGGU',
+      evidencePhotos: m.attachmentUrls,
+      completionPercentage: m.isCompleted ? 1.0 : 0.75,
+      reportNote: m.reportNotes ?? '',
+    );
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MilestoneProofPage(
+          milestone: milestoneEntity,
+          projectLocation: widget.projectLocation,
+          initialLocalPhotos: m.attachmentUrls,
+          initialPhotoLocations: const {},
+          initialReportNote: m.reportNotes ?? '',
+          initialUploadedFiles: const [],
+          isReadOnly: false,
+          onSave:
+              (
+                photos,
+                locations,
+                reportNote,
+                files,
+                completionPercentage,
+              ) async {
+                await _approveMilestone(m);
+              },
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final completed = milestones.where((m) => m.isCompleted).length;
-    final total = milestones.length;
+    final completed = _milestones.where((m) => m.isCompleted).length;
+    final total = _milestones.length;
     final overallPct = total > 0 ? completed / total : 0.0;
+
+    // Determine active milestone
+    int activeIndex = -1;
+    ClientMilestoneEntity? activeMilestone;
+    if (_milestones.isNotEmpty) {
+      for (int i = 0; i < _milestones.length; i++) {
+        final m = _milestones[i];
+        if (m.isInProgress || m.isUnderReview || m.isRejected) {
+          activeMilestone = m;
+          activeIndex = i;
+          break;
+        }
+      }
+      if (activeMilestone == null) {
+        if (_milestones.every((m) => m.isCompleted)) {
+          activeMilestone = _milestones.last;
+          activeIndex = _milestones.length - 1;
+        } else {
+          activeMilestone = _milestones.first;
+          activeIndex = 0;
+        }
+      }
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -39,126 +192,214 @@ class ClientMilestoneTimelinePage extends StatelessWidget {
         showBackButton: true,
         backgroundColor: AppColors.surface,
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // ── PROGRESS SUMMARY HEADER ─────────────────────────────────
-            _buildProgressHeader(context, overallPct, completed, total),
+      body: Stack(
+        children: [
+          SingleChildScrollView(
+            child: Stack(
+              children: [
+                // Header orange block
+                Container(
+                  height: 180,
+                  decoration: const BoxDecoration(color: AppColors.primary),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 16),
+                      _buildHeaderInfo(),
+                      const SizedBox(height: 16),
+                      _buildStatusCard(
+                        overallPct,
+                        completed,
+                        total,
+                        activeMilestone,
+                        activeIndex,
+                      ),
+                      const SizedBox(height: 24),
 
-            const SizedBox(height: 20),
-
-            // ── TIMELINE LABEL ──────────────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Seluruh Fase Proyek',
-                    style: AppTextStyles.heading3.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
-                    ),
+                      // ── TIMELINE LABEL ──────────────────────────────────────────
+                      Text(
+                        'Seluruh Fase Proyek',
+                        style: AppTextStyles.heading3.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '$completed dari $total fase telah selesai',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.textSecondaryDark,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      // Full timeline list
+                      _buildFullTimeline(context),
+                      const SizedBox(height: 24),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '$completed dari $total fase telah selesai',
-                    style: AppTextStyles.bodySmall.copyWith(
-                      color: AppColors.textSecondaryDark,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  // Full timeline list
-                  _buildFullTimeline(context),
-                  const SizedBox(height: 32),
-                ],
+                ),
+              ],
+            ),
+          ),
+          if (_isLoading)
+            const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
               ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
 
-  Widget _buildProgressHeader(
-    BuildContext context,
-    double pct,
-    int completed,
-    int total,
-  ) {
-    return Container(
-      color: AppColors.surface,
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Project info
-          Text(
-            projectName,
-            style: AppTextStyles.heading3.copyWith(
-              color: AppColors.primaryDark,
+  Widget _buildHeaderInfo() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.2),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            'PROJEK AKTIF',
+            style: AppTextStyles.labelSmall.copyWith(
+              color: Colors.white,
               fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+              fontSize: 10,
             ),
           ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              const Icon(
-                Icons.location_on_outlined,
-                color: AppColors.textSecondaryDark,
-                size: 14,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          widget.projectName,
+          style: AppTextStyles.heading1.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            const Icon(
+              Icons.location_on_outlined,
+              color: Colors.white70,
+              size: 16,
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                widget.projectLocation,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: Colors.white.withValues(alpha: 0.9),
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  projectLocation,
-                  style: AppTextStyles.bodySmall.copyWith(
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatusCard(
+    double overallPct,
+    int completed,
+    int total,
+    ClientMilestoneEntity? activeMilestone,
+    int activeIndex,
+  ) {
+    final String phaseText = (activeMilestone != null && activeIndex >= 0)
+        ? 'Fase ${activeIndex + 1}: ${activeMilestone.title}'
+        : 'Belum ada fase aktif';
+
+    return GlobalCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.all(16),
+      borderRadius: 12,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'FASE SAAT INI',
+                  style: AppTextStyles.labelSmall.copyWith(
                     color: AppColors.textSecondaryDark,
+                    fontWeight: FontWeight.bold,
                   ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  phaseText,
+                  style: AppTextStyles.heading3.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ],
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: overallPct,
+                          backgroundColor: AppColors.surfaceSoft,
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            AppColors.primary,
+                          ),
+                          minHeight: 6,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      '${(overallPct * 100).toStringAsFixed(0)}% Selesai',
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: AppColors.textSecondaryDark,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
-          // Progress bar
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          const SizedBox(width: 16),
+          // Circular indicator
+          Stack(
+            alignment: Alignment.center,
             children: [
+              SizedBox(
+                width: 56,
+                height: 56,
+                child: CircularProgressIndicator(
+                  value: overallPct,
+                  strokeWidth: 5,
+                  backgroundColor: AppColors.surfaceSoft,
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColors.primary,
+                  ),
+                ),
+              ),
               Text(
-                'Progres Keseluruhan',
+                '${(overallPct * 100).toStringAsFixed(0)}%',
                 style: AppTextStyles.labelSmall.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textMid,
-                ),
-              ),
-              Text(
-                '${(pct * 100).toStringAsFixed(0)}%',
-                style: AppTextStyles.heading3.copyWith(
-                  color: AppColors.primary,
                   fontWeight: FontWeight.w800,
+                  color: AppColors.primary,
+                  fontSize: 12,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          CustomProgressBar(
-            percent: pct,
-            height: 10,
-            borderRadius: 8,
-            backgroundColor: AppColors.surfaceSoft,
-            progressColor: AppColors.primary,
-          ),
-          const SizedBox(height: 16),
-          // Status legend
-          Row(
-            children: [
-              _buildLegendDot(AppColors.success, 'Selesai'),
-              const SizedBox(width: 16),
-              _buildLegendDot(AppColors.primary, 'Berjalan'),
-              const SizedBox(width: 16),
-              _buildLegendDot(AppColors.primaryLightGrey, 'Menunggu'),
             ],
           ),
         ],
@@ -166,40 +407,22 @@ class ClientMilestoneTimelinePage extends StatelessWidget {
     );
   }
 
-  Widget _buildLegendDot(Color color, String label) {
-    return Row(
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: AppTextStyles.caption.copyWith(
-            color: AppColors.textSecondaryDark,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildFullTimeline(BuildContext context) {
     return Column(
-      children: List.generate(milestones.length, (i) {
-        final m = milestones[i];
-        final isLast = i == milestones.length - 1;
-        final showGradient = !isLast &&
+      children: List.generate(_milestones.length, (i) {
+        final m = _milestones[i];
+        final isLast = i == _milestones.length - 1;
+        final showGradient =
+            !isLast &&
             (m.isInProgress || m.isUnderReview) &&
-            milestones[i + 1].isPending;
+            _milestones[i + 1].isPending;
 
         return _TimelineItem(
           milestone: m,
           index: i + 1,
           isLast: isLast,
           showGradientLine: showGradient,
+          onApprove: () => _navigateToProofPage(m),
         );
       }),
     );
@@ -215,16 +438,51 @@ class _TimelineItem extends StatelessWidget {
   final int index;
   final bool isLast;
   final bool showGradientLine;
+  final VoidCallback? onApprove;
 
   const _TimelineItem({
     required this.milestone,
     required this.index,
     required this.isLast,
     this.showGradientLine = false,
+    this.onApprove,
   });
 
   @override
   Widget build(BuildContext context) {
+    final bool isCompleted = milestone.isCompleted;
+    final bool isActive =
+        milestone.isInProgress ||
+        milestone.isUnderReview ||
+        milestone.isRejected;
+
+    Widget icon = const SizedBox.shrink();
+    if (isCompleted) {
+      icon = const Icon(Icons.check, color: Colors.white, size: 12);
+    } else if (isActive) {
+      icon = Center(
+        child: Text(
+          '$index',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      );
+    } else {
+      icon = Center(
+        child: Container(
+          width: 8,
+          height: 8,
+          decoration: const BoxDecoration(
+            color: AppColors.primaryGrey,
+            shape: BoxShape.circle,
+          ),
+        ),
+      );
+    }
+
     return Stack(
       children: [
         // Vertical line
@@ -236,182 +494,578 @@ class _TimelineItem extends StatelessWidget {
             child: Container(width: 3, decoration: _lineDecoration()),
           ),
         // Icon
-        Positioned(left: 3, top: 12, child: _buildIcon()),
+        Positioned(
+          left: 4,
+          top: 12,
+          child: Container(
+            width: 24,
+            height: 24,
+            decoration: BoxDecoration(
+              color: isCompleted
+                  ? AppColors.success
+                  : (isActive ? AppColors.primary : AppColors.surface),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: isCompleted
+                    ? AppColors.success
+                    : (isActive ? AppColors.primary : AppColors.primaryGrey),
+                width: 2,
+              ),
+            ),
+            child: icon,
+          ),
+        ),
         // Card
         Padding(
           padding: const EdgeInsets.only(left: 42, bottom: 24),
-          child: GlobalCard(
-            width: null,
-            margin: EdgeInsets.zero,
-            padding: EdgeInsets.zero,
-            backgroundColor: milestone.isPending
-                ? AppColors.primaryLightGrey
-                : AppColors.surface,
-            borderRadius: 10,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Title + badge
-                      Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              GlobalCard(
+                width: null,
+                margin: EdgeInsets.zero,
+                padding: EdgeInsets.zero,
+                backgroundColor: milestone.isPending
+                    ? AppColors.primaryLightGrey
+                    : AppColors.surface,
+                borderRadius: 10,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              milestone.title,
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
-                                color: AppColors.primaryBlack,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          _buildStatusBadge(),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        milestone.description,
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textDark,
-                          fontSize: 12,
-                        ),
-                      ),
-                      // Progress bar for active
-                      if (milestone.isCompleted || milestone.isInProgress) ...[
-                        const SizedBox(height: 10),
-                        CustomProgressBar(
-                          percent: milestone.isCompleted ? 1.0 : 0.4,
-                          height: 5,
-                          borderRadius: 8,
-                          backgroundColor: AppColors.surfaceSoft,
-                          progressColor: milestone.isCompleted
-                              ? AppColors.success
-                              : AppColors.primary,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          milestone.isCompleted
-                              ? '100% · Selesai'
-                              : '40% · Sedang dikerjakan',
-                          style: AppTextStyles.labelSmall.copyWith(
-                            color: AppColors.textDark,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                      // Report notes (only if available)
-                      if (milestone.reportNotes != null &&
-                          milestone.reportNotes!.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfacePale,
-                            borderRadius: BorderRadius.circular(8),
-                            border: const Border(
-                              left: BorderSide(
-                                color: AppColors.primary,
-                                width: 3,
-                              ),
-                            ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          // Title + badge
+                          Row(
                             children: [
-                              const Icon(
-                                LucideIcons.clipboardList,
-                                size: 14,
-                                color: AppColors.primary,
-                              ),
-                              const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  milestone.reportNotes!,
-                                  style: AppTextStyles.caption.copyWith(
-                                    color: AppColors.textDark,
-                                    height: 1.5,
+                                  milestone.title,
+                                  style: AppTextStyles.bodyMedium.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                    color: AppColors.primaryBlack,
                                   ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              _buildStatusBadge(),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            milestone.description,
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.textDark,
+                              fontSize: 12,
+                            ),
+                          ),
+                          // Progress bar for active/completed
+                          if (milestone.isCompleted ||
+                              milestone.isInProgress) ...[
+                            const SizedBox(height: 12),
+                            CustomProgressBar(
+                              percent: milestone.isCompleted ? 1.0 : 0.6,
+                              height: 5,
+                              borderRadius: 8,
+                              backgroundColor: AppColors.surfaceSoft,
+                              progressColor: milestone.isCompleted
+                                  ? AppColors.success
+                                  : AppColors.primary,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              milestone.isCompleted
+                                  ? '100% · Selesai'
+                                  : '60% · Sedang dikerjakan',
+                              style: AppTextStyles.labelSmall.copyWith(
+                                color: AppColors.textDark,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                          // Report notes (only if available)
+                          if (milestone.reportNotes != null &&
+                              milestone.reportNotes!.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppColors.surfacePale,
+                                borderRadius: BorderRadius.circular(8),
+                                border: const Border(
+                                  left: BorderSide(
+                                    color: AppColors.primary,
+                                    width: 3,
+                                  ),
+                                ),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(
+                                    LucideIcons.clipboardList,
+                                    size: 14,
+                                    color: AppColors.primary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      milestone.reportNotes!,
+                                      style: AppTextStyles.caption.copyWith(
+                                        color: AppColors.textDark,
+                                        height: 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          // Attachment files (mockup style)
+                          if (milestone.attachmentUrls.isNotEmpty &&
+                              (milestone.isUnderReview ||
+                                  milestone.isCompleted ||
+                                  milestone.isRejected)) ...[
+                            const SizedBox(height: 16),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'File',
+                                  style: AppTextStyles.bodyMedium.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.textPrimary,
+                                    fontSize: context
+                                        .widthPct(0.05)
+                                        .clamp(12, 14),
+                                  ),
+                                ),
+                                if (milestone.isCompleted)
+                                  TextButton(
+                                    onPressed: () {
+                                      context.pushNamed(
+                                        'client-milestone-report',
+                                        extra: milestone,
+                                      );
+                                    },
+                                    style: TextButton.styleFrom(
+                                      minimumSize: Size.zero,
+                                      padding: EdgeInsets.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    child: Text(
+                                      'Detail Laporan',
+                                      style: AppTextStyles.bodyMedium.copyWith(
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: context
+                                            .widthPct(0.05)
+                                            .clamp(12, 14),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            ...(() {
+                              final imageExtensions = [
+                                'jpg',
+                                'jpeg',
+                                'png',
+                                'webp',
+                                'gif',
+                              ];
+                              final images = milestone.attachmentUrls.where((
+                                url,
+                              ) {
+                                final ext = url
+                                    .split('.')
+                                    .last
+                                    .split('?')
+                                    .first
+                                    .toLowerCase();
+                                return imageExtensions.contains(ext);
+                              }).toList();
+
+                              final documents = milestone.attachmentUrls.where((
+                                url,
+                              ) {
+                                final ext = url
+                                    .split('.')
+                                    .last
+                                    .split('?')
+                                    .first
+                                    .toLowerCase();
+                                return !imageExtensions.contains(ext);
+                              }).toList();
+
+                              return [
+                                if (images.isNotEmpty) ...[
+                                  Text(
+                                    'Bukti Pengerjaan (Foto):',
+                                    style: AppTextStyles.bodySmall.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.textDark,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  SizedBox(
+                                    height: 60,
+                                    child: ListView.separated(
+                                      scrollDirection: Axis.horizontal,
+                                      itemCount: images.length,
+                                      separatorBuilder: (context, index) =>
+                                          const SizedBox(width: 8),
+                                      itemBuilder: (context, index) {
+                                        final url = images[index];
+                                        return InkWell(
+                                          onTap: () {
+                                            showDialog(
+                                              context: context,
+                                              useSafeArea: false,
+                                              builder: (BuildContext dialogContext) {
+                                                return Dialog.fullscreen(
+                                                  backgroundColor: Colors.black,
+                                                  child: Stack(
+                                                    children: [
+                                                      Center(
+                                                        child: InteractiveViewer(
+                                                          child: Image.network(
+                                                            url,
+                                                            fit: BoxFit.contain,
+                                                            errorBuilder:
+                                                                (
+                                                                  context,
+                                                                  error,
+                                                                  stackTrace,
+                                                                ) => const Center(
+                                                                  child: Icon(
+                                                                    LucideIcons
+                                                                        .imageOff,
+                                                                    color: Colors
+                                                                        .white,
+                                                                    size: 48,
+                                                                  ),
+                                                                ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      SafeArea(
+                                                        child: Align(
+                                                          alignment:
+                                                              Alignment.topLeft,
+                                                          child: Padding(
+                                                            padding:
+                                                                const EdgeInsets.all(
+                                                                  8.0,
+                                                                ),
+                                                            child: IconButton(
+                                                              icon: const Icon(
+                                                                Icons.close,
+                                                                color: Colors
+                                                                    .white,
+                                                                size: 28,
+                                                              ),
+                                                              onPressed: () =>
+                                                                  Navigator.of(
+                                                                    dialogContext,
+                                                                  ).pop(),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                );
+                                              },
+                                            );
+                                          },
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                          child: ClipRRect(
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                            child: Image.network(
+                                              url,
+                                              width: 60,
+                                              height: 60,
+                                              fit: BoxFit.cover,
+                                              errorBuilder:
+                                                  (
+                                                    context,
+                                                    error,
+                                                    stackTrace,
+                                                  ) => Container(
+                                                    width: 60,
+                                                    height: 60,
+                                                    color: AppColors
+                                                        .primaryLightGrey,
+                                                    child: const Icon(
+                                                      LucideIcons.imageOff,
+                                                      color: AppColors.gray,
+                                                      size: 18,
+                                                    ),
+                                                  ),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                ],
+                                if (documents.isNotEmpty) ...[
+                                  Text(
+                                    'File Pendukung:',
+                                    style: AppTextStyles.bodySmall.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.textDark,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Column(
+                                    children: List.generate(documents.length, (
+                                      idx,
+                                    ) {
+                                      final url = documents[idx];
+                                      final uri = Uri.tryParse(url);
+                                      final name =
+                                          (uri != null &&
+                                              uri.pathSegments.isNotEmpty)
+                                          ? uri.pathSegments.last
+                                          : url.split('/').last;
+                                      final decodedName = Uri.decodeComponent(
+                                        name,
+                                      );
+                                      final extParts = decodedName.split('.');
+                                      final ext = extParts.length > 1
+                                          ? extParts.last.toLowerCase()
+                                          : '';
+
+                                      String displayName = decodedName;
+                                      if (!displayName.startsWith(
+                                        'build_match_',
+                                      )) {
+                                        final underscoreIndex = displayName
+                                            .indexOf('_');
+                                        if (underscoreIndex != -1 &&
+                                            underscoreIndex <
+                                                displayName.length - 1) {
+                                          displayName = displayName.substring(
+                                            underscoreIndex + 1,
+                                          );
+                                        }
+                                      }
+
+                                      final bool isEven = idx % 2 == 0;
+                                      final Color rowBgColor = isEven
+                                          ? AppColors.background
+                                          : Colors.transparent;
+
+                                      IconData fileIcon = LucideIcons.file;
+                                      Color fileIconColor = Colors.grey;
+                                      if (ext == 'pdf') {
+                                        fileIcon = LucideIcons.fileText;
+                                        fileIconColor = AppColors.error;
+                                      } else if (ext == 'docx' ||
+                                          ext == 'doc') {
+                                        fileIcon = LucideIcons.fileText;
+                                        fileIconColor = Colors.blue;
+                                      } else if (ext == 'xlsx' ||
+                                          ext == 'xls' ||
+                                          ext == 'csv') {
+                                        fileIcon = LucideIcons.fileSpreadsheet;
+                                        fileIconColor = Colors.green;
+                                      } else if (ext == 'zip' ||
+                                          ext == 'rar' ||
+                                          ext == '7z') {
+                                        fileIcon = LucideIcons.archive;
+                                        fileIconColor = Colors.amber;
+                                      }
+
+                                      String formattedDate = '';
+                                      try {
+                                        formattedDate = DateFormat(
+                                          'd MMMM yyyy',
+                                          'id',
+                                        ).format(milestone.updatedAt.toLocal());
+                                      } catch (_) {
+                                        formattedDate =
+                                            DateFormatter.formatDate(
+                                              milestone.updatedAt.toLocal(),
+                                            );
+                                      }
+
+                                      return Container(
+                                        margin: const EdgeInsets.only(
+                                          bottom: 4,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 10,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: rowBgColor,
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              fileIcon,
+                                              color: fileIconColor,
+                                              size: 24,
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: GestureDetector(
+                                                onTap: () async {
+                                                  final Uri fileUri = Uri.parse(
+                                                    url,
+                                                  );
+                                                  if (await canLaunchUrl(
+                                                    fileUri,
+                                                  )) {
+                                                    await launchUrl(
+                                                      fileUri,
+                                                      mode: LaunchMode
+                                                          .externalApplication,
+                                                    );
+                                                  } else {
+                                                    if (context.mounted) {
+                                                      ScaffoldMessenger.of(
+                                                        context,
+                                                      ).showSnackBar(
+                                                        const SnackBar(
+                                                          content: Text(
+                                                            'Tidak dapat membuka file',
+                                                          ),
+                                                          backgroundColor:
+                                                              AppColors.error,
+                                                        ),
+                                                      );
+                                                    }
+                                                  }
+                                                },
+                                                child: Text(
+                                                  displayName,
+                                                  style: AppTextStyles
+                                                      .bodyMedium
+                                                      .copyWith(
+                                                        color: AppColors
+                                                            .primaryBlue,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Text(
+                                              formattedDate,
+                                              style: AppTextStyles.caption
+                                                  .copyWith(
+                                                    color: AppColors
+                                                        .textSecondaryDark,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    }),
+                                  ),
+                                ],
+                              ];
+                            }()),
+                          ],
+                          // Due date
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Icon(
+                                LucideIcons.calendar,
+                                size: 12,
+                                color: AppColors.textSecondaryDark,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Target: ${milestone.dueDate}',
+                                style: AppTextStyles.caption.copyWith(
+                                  color: AppColors.textSecondaryDark,
+                                  fontSize: 11,
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      ],
-                      // Attachment photos
-                      if (milestone.attachmentUrls.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          'Bukti Foto',
-                          style: AppTextStyles.labelSmall.copyWith(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
-                            color: AppColors.textDark,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        SizedBox(
-                          height: 64,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            shrinkWrap: true,
-                            itemCount: milestone.attachmentUrls.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(width: 8),
-                            itemBuilder: (context, idx) {
-                              return ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.network(
-                                  milestone.attachmentUrls[idx],
-                                  width: 64,
-                                  height: 64,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Container(
-                                    width: 64,
-                                    height: 64,
-                                    color: AppColors.surfaceCream,
-                                    child: const Icon(
-                                      LucideIcons.image,
-                                      color: AppColors.primaryGrey,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                      // Due date
-                      const SizedBox(height: 8),
+                        ],
+                      ),
+                    ),
+                    // Payment strip (if has amount)
+                    if (milestone.amountDue > 0) _buildPaymentStrip(),
+                  ],
+                ),
+              ),
+              if (milestone.isUnderReview) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF7E6),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFFD591)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                       Row(
                         children: [
-                          Icon(
-                            LucideIcons.calendar,
-                            size: 12,
-                            color: AppColors.textSecondaryDark,
+                          const Icon(
+                            LucideIcons.info,
+                            color: Color(0xFFD48806),
+                            size: 16,
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 8),
                           Text(
-                            'Target: ${milestone.dueDate}',
-                            style: AppTextStyles.caption.copyWith(
-                              color: AppColors.textSecondaryDark,
-                              fontSize: 11,
+                            'Persetujuan Milestone',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: const Color(0xFFD48806),
                             ),
                           ),
                         ],
                       ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Mitra telah mengirimkan bukti penyelesaian milestone ini. Harap tinjau laporan dan foto bukti sebelum menyetujui.',
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.textDark,
+                          fontSize: 11,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      MainButton(
+                        text: 'TINJAU & SETUJUI',
+                        fontSize: 12,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        onPressed: onApprove,
+                      ),
                     ],
                   ),
                 ),
-                // Payment strip (if has amount)
-                if (milestone.amountDue > 0) _buildPaymentStrip(),
               ],
-            ),
+            ],
           ),
         ),
       ],
@@ -460,7 +1114,9 @@ class _TimelineItem extends StatelessWidget {
           ),
           BadgeWidget(
             text: milestone.isCompleted ? 'Lunas' : 'Menunggu',
-            textColor: milestone.isCompleted ? AppColors.success : AppColors.primary,
+            textColor: milestone.isCompleted
+                ? AppColors.success
+                : AppColors.primary,
             backgroundColor: milestone.isCompleted
                 ? AppColors.successBackground
                 : AppColors.surfaceSoft,
@@ -471,49 +1127,6 @@ class _TimelineItem extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Widget _buildIcon() {
-    if (milestone.isCompleted) {
-      return Container(
-        width: 24,
-        height: 24,
-        decoration: const BoxDecoration(
-          color: AppColors.success,
-          shape: BoxShape.circle,
-        ),
-        child: const Icon(Icons.check, color: Colors.white, size: 14),
-      );
-    } else if (milestone.isInProgress || milestone.isUnderReview) {
-      return Container(
-        width: 24,
-        height: 24,
-        decoration: const BoxDecoration(
-          color: AppColors.primary,
-          shape: BoxShape.circle,
-        ),
-        child: Center(
-          child: Text(
-            '$index',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      );
-    } else {
-      return Container(
-        width: 24,
-        height: 24,
-        decoration: BoxDecoration(
-          color: AppColors.primaryLightGrey,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.primaryGrey, width: 1.5),
-        ),
-      );
-    }
   }
 
   Widget _buildStatusBadge() {

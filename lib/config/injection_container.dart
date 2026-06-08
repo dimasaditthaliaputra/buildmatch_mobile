@@ -352,7 +352,10 @@ void initContractorDashboard() {
     () => GetContractorDashboardUseCase(repository: sl()),
   );
   sl.registerLazySingleton<ContractorDashboardRepository>(
-    () => ContractorDashboardRepositoryImpl(remoteDataSource: sl()),
+    () => ContractorDashboardRepositoryImpl(
+      remoteDataSource: sl(),
+      localStorageService: sl(),
+    ),
   );
   sl.registerLazySingleton<ContractorDashboardRemoteDataSource>(
     () => ContractorDashboardRemoteDataSourceImpl(),
@@ -565,7 +568,10 @@ void initClientDashboard() {
   sl.registerFactory(() => ClientDashboardBloc(getDashboardUseCase: sl()));
   sl.registerLazySingleton(() => GetClientDashboardUseCase(repository: sl()));
   sl.registerLazySingleton<ClientDashboardRepository>(
-    () => ClientDashboardRepositoryImpl(remoteDataSource: sl()),
+    () => ClientDashboardRepositoryImpl(
+      remoteDataSource: sl(),
+      localStorageService: sl(),
+    ),
   );
   sl.registerLazySingleton<ClientDashboardRemoteDataSource>(
     () => ClientDashboardRemoteDataSourceImpl(),
@@ -633,7 +639,10 @@ void initArchitectDashboard() {
     () => GetArchitectDashboardUseCase(repository: sl()),
   );
   sl.registerLazySingleton<ArchitectDashboardRepository>(
-    () => ArchitectDashboardRepositoryImpl(remoteDataSource: sl()),
+    () => ArchitectDashboardRepositoryImpl(
+      remoteDataSource: sl(),
+      localStorageService: sl(),
+    ),
   );
   sl.registerLazySingleton<ArchitectDashboardRemoteDataSource>(
     () => ArchitectDashboardRemoteDataSourceImpl(),
@@ -656,7 +665,10 @@ void initMilestoneContractorPage() {
 }
 
 void initClientMilestone() {
-  sl.registerFactory(() => ClientMilestoneBloc(getMilestonesUseCase: sl()));
+  sl.registerFactory(() => ClientMilestoneBloc(
+        getMilestonesUseCase: sl(),
+        getProjectDetailUseCase: sl(),
+      ));
   sl.registerLazySingleton(() => GetClientMilestonesUseCase(sl()));
   sl.registerLazySingleton<ClientMilestoneRepository>(
     () => ClientMilestoneRepositoryImpl(remoteDataSource: sl()),

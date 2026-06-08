@@ -15,10 +15,16 @@ class ClientProjectDetailEntity {
   final ClientProjectMitra mitra;
   final String status;
 
+  final String clientName;
+  final String clientAvatarUrl;
+
   final double progressPercent;
   final int completedMilestones;
   final int totalMilestones;
   final String timelineStatus;
+
+  final ClientProjectMitra? architect;
+  final ClientProjectMitra? contractor;
 
   const ClientProjectDetailEntity({
     required this.id,
@@ -36,6 +42,10 @@ class ClientProjectDetailEntity {
     this.files = const [],
     required this.mitra,
     required this.status,
+    this.clientName = 'Klien',
+    this.clientAvatarUrl = '',
+    this.architect,
+    this.contractor,
     this.progressPercent = 0.0,
     this.completedMilestones = 0,
     this.totalMilestones = 0,

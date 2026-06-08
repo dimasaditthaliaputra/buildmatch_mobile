@@ -18,6 +18,10 @@ class ClientProjectDetailModel extends ClientProjectDetailEntity {
     required super.files,
     required super.mitra,
     required super.status,
+    required super.clientName,
+    required super.clientAvatarUrl,
+    super.architect,
+    super.contractor,
     required super.progressPercent,
     required super.completedMilestones,
     required super.totalMilestones,
@@ -129,6 +133,31 @@ class ClientProjectDetailModel extends ClientProjectDetailEntity {
       }
     }
 
+    final clientMap = json['client'] as Map<String, dynamic>?;
+    final clientName = clientMap?['full_name'] as String? ?? 'Klien';
+    final clientAvatarUrl = clientMap?['avatar_url'] as String? ?? '';
+
+    final architectMap = json['architect'] as Map<String, dynamic>?;
+    final contractorMap = json['contractor'] as Map<String, dynamic>?;
+
+    final architect = architectMap == null ? null : ClientProjectMitra(
+      id: architectMap['id']?.toString() ?? '',
+      name: architectMap['full_name'] as String? ?? 'Belum Ditentukan',
+      role: 'Arsitek',
+      isVerified: _checkVerified(architectMap),
+      location: _parseCity(architectMap['address'] as String? ?? ''),
+      avatarUrl: architectMap['avatar_url'] as String? ?? 'https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=400',
+    );
+
+    final contractor = contractorMap == null ? null : ClientProjectMitra(
+      id: contractorMap['id']?.toString() ?? '',
+      name: contractorMap['full_name'] as String? ?? 'Belum Ditentukan',
+      role: 'Kontraktor',
+      isVerified: _checkVerified(contractorMap),
+      location: _parseCity(contractorMap['address'] as String? ?? ''),
+      avatarUrl: contractorMap['avatar_url'] as String? ?? 'https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=400',
+    );
+
     return ClientProjectDetailModel(
       id: (json['id'] ?? '').toString(),
       title: title,
@@ -145,6 +174,10 @@ class ClientProjectDetailModel extends ClientProjectDetailEntity {
       files: files,
       mitra: mitra,
       status: status,
+      clientName: clientName,
+      clientAvatarUrl: clientAvatarUrl,
+      architect: architect,
+      contractor: contractor,
       progressPercent: progressPercent,
       completedMilestones: completedMilestones,
       totalMilestones: totalMilestones,

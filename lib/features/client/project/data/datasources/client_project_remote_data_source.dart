@@ -101,6 +101,11 @@ class ClientProjectRemoteDataSourceImpl implements ClientProjectRemoteDataSource
           .from('projects')
           .select('''
             *,
+            client:client_id(
+              id,
+              full_name,
+              avatar_url
+            ),
             architect:architect_id(
               id,
               full_name,

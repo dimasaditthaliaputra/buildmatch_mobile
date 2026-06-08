@@ -94,6 +94,7 @@ import '../../features/client/mitra_portfolio/presentation/pages/portfolio_detai
 // Features - Client Milestone
 import '../../features/milestone/presentation/pages/client_milestone_page.dart';
 import '../../features/milestone/presentation/pages/client_milestone_timeline_page.dart';
+import '../../features/milestone/presentation/pages/milestone_report_page.dart';
 import '../../features/milestone/domain/entities/client_milestone_entity.dart';
 
 class AppRouter {
@@ -493,6 +494,14 @@ class AppRouter {
             projectLocation: extra['projectLocation'] as String? ?? '',
             milestones: milestones,
           );
+        },
+      ),
+      GoRoute(
+        path: '/client-milestone-report',
+        name: 'client-milestone-report',
+        builder: (context, state) {
+          final milestone = state.extra as ClientMilestoneEntity;
+          return ClientMilestoneReportPage(milestone: milestone);
         },
       ),
 

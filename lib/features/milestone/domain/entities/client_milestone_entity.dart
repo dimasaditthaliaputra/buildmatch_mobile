@@ -13,6 +13,9 @@ class ClientMilestoneEntity extends Equatable {
   final String status;
   final String? reportNotes;
   final List<String> attachmentUrls;
+  final double? latitude;
+  final double? longitude;
+  final String? uploadAddress;
   final String dueDate;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -28,6 +31,9 @@ class ClientMilestoneEntity extends Equatable {
     required this.status,
     this.reportNotes,
     required this.attachmentUrls,
+    this.latitude,
+    this.longitude,
+    this.uploadAddress,
     required this.dueDate,
     required this.createdAt,
     required this.updatedAt,
@@ -51,6 +57,9 @@ class ClientMilestoneEntity extends Equatable {
         status,
         reportNotes,
         attachmentUrls,
+        latitude,
+        longitude,
+        uploadAddress,
         dueDate,
         createdAt,
         updatedAt,
