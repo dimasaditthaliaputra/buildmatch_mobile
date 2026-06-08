@@ -9,4 +9,8 @@ class GetClientDashboardUseCase {
   Future<ClientDashboardEntity> call(String clientId) {
     return repository.getDashboardData(clientId);
   }
+
+  Future<ClientDashboardEntity?> getCached(String clientId) {
+    return repository.getCachedDashboardData(clientId);
+  }
 }

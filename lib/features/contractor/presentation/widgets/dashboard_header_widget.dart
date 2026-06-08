@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/screen_size.dart';
+import '../../../../core/widgets/cached_avatar.dart';
 
 class DashboardHeaderWidget extends StatelessWidget {
   final String contractorName;
@@ -84,36 +85,11 @@ class DashboardHeaderWidget extends StatelessWidget {
   }
 
   Widget _buildAvatar(BuildContext context) {
-    return Container(
-      width: context.widthPct(0.13), 
-      height: context.widthPct(0.13),
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppColors.textLight.withOpacity(0.2),
-        border: Border.all(color: AppColors.textLight.withOpacity(0.5), width: 2),
-      ),
-      child: avatarUrl != null
-          ? ClipOval(
-              child: Image.network(
-                avatarUrl!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => _buildAvatarFallback(),
-              ),
-            )
-          : _buildAvatarFallback(),
-    );
-  }
-
-  Widget _buildAvatarFallback() {
-    return Center(
-      child: Text(
-        contractorName.isNotEmpty ? contractorName[0].toUpperCase() : 'U',
-        style: const TextStyle(
-          color: AppColors.textLight,
-          fontWeight: FontWeight.bold,
-          fontSize: 18,
-        ),
-      ),
+    return CachedAvatar(
+      imageUrl: avatarUrl,
+      size: context.widthPct(0.13),
+      borderWidth: 2,
+      borderColor: AppColors.textLight.withOpacity(0.5),
     );
   }
 

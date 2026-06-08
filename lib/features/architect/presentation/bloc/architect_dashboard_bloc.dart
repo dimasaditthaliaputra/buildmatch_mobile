@@ -19,12 +19,20 @@ class ArchitectDashboardBloc
     LoadArchitectDashboard event,
     Emitter<ArchitectDashboardState> emit,
   ) async {
-    emit(const ArchitectDashboardLoading());
+    final cached = await getDashboardUseCase.getCached(event.architectId);
+    if (cached != null) {
+      emit(ArchitectDashboardLoaded(dashboard: cached));
+    } else {
+      emit(const ArchitectDashboardLoading());
+    }
+
     try {
       final dashboard = await getDashboardUseCase(event.architectId);
       emit(ArchitectDashboardLoaded(dashboard: dashboard));
     } catch (e) {
-      emit(ArchitectDashboardError(message: e.toString()));
+      if (cached == null) {
+        emit(ArchitectDashboardError(message: e.toString()));
+      }
     }
   }
 

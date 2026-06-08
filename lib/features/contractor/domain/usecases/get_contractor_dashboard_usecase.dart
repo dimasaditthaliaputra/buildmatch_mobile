@@ -9,4 +9,8 @@ class GetContractorDashboardUseCase {
   Future<ContractorDashboardEntity> call(String contractorId) async {
     return await repository.getDashboardData(contractorId);
   }
+
+  Future<ContractorDashboardEntity?> getCached(String contractorId) async {
+    return await repository.getCachedDashboardData(contractorId);
+  }
 }

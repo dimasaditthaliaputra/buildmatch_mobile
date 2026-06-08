@@ -11,4 +11,8 @@ class GetUserProfileUseCase {
   Future<Either<Failure, SettingUserEntity>> call() {
     return repository.getUserProfile();
   }
+
+  Either<Failure, SettingUserEntity>? getCached() {
+    return repository.getCachedUserProfile();
+  }
 }

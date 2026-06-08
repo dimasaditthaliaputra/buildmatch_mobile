@@ -19,12 +19,20 @@ class ContractorDashboardBloc
     LoadContractorDashboard event,
     Emitter<ContractorDashboardState> emit,
   ) async {
-    emit(const ContractorDashboardLoading());
+    final cached = await getDashboardUseCase.getCached(event.contractorId);
+    if (cached != null) {
+      emit(ContractorDashboardLoaded(dashboard: cached));
+    } else {
+      emit(const ContractorDashboardLoading());
+    }
+
     try {
       final dashboard = await getDashboardUseCase(event.contractorId);
       emit(ContractorDashboardLoaded(dashboard: dashboard));
     } catch (e) {
-      emit(ContractorDashboardError(message: e.toString()));
+      if (cached == null) {
+        emit(ContractorDashboardError(message: e.toString()));
+      }
     }
   }
 

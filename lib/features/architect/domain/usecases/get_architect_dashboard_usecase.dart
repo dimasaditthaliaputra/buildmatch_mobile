@@ -9,4 +9,8 @@ class GetArchitectDashboardUseCase {
   Future<ArchitectDashboardEntity> call(String architectId) async {
     return await repository.getDashboardData(architectId);
   }
+
+  Future<ArchitectDashboardEntity?> getCached(String architectId) async {
+    return await repository.getCachedDashboardData(architectId);
+  }
 }

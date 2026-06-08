@@ -1,3 +1,4 @@
+import 'package:buildmatch_mobile/features/setting/domain/entities/setting_user_entity.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/usecases/get_user_profile_usecase.dart';
 import '../../domain/usecases/update_user_profile_usecase.dart';
@@ -21,13 +22,38 @@ class SettingBloc extends Bloc<SettingEvent, SettingState> {
     LoadUserProfileEvent event,
     Emitter<SettingState> emit,
   ) async {
-    emit(const SettingLoading());
+    // 1. Get cached profile and emit immediately
+    final cachedResult = getUserProfileUseCase.getCached();
+    SettingUserEntity? cachedUser;
+    
+    if (cachedResult != null) {
+      cachedResult.fold(
+        (_) {},
+        (user) {
+          cachedUser = user;
+          emit(SettingLoaded(user: user));
+        },
+      );
+    }
 
+    // 2. Only show loading spinner if cache is not available
+    if (cachedUser == null) {
+      emit(const SettingLoading());
+    }
+
+    // 3. Fetch from remote/repository
     final result = await getUserProfileUseCase();
 
     result.fold(
-      (failure) => emit(SettingError(message: failure.message)),
-      (user) => emit(SettingLoaded(user: user)),
+      (failure) {
+        // If fetch failed but we have a cached user, keep showing the cached user.
+        if (cachedUser == null) {
+          emit(SettingError(message: failure.message));
+        }
+      },
+      (user) {
+        emit(SettingLoaded(user: user));
+      },
     );
   }
 

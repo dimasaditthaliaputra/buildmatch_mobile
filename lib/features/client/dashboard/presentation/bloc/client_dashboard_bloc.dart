@@ -17,12 +17,20 @@ class ClientDashboardBloc
     LoadClientDashboard event,
     Emitter<ClientDashboardState> emit,
   ) async {
-    emit(ClientDashboardLoading());
+    final cached = await getDashboardUseCase.getCached(event.clientId);
+    if (cached != null) {
+      emit(ClientDashboardLoaded(dashboard: cached));
+    } else {
+      emit(ClientDashboardLoading());
+    }
+
     try {
       final dashboard = await getDashboardUseCase(event.clientId);
       emit(ClientDashboardLoaded(dashboard: dashboard));
     } catch (e) {
-      emit(ClientDashboardError(message: e.toString()));
+      if (cached == null) {
+        emit(ClientDashboardError(message: e.toString()));
+      }
     }
   }
 

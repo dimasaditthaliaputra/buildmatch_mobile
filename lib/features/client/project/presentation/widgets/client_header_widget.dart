@@ -1,7 +1,9 @@
+import 'package:buildmatch_mobile/core/utils/screen_size.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
+import '../../../../../core/widgets/cached_avatar.dart';
 
 class ClientHeaderWidget extends StatelessWidget {
   final String clientName;
@@ -33,18 +35,18 @@ class ClientHeaderWidget extends StatelessWidget {
               children: [
                 Text(
                   greeting,
-                  style: AppTextStyles.bodyMedium.copyWith(
+                  style: AppTextStyles.heading2.copyWith(
                     color: AppColors.textLight,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    fontSize: context.widthPct(0.12).clamp(14.0,18.0),
                   ),
                 ),
                 Text(
                   clientName,
-                  style: AppTextStyles.heading3.copyWith(
+                  style: AppTextStyles.bodyMedium.copyWith(
                     color: AppColors.textLight,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    fontSize: context.widthPct(0.12).clamp(12.0, 16.0),
                   ),
                 ),
               ],
@@ -57,34 +59,11 @@ class ClientHeaderWidget extends StatelessWidget {
   }
 
   Widget _buildAvatar() {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppColors.textLight.withOpacity(0.25),
-        border:
-            Border.all(color: AppColors.textLight.withOpacity(0.5), width: 2),
-      ),
-      child: avatarUrl != null
-          ? ClipOval(
-              child: Image.network(
-                avatarUrl!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => _buildAvatarFallback(),
-              ),
-            )
-          : _buildAvatarFallback(),
-    );
-  }
-
-  Widget _buildAvatarFallback() {
-    return Center(
-      child: Icon(
-        Icons.person_rounded,
-        color: AppColors.textLight,
-        size: 24,
-      ),
+    return CachedAvatar(
+      imageUrl: avatarUrl,
+      size: 44,
+      borderWidth: 2,
+      borderColor: AppColors.textLight.withOpacity(0.5),
     );
   }
 

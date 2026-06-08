@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../../core/utils/screen_size.dart';
+import '../../../../../core/widgets/cached_avatar.dart';
 
 /// Displays the user avatar (header section of Setting page).
 class SettingProfileHeaderWidget extends StatelessWidget {
@@ -23,14 +23,9 @@ class SettingProfileHeaderWidget extends StatelessWidget {
 
     return Column(
       children: [
-        // ---- Avatar ----
         Container(
-          width: avatarRadius * 2,
-          height: avatarRadius * 2,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.surface,
-            border: Border.all(color: AppColors.surface, width: 4),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.15),
@@ -39,19 +34,15 @@ class SettingProfileHeaderWidget extends StatelessWidget {
               ),
             ],
           ),
-          child: ClipOval(
-            child: avatarUrl != null && avatarUrl!.isNotEmpty
-                ? Image.network(
-                    avatarUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, e, s) => _buildPlaceholder(avatarRadius),
-                  )
-                : _buildPlaceholder(avatarRadius),
+          child: CachedAvatar(
+            imageUrl: avatarUrl,
+            size: avatarRadius * 2,
+            borderWidth: 4,
+            borderColor: AppColors.surface,
           ),
         ),
         const SizedBox(height: 12),
 
-        // ---- Name ----
         Text(
           displayName.isEmpty ? 'Pengguna' : displayName,
           style: AppTextStyles.heading3.copyWith(
@@ -62,7 +53,6 @@ class SettingProfileHeaderWidget extends StatelessWidget {
         ),
         const SizedBox(height: 4),
 
-        // ---- Role badge ----
         Text(
           _roleLabel(roleId),
           style: AppTextStyles.bodyMedium.copyWith(
@@ -70,17 +60,6 @@ class SettingProfileHeaderWidget extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildPlaceholder(double radius) {
-    return Container(
-      color: AppColors.surfaceCream,
-      child: Icon(
-        LucideIcons.userRound,
-        size: radius,
-        color: AppColors.primaryLight,
-      ),
     );
   }
 
