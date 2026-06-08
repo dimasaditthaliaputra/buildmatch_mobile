@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../../config/injection_container.dart';
 import '../../../../../core/theme/app_colors.dart';
@@ -55,11 +56,14 @@ class _ProjectArchitectListPageState extends State<ProjectArchitectListPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const GlobalAppBar(
+      appBar: GlobalAppBar(
         title: 'Proyek',
         backgroundColor: AppColors.surface,
         showBackButton: true,
-        actions: [], 
+        onBackPressed: () {
+          context.push('/architect-dashboard'); 
+        },
+        actions: const [],
       ),
       body: Column(
         children: [
