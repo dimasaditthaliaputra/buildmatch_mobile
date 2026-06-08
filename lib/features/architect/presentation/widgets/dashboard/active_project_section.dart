@@ -8,6 +8,7 @@ import '../../../../../core/widgets/badge_widget.dart';
 import 'package:buildmatch_mobile/core/widgets/custom_progress_bar.dart';
 import 'package:buildmatch_mobile/core/widgets/section_header.dart';
 import '../../../../../core/widgets/global_card.dart';
+import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_list_entity.dart';
 
 import 'package:go_router/go_router.dart';
 
@@ -57,7 +58,21 @@ class ActiveProjectCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlobalCard(
+        return GestureDetector(
+      onTap: () {
+        context.pushNamed(
+          'milestone-architect',
+          extra: ArchitectProjectListEntity(
+            id: project.id,
+            name: project.name,
+            location: project.location,
+            startDate: DateTime.tryParse(project.startDate ?? '') ?? DateTime.now(),
+            clientName: '',
+            status: ProjectStatus.berjalan,
+          ),
+        );
+      },
+    child: GlobalCard(
       padding: const EdgeInsets.all(16),
       margin: const EdgeInsets.only(bottom: 4),
       backgroundColor: AppColors.surface,
@@ -151,6 +166,7 @@ class ActiveProjectCard extends StatelessWidget {
           ),
         ],
       ),
+    ),
     );
   }
 

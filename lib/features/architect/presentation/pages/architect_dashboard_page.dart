@@ -276,13 +276,18 @@ class _ArchitectDashboardPageState extends State<ArchitectDashboardPage> {
                       onSeeAll: () {
                         context.push('/architect-proyek-requests');
                       },
-                      onDetailTap: (listing) {
-                        context.push(
-                          '/architect-project-detail/${listing.id}',
-                          extra: true,
-                        );
-                      },
-                    ),
+                        onDetailTap: (listing) async {
+                          await context.push(
+                            '/architect-project-detail/${listing.id}',
+                            extra: true,
+                          );
+                          if (context.mounted) {
+                            context.read<ArchitectDashboardBloc>().add(
+                              const RefreshArchitectDashboard(architectId: 'current_user'),
+                            );
+                          }
+                        },
+                   ),
                   ),
 
                   const SizedBox(height: 16),
@@ -333,6 +338,7 @@ class _ArchitectDashboardPageState extends State<ArchitectDashboardPage> {
                   ),
 
                   const SizedBox(height: 24),
+                  SizedBox(height: MediaQuery.of(context).padding.bottom + 2),
                 ],
               ),
             ),
