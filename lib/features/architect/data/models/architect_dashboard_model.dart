@@ -14,8 +14,8 @@ class ArchitectDashboardModel extends ArchitectDashboardEntity {
 
   factory ArchitectDashboardModel.fromJson(Map<String, dynamic> json) {
     return ArchitectDashboardModel(
-      architectName: json['contractor_name'] ?? '',
-      architecRole: json['contractor_role'] ?? '',
+      architectName: json['architect_name'] ?? '',
+      architecRole: json['architect_role'] ?? '',
       avatarUrl: json['avatar_url'],
       financialSummary: FinancialSummaryModel.fromJson(
         json['financial_summary'] ?? {},
