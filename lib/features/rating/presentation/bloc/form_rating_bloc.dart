@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/constants/supabase_constants.dart';
 import '../../domain/entities/form_rating_entity.dart';
 import '../../domain/usecases/submit_form_rating.dart';
 import 'form_rating_event.dart';
@@ -72,9 +74,54 @@ class FormRatingBloc extends Bloc<FormRatingEvent, FormRatingState> {
       }
     }
 
+    String? clientImageUrl = event.clientImageUrl;
+    String clientName = event.clientName;
+
+    try {
+      final adminClient = SupabaseClient(
+        SupabaseConstants.url,
+        SupabaseConstants.anonKey,
+      );
+
+      final projectRes = await adminClient
+          .from('projects')
+          .select('client_id, architect_id, contractor_id')
+          .eq('id', event.clientId)
+          .single();
+
+      final String? projClientId = projectRes['client_id'] as String?;
+      final String? projArchitectId = projectRes['architect_id'] as String?;
+      final String? projContractorId = projectRes['contractor_id'] as String?;
+
+      String? revieweeId;
+      final target = targetRole.toLowerCase();
+      if (target == 'client') {
+        revieweeId = projClientId;
+      } else if (target == 'architect' || target == 'arsitek') {
+        revieweeId = projArchitectId;
+      } else if (target == 'contractor' || target == 'kontraktor') {
+        revieweeId = projContractorId;
+      }
+
+      if (revieweeId != null) {
+        final userRes = await adminClient
+            .from('users')
+            .select('full_name, avatar_url')
+            .eq('id', revieweeId)
+            .single();
+
+        clientName = userRes['full_name'] as String? ?? clientName;
+        clientImageUrl = userRes['avatar_url'] as String? ?? clientImageUrl;
+      }
+    } catch (e) {
+      debugPrint('Error fetching reviewee profile in FormRatingBloc: $e');
+    }
+
     emit(state.copyWith(
       role: targetRole,
       reviewerRole: reviewerRole,
+      clientName: clientName,
+      clientImageUrl: clientImageUrl,
       status: FormRatingStatus.initial,
     ));
   }

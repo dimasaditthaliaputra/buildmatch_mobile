@@ -547,12 +547,6 @@ class _ProjectDetailSkeleton extends StatelessWidget {
       right: 0,
       bottom: 0,
       child: Container(
-        padding: EdgeInsets.fromLTRB(
-          context.widthPct(0.04),
-          context.heightPct(0.015),
-          context.widthPct(0.04),
-          context.heightPct(0.034),
-        ),
         decoration: BoxDecoration(
           color: AppColors.background,
           boxShadow: [
@@ -563,14 +557,23 @@ class _ProjectDetailSkeleton extends StatelessWidget {
             ),
           ],
         ),
-        child: GlobalSkeleton(
-          borderRadius: 24,
-          child: Container(
-            width: double.infinity,
-            height: context.heightPct(0.06).clamp(48.0, 56.0),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(24),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: context.widthPct(0.04),
+              vertical: context.heightPct(0.015),
+            ),
+            child: GlobalSkeleton(
+              borderRadius: 24,
+              child: Container(
+                width: double.infinity,
+                height: context.heightPct(0.06).clamp(48.0, 56.0),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+              ),
             ),
           ),
         ),
@@ -1212,12 +1215,6 @@ class _ProjectDetailContent extends StatelessWidget {
       right: 0,
       bottom: 0,
       child: Container(
-        padding: EdgeInsets.fromLTRB(
-          context.widthPct(0.04),
-          context.heightPct(0.015),
-          context.widthPct(0.04),
-          context.heightPct(0.034),
-        ),
         decoration: BoxDecoration(
           color: AppColors.background,
           boxShadow: [
@@ -1228,17 +1225,26 @@ class _ProjectDetailContent extends StatelessWidget {
             ),
           ],
         ),
-        child: SizedBox(
-          width: double.infinity,
-          child: MainButton(
-            text: buttonText,
-            borderRadius: 24,
-            fontSize: btnFontSize,
-            padding: EdgeInsets.symmetric(vertical: btnVertPad),
-            onPressed: onPressed,
-            backgroundColor: (effectiveIsFromRequest && project.hasSubmittedBid)
-                ? AppColors.primary.withOpacity(0.4)
-                : null,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: context.widthPct(0.04),
+              vertical: context.heightPct(0.015),
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: MainButton(
+                text: buttonText,
+                borderRadius: 24,
+                fontSize: btnFontSize,
+                padding: EdgeInsets.symmetric(vertical: btnVertPad),
+                onPressed: onPressed,
+                backgroundColor: (effectiveIsFromRequest && project.hasSubmittedBid)
+                    ? AppColors.primary.withOpacity(0.4)
+                    : null,
+              ),
+            ),
           ),
         ),
       ),
