@@ -10,6 +10,13 @@ class ProgressModel extends ProgressEntity {
     required super.paymentStatus,
     required super.paymentAmount,
     super.reportNote = '',
+    super.parentProgressId,
+    super.revisionDescription,
+    super.status,
+    super.reportedBy,
+    super.latitude,
+    super.longitude,
+    super.uploadAddress,
   });
 
   factory ProgressModel.fromJson(Map<String, dynamic> json) {
@@ -25,6 +32,13 @@ class ProgressModel extends ProgressEntity {
       paymentAmount: (json['payment_amount'] ?? json['paymentAmount'] ?? 0)
           .toInt(),
       reportNote: json['report_notes'] ?? json['reportNote'] ?? '',
+      parentProgressId: json['parent_progress_id'] as String?,
+      revisionDescription: json['revision_description'] as String?,
+      status: json['status'] as String?,
+      reportedBy: json['reported_by'] as String?,
+      latitude: json['latitude'] != null ? (json['latitude'] as num).toDouble() : null,
+      longitude: json['longitude'] != null ? (json['longitude'] as num).toDouble() : null,
+      uploadAddress: json['upload_address'] as String?,
     );
   }
 
@@ -38,6 +52,13 @@ class ProgressModel extends ProgressEntity {
       'paymentStatus': paymentStatus,
       'paymentAmount': paymentAmount,
       'reportNote': reportNote,
+      'parent_progress_id': parentProgressId,
+      'revision_description': revisionDescription,
+      'status': status,
+      'reported_by': reportedBy,
+      'latitude': latitude,
+      'longitude': longitude,
+      'upload_address': uploadAddress,
     };
   }
 }

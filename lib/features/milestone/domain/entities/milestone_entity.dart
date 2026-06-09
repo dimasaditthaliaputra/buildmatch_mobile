@@ -13,6 +13,12 @@ class MilestoneEntity extends Equatable {
   final List<ProgressEntity>? progressList;
   final double completionPercentage;
   final String reportNote;
+  final String? parentMilestoneId;
+  final String? revisionDescription;
+  final String? reportedBy;
+  final double? latitude;
+  final double? longitude;
+  final String? uploadAddress;
 
   const MilestoneEntity({
     required this.id,
@@ -26,6 +32,12 @@ class MilestoneEntity extends Equatable {
     this.progressList,
     required this.completionPercentage,
     this.reportNote = '',
+    this.parentMilestoneId,
+    this.revisionDescription,
+    this.reportedBy,
+    this.latitude,
+    this.longitude,
+    this.uploadAddress,
   });
 
   @override
@@ -41,5 +53,11 @@ class MilestoneEntity extends Equatable {
         progressList,
         completionPercentage,
         reportNote,
+        parentMilestoneId,
+        revisionDescription,
+        reportedBy,
+        latitude,
+        longitude,
+        uploadAddress,
       ];
 }

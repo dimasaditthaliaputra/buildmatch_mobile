@@ -1,7 +1,5 @@
 import 'dart:ui' show PathMetric;
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -11,22 +9,27 @@ import '../../../../core/widgets/badge_widget.dart';
 import '../../../../core/widgets/custom_progress_bar.dart';
 import '../../../../core/widgets/global_card.dart';
 import '../../domain/entities/milestone_entity.dart';
+import '../../domain/entities/progress_entity.dart';
 import 'milestone_progress_item_widget.dart';
 import 'photo_with_location_overlay_widget.dart';
-import 'package:geolocator/geolocator.dart';
-import 'package:geocoding/geocoding.dart';
+import 'revision_request_card.dart';
 import '../pages/milestone_proof_page.dart';
-import '../bloc/milestone_contractor_bloc.dart';
-import '../bloc/milestone_contractor_event.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 class MilestoneTimelineItemWidget extends StatefulWidget {
   final MilestoneEntity milestone;
   final bool isLast;
   final bool showGradientLine;
   final String? projectLocation;
-  final String? projectId;
   final int? phaseNumber;
+  final VoidCallback? onAddProgressPressed;
+  final void Function(
+    List<String> combinedEvidence,
+    String reportNote,
+    double percentage,
+    LocationMetadata? locationMetadata,
+  )? onSaveProof;
+  final void Function(String revisionProgressId, String parentProgressId)? onProgressRevisionCompleted;
+  final List<MilestoneEntity> revisions;
 
   const MilestoneTimelineItemWidget({
     super.key,
@@ -34,8 +37,11 @@ class MilestoneTimelineItemWidget extends StatefulWidget {
     this.isLast = false,
     this.showGradientLine = false,
     this.projectLocation,
-    this.projectId,
     this.phaseNumber,
+    this.onAddProgressPressed,
+    this.onSaveProof,
+    this.onProgressRevisionCompleted,
+    this.revisions = const [],
   });
 
   @override
@@ -47,7 +53,6 @@ class _MilestoneTimelineItemWidgetState
     extends State<MilestoneTimelineItemWidget> {
   late List<String> _localPhotos;
   final Map<String, LocationMetadata> _photoLocations = {};
-  bool _isLocating = false;
   String _reportNote = '';
   final List<PlatformFile> _uploadedFiles = [];
 
@@ -71,6 +76,22 @@ class _MilestoneTimelineItemWidgetState
   void _parseAttachments(List<String> attachments) {
     _localPhotos = [];
     _uploadedFiles.clear();
+    _photoLocations.clear();
+    
+    LocationMetadata? dbLocation;
+    if (widget.milestone.latitude != null && widget.milestone.longitude != null) {
+      dbLocation = LocationMetadata(
+        latitude: widget.milestone.latitude.toString(),
+        longitude: widget.milestone.longitude.toString(),
+        jalan: widget.milestone.uploadAddress ?? 'Koordinat Terdeteksi',
+        kelurahan: '',
+        kecamatan: '',
+        kabupaten: '',
+        provinsi: '',
+        negara: '',
+      );
+    }
+
     for (var attachment in attachments) {
       final ext = attachment.toLowerCase();
       if (ext.endsWith('.pdf') || ext.endsWith('.doc') || ext.endsWith('.docx') || ext.endsWith('.xls') || ext.endsWith('.xlsx')) {
@@ -90,213 +111,13 @@ class _MilestoneTimelineItemWidgetState
         _uploadedFiles.add(PlatformFile(name: decodedName, size: 0, path: attachment));
       } else {
         _localPhotos.add(attachment);
-      }
-    }
-  }
-
-  LocationMetadata _getCoordinatesForLocation(String? location) {
-    final loc = (location ?? '').toLowerCase();
-    if (loc.contains('bali')) {
-      return const LocationMetadata(
-        latitude: '-8.506854',
-        longitude: '115.262482',
-        jalan: 'Jl. Raya Ubud No. 15',
-        kelurahan: 'Ubud',
-        kecamatan: 'Ubud',
-        kabupaten: 'Gianyar',
-        provinsi: 'Bali',
-        negara: 'Indonesia',
-      );
-    } else if (loc.contains('jakarta')) {
-      return const LocationMetadata(
-        latitude: '-6.273891',
-        longitude: '106.821487',
-        jalan: 'Jl. Pejaten Barat No. 22',
-        kelurahan: 'Pejaten Barat',
-        kecamatan: 'Pasar Minggu',
-        kabupaten: 'Jakarta Selatan',
-        provinsi: 'DKI Jakarta',
-        negara: 'Indonesia',
-      );
-    } else if (loc.contains('tangerang') || loc.contains('bsd')) {
-      return const LocationMetadata(
-        latitude: '-6.300582',
-        longitude: '106.671379',
-        jalan: 'Jl. BSD Grand Boulevard No. 1',
-        kelurahan: 'Sampora',
-        kecamatan: 'Cisauk',
-        kabupaten: 'Tangerang',
-        provinsi: 'Banten',
-        negara: 'Indonesia',
-      );
-    } else {
-      // Default: Malang
-      return const LocationMetadata(
-        latitude: '-7.942426',
-        longitude: '112.615632',
-        jalan: 'Jl. Soekarno Hatta No. 9',
-        kelurahan: 'Jatimulyo',
-        kecamatan: 'Lowokwaru',
-        kabupaten: 'Kota Malang',
-        provinsi: 'Jawa Timur',
-        negara: 'Indonesia',
-      );
-    }
-  }
-
-  Future<LocationMetadata> _getCurrentLocation() async {
-    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      throw 'Location services are disabled.';
-    }
-
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
-        throw 'Location permission denied.';
-      }
-    }
-
-    if (permission == LocationPermission.deniedForever) {
-      throw 'Location permission permanently denied.';
-    }
-
-    final Position position = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 8),
-      ),
-    );
-
-    try {
-      final List<Placemark> placemarks = await placemarkFromCoordinates(
-        position.latitude,
-        position.longitude,
-      );
-
-      if (placemarks.isNotEmpty) {
-        final Placemark place = placemarks.first;
-        final String jalan =
-            place.street ?? place.name ?? 'Jl. Tidak Diketahui';
-        final String kelurahan = place.subLocality ?? 'Tidak Diketahui';
-        final String kecamatan = place.locality ?? 'Tidak Diketahui';
-        final String kabupaten =
-            place.subAdministrativeArea ?? 'Tidak Diketahui';
-        final String provinsi = place.administrativeArea ?? 'Tidak Diketahui';
-        final String negara = place.country ?? 'Indonesia';
-
-        return LocationMetadata(
-          latitude: position.latitude.toStringAsFixed(6),
-          longitude: position.longitude.toStringAsFixed(6),
-          jalan: jalan,
-          kelurahan: kelurahan,
-          kecamatan: kecamatan,
-          kabupaten: kabupaten,
-          provinsi: provinsi,
-          negara: negara,
-        );
-      }
-    } catch (_) {}
-
-    return LocationMetadata(
-      latitude: position.latitude.toStringAsFixed(6),
-      longitude: position.longitude.toStringAsFixed(6),
-      jalan: 'Koordinat GPS Terdeteksi',
-      kelurahan: 'Koordinat Terdeteksi',
-      kecamatan: 'Koordinat Terdeteksi',
-      kabupaten: 'Koordinat Terdeteksi',
-      provinsi: 'Koordinat Terdeteksi',
-      negara: 'Indonesia',
-    );
-  }
-
-  Future<void> _onUploadPressed() async {
-    final ImagePicker picker = ImagePicker();
-    try {
-      final XFile? image = await picker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 80,
-      );
-      if (image == null) return;
-
-      if (!mounted) return;
-
-      setState(() {
-        _isLocating = true;
-      });
-
-      // Show temporary loading indicator
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Row(
-            children: [
-              SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2,
-                ),
-              ),
-              SizedBox(width: 12),
-              Text('Memperoleh lokasi GPS...'),
-            ],
-          ),
-          duration: Duration(milliseconds: 1500),
-        ),
-      );
-
-      LocationMetadata coords;
-      try {
-        coords = await _getCurrentLocation();
-      } catch (e) {
-        final fallback = _getCoordinatesForLocation(widget.projectLocation);
-        coords = fallback;
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Gagal mengambil GPS real-time ($e). Menggunakan lokasi default proyek.',
-              ),
-              backgroundColor: Colors.orangeAccent,
-              duration: const Duration(seconds: 4),
-            ),
-          );
+        if (dbLocation != null) {
+          _photoLocations[attachment] = dbLocation;
         }
       }
-
-      if (mounted) {
-        setState(() {
-          _localPhotos.add(image.path);
-          _photoLocations[image.path] = coords;
-          _isLocating = false;
-        });
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Foto bukti berhasil diambil!\nKoordinat: Lat: ${coords.latitude}, Lng: ${coords.longitude}',
-            ),
-            backgroundColor: AppColors.success,
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLocating = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal membuka kamera atau mengambil lokasi: $e'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -344,26 +165,53 @@ class _MilestoneTimelineItemWidgetState
                           ),
                         ),
                         const SizedBox(height: 12),
-                        ...widget.milestone.progressList!.asMap().entries.map((entry) {
-                          final index = entry.key;
-                          final progress = entry.value;
-                          final previousPercentage = index > 0 
-                              ? widget.milestone.progressList![index - 1].percentage 
-                              : 0.0;
-                          final increment = progress.percentage - previousPercentage;
-                          
-                          return MilestoneProgressItemWidget(
-                            progress: progress,
-                            projectLocation: widget.projectLocation,
-                            incrementPercentage: increment.clamp(0.0, 1.0),
-                          );
-                        }),
+                        ...(() {
+                          final parentProgresses = widget.milestone.progressList?.where((p) => p.parentProgressId == null).toList() ?? [];
+
+                          return parentProgresses.asMap().entries.map((entry) {
+                            final index = entry.key;
+                            final progress = entry.value;
+                            final previousPercentage = index > 0 
+                                ? parentProgresses[index - 1].percentage 
+                                : 0.0;
+                            final increment = progress.percentage - previousPercentage;
+
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                MilestoneProgressItemWidget(
+                                  progress: progress,
+                                  projectLocation: widget.projectLocation,
+                                  incrementPercentage: increment.clamp(0.0, 1.0),
+                                  ),
+                                ...(widget.milestone.progressList?.where((p) => p.parentProgressId == progress.id) ?? []).map((revision) {
+                                  return Padding(
+                                    padding: const EdgeInsets.only(left: 16.0, bottom: 8.0),
+                                    child: RevisionRequestCard(
+                                      title: 'Revisi Progres',
+                                      description: revision.revisionDescription?.isNotEmpty == true
+                                          ? revision.revisionDescription!
+                                          : 'Klien meminta revisi progres.',
+                                      isRejected: revision.status == 'REJECTED' || revision.status == 'rejected',
+                                      onChatPressed: () {
+                                        // Generic chat push pattern
+                                      },
+                                      onRevisionCompleted: () {
+                                        widget.onProgressRevisionCompleted?.call(revision.id, progress.id);
+                                      },
+                                    ),
+                                  );
+                                }).toList(),
+                              ],
+                            );
+                          }).toList();
+                        })(),
                         if (widget.milestone.status != 'SELESAI' && 
                             widget.milestone.status != 'BELUM MULAI' &&
                             (widget.milestone.progressList!.isEmpty || 
                              widget.milestone.progressList!
-                                .map((p) => (p.percentage * 100).round())
-                                .reduce((a, b) => a > b ? a : b) < 100))
+                                .where((p) => p.parentProgressId == null)
+                                .fold(0.0, (max, p) => p.percentage > max ? p.percentage : max) < 1.0))
                           _buildAddProgressButton(context),
                       ],
                     ],
@@ -393,7 +241,7 @@ class _MilestoneTimelineItemWidgetState
         ),
         child: const Icon(Icons.check, color: AppColors.surface, size: 16),
       );
-    } else if (widget.milestone.status == 'MENUNGGU' || widget.milestone.status == 'IN PROGRESS') {
+    } else if (widget.milestone.status == 'MENUNGGU' || widget.milestone.status == 'IN PROGRESS' || widget.milestone.status == 'REJECTED') {
       return Container(
         width: 24,
         height: 24,
@@ -440,9 +288,12 @@ class _MilestoneTimelineItemWidgetState
   }
 
   Color _getTimelineLineColor() {
-    if (widget.milestone.status == 'SELESAI') return AppColors.success;
-    if (widget.milestone.status == 'MENUNGGU' || widget.milestone.status == 'IN PROGRESS') return AppColors.primaryLight;
-    return AppColors.primaryLightGrey;
+      if (widget.milestone.status == 'SELESAI') {
+        return AppColors.success;
+      } else if (widget.milestone.status == 'MENUNGGU' || widget.milestone.status == 'IN PROGRESS' || widget.milestone.status == 'REJECTED') {
+        return AppColors.primary;
+      }
+      return AppColors.primaryLightGrey;
   }
 
   BoxDecoration _getLineDecoration() {
@@ -488,11 +339,24 @@ class _MilestoneTimelineItemWidgetState
             Expanded(
               child: Text(
                 widget.milestone.title,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: AppColors.primaryBlack,
-                ),
+                style: () {
+                  if (widget.milestone.status == 'SELESAI') {
+                    return AppTextStyles.bodyMedium.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    );
+                  } else if (widget.milestone.status == 'MENUNGGU' || widget.milestone.status == 'IN PROGRESS' || widget.milestone.status == 'REJECTED') {
+                    return AppTextStyles.bodyMedium.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary,
+                    );
+                  }
+                  return AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: AppColors.primaryBlack,
+                  );
+                }(),
               ),
             ),
             _buildStatusBadge(),
@@ -506,7 +370,7 @@ class _MilestoneTimelineItemWidgetState
           style: AppTextStyles.bodySmall.copyWith(
             fontWeight: FontWeight.w600,
             fontSize: 12,
-            color: (widget.milestone.status == 'MENUNGGU' || widget.milestone.status == 'IN PROGRESS') ? AppColors.textDark : AppColors.surfaceBeige,
+            color: (widget.milestone.status == 'MENUNGGU' || widget.milestone.status == 'IN PROGRESS' || widget.milestone.status == 'REJECTED') ? AppColors.textDark : AppColors.surfaceBeige,
           ),
         ),
         const SizedBox(height: 8),
@@ -691,7 +555,6 @@ class _MilestoneTimelineItemWidgetState
         const SizedBox(height: 12),
         GestureDetector(
           onTap: () {
-            final bloc = context.read<MilestoneContractorBloc>();
             Navigator.push(
               context,
               MaterialPageRoute(
@@ -720,14 +583,13 @@ class _MilestoneTimelineItemWidgetState
                       combinedEvidence.add(file.path ?? file.name);
                     }
 
-                    bloc.add(
-                      SaveMilestoneProof(
-                        milestoneId: widget.milestone.id,
-                        evidencePhotos: combinedEvidence,
-                        reportNote: _reportNote,
-                        completionPercentage: percentage,
-                        projectId: widget.projectId,
-                      ),
+                    final firstPhotoLocation = updatedLocations.values.firstOrNull;
+
+                    widget.onSaveProof?.call(
+                      combinedEvidence,
+                      _reportNote,
+                      percentage,
+                      firstPhotoLocation,
                     );
                   },
                 ),
@@ -758,146 +620,6 @@ class _MilestoneTimelineItemWidgetState
     );
   }
 
-  Widget _buildPhotoItem(BuildContext context, String photo) {
-    final LocationMetadata? location = _photoLocations[photo];
-
-    return PhotoWithLocationOverlayWidget(
-      photoPath: photo,
-      location: location,
-      width: 60,
-      height: 60,
-      isThumbnail: true,
-      onTap: () => _showPhotoDetailDialog(context, photo, location),
-    );
-  }
-
-  Widget _buildUploadButton(BuildContext context) {
-    return GestureDetector(
-      onTap: _isLocating ? null : _onUploadPressed,
-      child: Container(
-        width: 60,
-        height: 60,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: AppColors.primaryLightGrey,
-            style: BorderStyle.solid,
-          ),
-        ),
-        child: _isLocating
-            ? const Center(
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      AppColors.primary,
-                    ),
-                  ),
-                ),
-              )
-            : Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.camera_alt_outlined,
-                    color: AppColors.textSecondary,
-                    size: 20,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'KAMERA',
-                    style: AppTextStyles.labelSmall.copyWith(
-                      fontSize: 8,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-      ),
-    );
-  }
-
-  void _showPhotoDetailDialog(
-    BuildContext context,
-    String photo,
-    LocationMetadata? location,
-  ) {
-    showDialog(
-      context: context,
-      useSafeArea: false,
-      builder: (BuildContext dialogContext) {
-        return Dialog.fullscreen(
-          backgroundColor: Colors.black,
-          child: Stack(
-            children: [
-              // Photo viewer
-              Center(
-                child: InteractiveViewer(
-                  child: PhotoWithLocationOverlayWidget(
-                    photoPath: photo,
-                    location: location ?? _getCoordinatesForLocation(widget.projectLocation),
-                    width: MediaQuery.of(context).size.width,
-                    height: MediaQuery.of(context).size.height,
-                    isThumbnail: false,
-                  ),
-                ),
-              ),
-              // Top Bar with Close button
-              SafeArea(
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white, size: 28),
-                      onPressed: () => Navigator.of(dialogContext).pop(),
-                    ),
-                  ),
-                ),
-              ),
-              // Bottom Bar with Delete button
-              if (!photo.startsWith('assets/') && widget.milestone.status != 'SELESAI')
-                SafeArea(
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 24.0),
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          Navigator.of(dialogContext).pop();
-                          setState(() {
-                            _localPhotos.remove(photo);
-                            _photoLocations.remove(photo);
-                          });
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Foto bukti berhasil dihapus'),
-                              duration: Duration(seconds: 2),
-                            ),
-                          );
-                        },
-                        icon: const Icon(Icons.delete_outline, color: Colors.white),
-                        label: const Text('Hapus Foto', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.redAccent,
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
 
   Widget _buildAddProgressButton(BuildContext context) {
     final bool hasPendingPayment =
@@ -918,21 +640,8 @@ class _MilestoneTimelineItemWidgetState
                 ),
               );
             }
-          : () async {
-              await context.push(
-                '/contractor-add-progres',
-                extra: {
-                  'milestone_id': widget.milestone.id,
-                  'progresSebelumnya': widget.milestone.completionPercentage,
-                  'paymentAmount': widget.milestone.paymentAmount,
-                  'isConstruction': widget.milestone.isConstruction,
-                },
-              );
-              if (widget.projectId != null && context.mounted) {
-                context.read<MilestoneContractorBloc>().add(
-                      LoadMilestoneContractorData(projectId: widget.projectId!),
-                    );
-              }
+          : () {
+              widget.onAddProgressPressed?.call();
             },
       child: CustomPaint(
         foregroundPainter: DashedBorderPainter(

@@ -11,6 +11,7 @@ class ContractorProjectDetailEntity extends ContractorProjectRequestEntity {
   final String avgWorkDays;
   final ContractorProjectClient client;
   final bool hasSubmittedBid;
+  final double totalNilaiKontrak;
 
   const ContractorProjectDetailEntity({
     required super.id,
@@ -34,6 +35,7 @@ class ContractorProjectDetailEntity extends ContractorProjectRequestEntity {
     this.avgWorkDays = '',
     required this.client,
     this.hasSubmittedBid = false,
+    this.totalNilaiKontrak = 0.0,
   });
 }
 
@@ -52,12 +54,14 @@ class ContractorProjectFile {
 }
 
 class ContractorProjectClient {
+  final String id;
   final String name;
   final String avatarColor;
   final bool isVerified;
   final String location;
 
   const ContractorProjectClient({
+    required this.id,
     required this.name,
     required this.avatarColor,
     this.isVerified = false,

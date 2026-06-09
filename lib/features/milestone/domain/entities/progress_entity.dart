@@ -9,6 +9,13 @@ class ProgressEntity extends Equatable {
   final String paymentStatus; // e.g., 'LUNAS', 'MENUNGGU'
   final int paymentAmount;
   final String reportNote;
+  final String? parentProgressId;
+  final String? revisionDescription;
+  final String? status;
+  final String? reportedBy;
+  final double? latitude;
+  final double? longitude;
+  final String? uploadAddress;
 
   const ProgressEntity({
     required this.id,
@@ -19,6 +26,13 @@ class ProgressEntity extends Equatable {
     required this.paymentStatus,
     required this.paymentAmount,
     this.reportNote = '',
+    this.parentProgressId,
+    this.revisionDescription,
+    this.status,
+    this.reportedBy,
+    this.latitude,
+    this.longitude,
+    this.uploadAddress,
   });
 
   @override
@@ -31,5 +45,12 @@ class ProgressEntity extends Equatable {
     paymentStatus,
     paymentAmount,
     reportNote,
+    parentProgressId,
+    revisionDescription,
+    status,
+    reportedBy,
+    latitude,
+    longitude,
+    uploadAddress,
   ];
 }

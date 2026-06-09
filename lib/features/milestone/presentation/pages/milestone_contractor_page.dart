@@ -16,7 +16,10 @@ import '../../../contractor/domain/entities/contractor_project_list_entity.dart'
 import '../widgets/milestone_document_widget.dart';
 import '../widgets/milestone_header_widget.dart';
 import '../widgets/milestone_timeline_item_widget.dart';
+import '../widgets/revision_request_card.dart';
 import '../../../../core/widgets/global_skeleton.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../features/inbox/domain/usecases/get_or_create_chat_room_usecase.dart';
 
 class MilestoneContractorProvider extends StatelessWidget {
   final ContractorProjectListEntity? project;
@@ -106,7 +109,12 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
         } else if (state is MilestoneContractorError) {
           bodyWidget = Center(child: Text('Error: ${state.message}'));
         } else if (state is MilestoneContractorLoaded) {
-          var milestones = state.milestones;
+          var allMilestones = state.milestones;
+
+          // Group by parentMilestoneId
+          var milestones = allMilestones
+              .where((m) => m.parentMilestoneId == null)
+              .toList();
 
           if (widget.project?.status == ProjectStatus.selesai) {
             milestones = milestones.map((m) {
@@ -198,14 +206,22 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                   text: 'Buat Milestone',
                   icon: Icons.add_circle_outline,
                   backgroundColor: AppColors.primary,
-                  onPressed: () {
-                    context.push(
+                  onPressed: () async {
+                    await context.push(
                       '/contractor-milestone-form',
                       extra: {
                         'projectId': widget.project?.id ?? '',
-                        'totalNilaiKontrak': 0.0,
+                        'totalNilaiKontrak':
+                            widget.project?.totalNilaiKontrak ?? 0.0,
                       },
                     );
+                    if (context.mounted) {
+                      context.read<MilestoneContractorBloc>().add(
+                        LoadMilestoneContractorData(
+                          projectId: widget.project?.id,
+                        ),
+                      );
+                    }
                   },
                 ),
               ),
@@ -216,7 +232,8 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
             int activeIndex = -1;
             for (int i = 0; i < milestones.length; i++) {
               if (milestones[i].status == 'MENUNGGU' ||
-                  milestones[i].status == 'IN PROGRESS') {
+                  milestones[i].status == 'IN PROGRESS' ||
+                  milestones[i].status == 'REJECTED') {
                 activeMilestone = milestones[i];
                 activeIndex = i;
                 break;
@@ -300,13 +317,126 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                               }
                             }
 
-                            return MilestoneTimelineItemWidget(
-                              milestone: milestone,
-                              isLast: isLast,
-                              showGradientLine: showGradientLine,
-                              projectLocation: widget.project?.location,
-                              projectId: widget.project?.id,
-                              phaseNumber: index + 1,
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                MilestoneTimelineItemWidget(
+                                  milestone: milestone,
+                                  isLast: isLast,
+                                  showGradientLine: showGradientLine,
+                                  projectLocation: widget.project?.location,
+                                  phaseNumber: index + 1,
+                                  onAddProgressPressed: () async {
+                                    await context.push(
+                                      '/contractor-add-progres',
+                                      extra: {
+                                        'milestone_id': milestone.id,
+                                        'progresSebelumnya':
+                                            milestone.completionPercentage,
+                                        'paymentAmount':
+                                            milestone.paymentAmount,
+                                        'isConstruction':
+                                            milestone.isConstruction,
+                                      },
+                                    );
+                                    if (widget.project?.id != null &&
+                                        context.mounted) {
+                                      context
+                                          .read<MilestoneContractorBloc>()
+                                          .add(
+                                            LoadMilestoneContractorData(
+                                              projectId: widget.project!.id,
+                                            ),
+                                          );
+                                    }
+                                  },
+                                  onSaveProof:
+                                      (
+                                        combinedEvidence,
+                                        reportNote,
+                                        percentage,
+                                        locationMetadata,
+                                      ) {
+                                        context
+                                            .read<MilestoneContractorBloc>()
+                                            .add(
+                                              SaveMilestoneProof(
+                                                milestoneId: milestone.id,
+                                                evidencePhotos:
+                                                    combinedEvidence,
+                                                reportNote: reportNote,
+                                                completionPercentage:
+                                                    percentage,
+                                                projectId: widget.project?.id,
+                                                latitude: locationMetadata?.latitude != null ? double.tryParse(locationMetadata!.latitude) : null,
+                                                longitude: locationMetadata?.longitude != null ? double.tryParse(locationMetadata!.longitude) : null,
+                                                uploadAddress: locationMetadata?.formattedAddress,
+                                              ),
+                                            );
+                                      },
+                                  onProgressRevisionCompleted:
+                                      (revisionProgressId, parentProgressId) {
+                                        context
+                                            .read<MilestoneContractorBloc>()
+                                            .add(
+                                              MarkProgressRevisionCompleted(
+                                                revisionProgressId: revisionProgressId,
+                                                parentProgressId: parentProgressId,
+                                                projectId: widget.project?.id,
+                                              ),
+                                            );
+                                      },
+                                ),
+                                ...allMilestones
+                                    .where((rev) => rev.parentMilestoneId == milestone.id)
+                                    .map((revision) {
+                                  return Padding(
+                                    padding: const EdgeInsets.only(left: 42, bottom: 24),
+                                    child: RevisionRequestCard(
+                                      title: 'Revisi Diminta Klien',
+                                      description: revision.revisionDescription?.isNotEmpty == true
+                                          ? revision.revisionDescription!
+                                          : 'Klien meminta revisi, tetapi deskripsi revisi belum tersedia.',
+                                      isRejected: revision.status == 'REJECTED' || revision.status == 'rejected',
+                                      onChatPressed: () async {
+                                        try {
+                                          final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
+                                          final getOrCreateChatRoomUseCase = sl<GetOrCreateChatRoomUseCase>();
+                                          final room = await getOrCreateChatRoomUseCase(
+                                            clientId: widget.project?.clientId ?? '',
+                                            professionalId: currentUserId,
+                                            projectId: widget.project?.id ?? '',
+                                          );
+                                          if (context.mounted) {
+                                            context.pushNamed(
+                                              'room-chat',
+                                              pathParameters: {'roomId': room.id},
+                                              extra: room,
+                                            );
+                                          }
+                                        } catch (e) {
+                                          if (context.mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(content: Text('Gagal membuka chat: $e')),
+                                            );
+                                          }
+                                        }
+                                      },
+                                      onRevisionCompleted: () {
+                                        context
+                                            .read<MilestoneContractorBloc>()
+                                            .add(
+                                              MarkMilestoneRevisionCompleted(
+                                                revisionMilestoneId: revision.id,
+                                                parentMilestoneId: milestone.id,
+                                                projectId: widget.project?.id,
+                                              ),
+                                            );
+                                      },
+                                    ),
+                                  );
+                                }).toList(),
+                              ],
                             );
                           },
                         ),

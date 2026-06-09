@@ -22,8 +22,29 @@ class MilestoneContractorRepositoryImpl implements MilestoneContractorRepository
     String milestoneId,
     List<String> evidencePhotos,
     String reportNote,
-    double completionPercentage,
-  ) async {
-    return remoteDataSource.updateMilestoneProof(milestoneId, evidencePhotos, reportNote, completionPercentage);
+    double completionPercentage, {
+    double? latitude,
+    double? longitude,
+    String? uploadAddress,
+  }) async {
+    return remoteDataSource.updateMilestoneProof(
+      milestoneId,
+      evidencePhotos,
+      reportNote,
+      completionPercentage,
+      latitude: latitude,
+      longitude: longitude,
+      uploadAddress: uploadAddress,
+    );
+  }
+
+  @override
+  Future<void> markMilestoneRevisionCompleted(String revisionMilestoneId, String parentMilestoneId) async {
+    return remoteDataSource.markMilestoneRevisionCompleted(revisionMilestoneId, parentMilestoneId);
+  }
+
+  @override
+  Future<void> markProgressRevisionCompleted(String revisionProgressId, String parentProgressId) async {
+    return remoteDataSource.markProgressRevisionCompleted(revisionProgressId, parentProgressId);
   }
 }

@@ -1184,6 +1184,8 @@ class _ProjectDetailContent extends StatelessWidget {
                 location: project.city,
                 startDate: DateTime.tryParse(project.startDate) ?? DateTime.now(),
                 clientName: project.client.name,
+                clientId: project.client.id,
+                totalNilaiKontrak: project.totalNilaiKontrak,
                 status: project.status == ProjectRequestStatus.completed
                     ? ProjectStatus.selesai
                     : ProjectStatus.berjalan,

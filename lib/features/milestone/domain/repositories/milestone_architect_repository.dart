@@ -6,6 +6,11 @@ abstract class MilestoneArchitectRepository {
     String milestoneId,
     List<String> evidencePhotos,
     String reportNote,
-    double completionPercentage,
-  );
+    double completionPercentage, {
+    double? latitude,
+    double? longitude,
+    String? uploadAddress,
+  });
+  Future<void> markMilestoneRevisionCompletedArchitect(String revisionMilestoneId, String parentMilestoneId);
+  Future<void> markProgressRevisionCompletedArchitect(String revisionProgressId, String parentProgressId);
 }

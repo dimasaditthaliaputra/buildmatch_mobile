@@ -21,6 +21,9 @@ class SaveMilestoneProofArchitect extends MilestoneArchitectEvent {
   final String reportNote;
   final double completionPercentage;
   final String? projectId;
+  final double? latitude;
+  final double? longitude;
+  final String? uploadAddress;
 
   const SaveMilestoneProofArchitect({
     required this.milestoneId,
@@ -28,6 +31,9 @@ class SaveMilestoneProofArchitect extends MilestoneArchitectEvent {
     required this.reportNote,
     required this.completionPercentage,
     this.projectId,
+    this.latitude,
+    this.longitude,
+    this.uploadAddress,
   });
 
   @override
@@ -37,5 +43,38 @@ class SaveMilestoneProofArchitect extends MilestoneArchitectEvent {
         reportNote,
         completionPercentage,
         projectId ?? '',
+        latitude ?? 0,
+        longitude ?? 0,
+        uploadAddress ?? '',
       ];
+}
+
+class MarkMilestoneRevisionCompletedArchitect extends MilestoneArchitectEvent {
+  final String revisionMilestoneId;
+  final String parentMilestoneId;
+  final String? projectId;
+
+  const MarkMilestoneRevisionCompletedArchitect({
+    required this.revisionMilestoneId,
+    required this.parentMilestoneId,
+    required this.projectId,
+  });
+
+  @override
+  List<Object> get props => [revisionMilestoneId, parentMilestoneId, projectId ?? ''];
+}
+
+class MarkProgressRevisionCompletedArchitect extends MilestoneArchitectEvent {
+  final String revisionProgressId;
+  final String parentProgressId;
+  final String? projectId;
+
+  const MarkProgressRevisionCompletedArchitect({
+    required this.revisionProgressId,
+    required this.parentProgressId,
+    required this.projectId,
+  });
+
+  @override
+  List<Object> get props => [revisionProgressId, parentProgressId, projectId ?? ''];
 }

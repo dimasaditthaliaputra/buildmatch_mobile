@@ -174,8 +174,9 @@ class _ContractorManualMilestoneCardState
           const SizedBox(height: 6),
           _TipeDropdown(
             value: widget.milestone.tipe_milestone_contractor,
-            onChanged: (tipe) =>
-                widget.onChanged(widget.milestone.copyWith(tipe_milestone_contractor: tipe)),
+            onChanged: (tipe) => widget.onChanged(
+              widget.milestone.copyWith(tipe_milestone_contractor: tipe),
+            ),
           ),
           const SizedBox(height: 12),
 

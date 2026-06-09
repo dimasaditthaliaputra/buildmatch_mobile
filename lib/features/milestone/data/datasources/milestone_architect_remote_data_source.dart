@@ -10,8 +10,13 @@ abstract class MilestoneArchitectRemoteDataSource {
     String milestoneId,
     List<String> evidencePhotos,
     String reportNote,
-    double completionPercentage,
-  );
+    double completionPercentage, {
+    double? latitude,
+    double? longitude,
+    String? uploadAddress,
+  });
+  Future<void> markMilestoneRevisionCompletedArchitect(String revisionMilestoneId, String parentMilestoneId);
+  Future<void> markProgressRevisionCompletedArchitect(String revisionProgressId, String parentProgressId);
 }
 
 class MilestoneArchitectRemoteDataSourceImpl implements MilestoneArchitectRemoteDataSource {
@@ -48,8 +53,11 @@ class MilestoneArchitectRemoteDataSourceImpl implements MilestoneArchitectRemote
     String milestoneId,
     List<String> evidencePhotos,
     String reportNote,
-    double completionPercentage,
-  ) async {
+    double completionPercentage, {
+    double? latitude,
+    double? longitude,
+    String? uploadAddress,
+  }) async {
     try {
       final isCompleted = completionPercentage >= 1.0;
       
@@ -57,6 +65,8 @@ class MilestoneArchitectRemoteDataSourceImpl implements MilestoneArchitectRemote
         SupabaseConstants.url,
         SupabaseConstants.anonKey,
       );
+
+      final currentUserId = supabaseClient.auth.currentUser?.id;
 
       final uploadedUrls = <String>[];
       for (var path in evidencePhotos) {
@@ -79,8 +89,12 @@ class MilestoneArchitectRemoteDataSourceImpl implements MilestoneArchitectRemote
         'attachment_urls': uploadedUrls,
         'report_notes': reportNote,
         'completion_percentage': completionPercentage,
-        'status': isCompleted ? 'completed' : 'in_progress',
+        if (latitude != null) 'latitude': latitude,
+        if (longitude != null) 'longitude': longitude,
+        if (uploadAddress != null) 'upload_address': uploadAddress,
+        'status': isCompleted ? 'under_review' : 'in_progress',
         if (isCompleted) 'payment_status': 'MENUNGGU',
+        if (currentUserId != null) 'reported_by': currentUserId,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', milestoneId);
 
@@ -137,6 +151,58 @@ class MilestoneArchitectRemoteDataSourceImpl implements MilestoneArchitectRemote
       }
     } catch (e) {
       throw Exception('Gagal memperbarui bukti milestone di Supabase: $e');
+    }
+  }
+
+  @override
+  Future<void> markMilestoneRevisionCompletedArchitect(String revisionMilestoneId, String parentMilestoneId) async {
+    try {
+      final currentUserId = supabaseClient.auth.currentUser?.id;
+      if (currentUserId == null) throw Exception('User belum login.');
+
+      final adminClient = SupabaseClient(
+        SupabaseConstants.url,
+        SupabaseConstants.anonKey,
+      );
+
+      await adminClient.from('milestones').update({
+        'status': 'completed',
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', revisionMilestoneId);
+
+      await adminClient.from('milestones').update({
+        'status': 'under_review',
+        'reported_by': currentUserId,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', parentMilestoneId);
+    } catch (e) {
+      throw Exception('Gagal menyelesaikan revisi milestone. Silakan coba lagi.');
+    }
+  }
+
+  @override
+  Future<void> markProgressRevisionCompletedArchitect(String revisionProgressId, String parentProgressId) async {
+    try {
+      final currentUserId = supabaseClient.auth.currentUser?.id;
+      if (currentUserId == null) throw Exception('User belum login.');
+
+      final adminClient = SupabaseClient(
+        SupabaseConstants.url,
+        SupabaseConstants.anonKey,
+      );
+
+      await adminClient.from('milestone_progresses').update({
+        'status': 'completed',
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', revisionProgressId);
+
+      await adminClient.from('milestone_progresses').update({
+        'status': 'under_review',
+        'reported_by': currentUserId,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }).eq('id', parentProgressId);
+    } catch (e) {
+      throw Exception('Gagal menyelesaikan revisi progress. Silakan coba lagi.');
     }
   }
 }

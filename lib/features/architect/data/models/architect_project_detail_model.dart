@@ -26,6 +26,7 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
     super.avgBid,
     super.avgWorkDays,
     required super.client,
+    super.totalNilaiKontrak,
   });
 
   factory ArchitectProjectDetailModel.fromJson(Map<String, dynamic> json) {
@@ -129,7 +130,9 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
     }
 
     final clientIsVerified = clientMap?['status'] == 'active';
+    final clientId = clientMap?['id']?.toString() ?? '';
     final client = ProjectClient(
+      id: clientId,
       name: clientName,
       avatarColor: 'orange',
       isVerified: clientIsVerified,
@@ -171,6 +174,8 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
         ? '${(totalDays / daysCount).round()} Hari'
         : '-';
 
+    final totalNilaiKontrak = double.tryParse(json['total_nilai_kontrak']?.toString() ?? json['deal_price']?.toString() ?? '0') ?? 0.0;
+
     return ArchitectProjectDetailModel(
       id: (json['id'] ?? '').toString(),
       title: title,
@@ -194,6 +199,7 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
       avgBid: avgBid,
       avgWorkDays: avgWorkDays,
       client: client,
+      totalNilaiKontrak: totalNilaiKontrak,
     );
   }
 

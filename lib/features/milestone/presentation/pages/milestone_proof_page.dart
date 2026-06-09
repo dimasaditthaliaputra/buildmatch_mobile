@@ -310,8 +310,6 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                   child: PhotoWithLocationOverlayWidget(
                     photoPath: photo,
                     location: location ?? _getCoordinatesForLocation(widget.projectLocation),
-                    width: MediaQuery.of(context).size.width,
-                    height: MediaQuery.of(context).size.height,
                     isThumbnail: false,
                   ),
                 ),

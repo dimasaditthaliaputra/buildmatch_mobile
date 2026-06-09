@@ -64,6 +64,22 @@ class _MilestoneProgressItemWidgetState
   void _parseAttachments(List<String> attachments) {
     _localPhotos = [];
     _uploadedFiles.clear();
+    _photoLocations.clear();
+
+    LocationMetadata? dbLocation;
+    if (widget.progress.latitude != null && widget.progress.longitude != null) {
+      dbLocation = LocationMetadata(
+        latitude: widget.progress.latitude.toString(),
+        longitude: widget.progress.longitude.toString(),
+        jalan: widget.progress.uploadAddress ?? 'Koordinat Terdeteksi',
+        kelurahan: '',
+        kecamatan: '',
+        kabupaten: '',
+        provinsi: '',
+        negara: '',
+      );
+    }
+
     for (var attachment in attachments) {
       final ext = attachment.toLowerCase();
       if (ext.endsWith('.pdf') ||
@@ -93,6 +109,9 @@ class _MilestoneProgressItemWidgetState
         );
       } else {
         _localPhotos.add(attachment);
+        if (dbLocation != null) {
+          _photoLocations[attachment] = dbLocation;
+        }
       }
     }
   }
@@ -522,12 +541,17 @@ class _MilestoneProgressItemWidgetState
                                               }
                                             }
 
+                                            final firstPhotoLocation = updatedLocations.values.firstOrNull;
+
                                             await adminClient
                                                 .from('milestone_progresses')
                                                 .update({
                                                   'evidence_photos':
                                                       uploadedUrls,
                                                   'report_notes': note,
+                                                  'latitude': firstPhotoLocation?.latitude != null ? double.tryParse(firstPhotoLocation!.latitude) : null,
+                                                  'longitude': firstPhotoLocation?.longitude != null ? double.tryParse(firstPhotoLocation!.longitude) : null,
+                                                  'upload_address': firstPhotoLocation?.formattedAddress,
                                                   'updated_at': DateTime.now()
                                                       .toUtc()
                                                       .toIso8601String(),

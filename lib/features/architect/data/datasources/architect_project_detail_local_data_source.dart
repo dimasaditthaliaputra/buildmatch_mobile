@@ -36,6 +36,7 @@ class ArchitectProjectDetailLocalDataSourceImpl implements ArchitectProjectDetai
         avgBid: '490jt',
         avgWorkDays: '300 Hari',
         client: ProjectClient(
+          id: 'client1',
           name: 'Marcus Chen',
           avatarColor: 'orange',
           isVerified: true,
@@ -69,6 +70,7 @@ class ArchitectProjectDetailLocalDataSourceImpl implements ArchitectProjectDetai
         avgBid: '700jt',
         avgWorkDays: '250 Hari',
         client: ProjectClient(
+          id: 'client2',
           name: 'Rina Dewi',
           avatarColor: 'blue',
           isVerified: true,
@@ -101,6 +103,7 @@ class ArchitectProjectDetailLocalDataSourceImpl implements ArchitectProjectDetai
         avgBid: '375jt',
         avgWorkDays: '180 Hari',
         client: ProjectClient(
+          id: 'client3',
           name: 'Budi Santoso',
           avatarColor: 'green',
           isVerified: false,
@@ -126,7 +129,7 @@ class ArchitectProjectDetailLocalDataSourceImpl implements ArchitectProjectDetai
           budgetMin: '',
           budgetMax: '',
           description: '',
-          client: ProjectClient(name: '', avatarColor: '', location: ''),
+          client: ProjectClient(id: '0', name: '', avatarColor: '', location: ''),
         );
   }
 }

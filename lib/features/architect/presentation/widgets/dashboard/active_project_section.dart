@@ -68,6 +68,8 @@ class ActiveProjectCard extends StatelessWidget {
             location: project.location,
             startDate: DateTime.tryParse(project.startDate ?? '') ?? DateTime.now(),
             clientName: '',
+            clientId: '',
+            totalNilaiKontrak: 0.0,
             status: ProjectStatus.berjalan,
           ),
         );

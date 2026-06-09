@@ -6,10 +6,7 @@ import '../../../../core/utils/screen_size.dart';
 class TotalAlokasiWidget extends StatelessWidget {
   final double percentage;
 
-  const TotalAlokasiWidget({
-    super.key,
-    required this.percentage,
-  });
+  const TotalAlokasiWidget({super.key, required this.percentage});
 
   @override
   Widget build(BuildContext context) {
@@ -20,14 +17,14 @@ class TotalAlokasiWidget extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: padHorizontal, vertical: padVertical),
+      padding: EdgeInsets.symmetric(
+        horizontal: padHorizontal,
+        vertical: padVertical,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: AppColors.primaryUltraLightGrey,
-          width: 1,
-        ),
+        border: Border.all(color: AppColors.primaryUltraLightGrey, width: 1),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
