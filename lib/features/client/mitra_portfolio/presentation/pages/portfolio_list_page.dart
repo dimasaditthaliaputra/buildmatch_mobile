@@ -77,7 +77,9 @@ class _PortfolioListPageState extends State<PortfolioListPage> {
         backgroundColor: AppColors.background,
         showBackButton: true,
       ),
-      body: BlocBuilder<PortfolioBloc, PortfolioState>(
+      body: SafeArea(
+        top: false,
+        child: BlocBuilder<PortfolioBloc, PortfolioState>(
         builder: (context, state) {
           if (state is PortfolioInitial || state is PortfolioLoading) {
             return _buildSkeletonLoading();
@@ -117,7 +119,7 @@ class _PortfolioListPageState extends State<PortfolioListPage> {
           return const SizedBox.shrink();
         },
       ),
-    );
+    ),);
   }
 
   Widget _buildPortfolioCard(portfolio) {

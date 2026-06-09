@@ -147,8 +147,10 @@ class _ClientMilestoneSkeleton extends StatelessWidget {
         showBackButton: true,
         backgroundColor: AppColors.surface,
       ),
-      body: SingleChildScrollView(
-        child: Column(
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
           children: [
             Container(
               color: AppColors.primary,
@@ -218,7 +220,7 @@ class _ClientMilestoneSkeleton extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ),);
   }
 }
 
@@ -253,8 +255,10 @@ class _ClientMilestoneError extends StatelessWidget {
         showBackButton: true,
         backgroundColor: AppColors.surface,
       ),
-      body: Center(
-        child: Padding(
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -303,7 +307,7 @@ class _ClientMilestoneError extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ),);
   }
 }
 
@@ -364,8 +368,10 @@ class _ClientMilestoneContent extends StatelessWidget {
         showBackButton: true,
         backgroundColor: AppColors.surface,
       ),
-      body: SingleChildScrollView(
-        child: Stack(
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Stack(
           children: [
             // Header orange block
             Container(
@@ -405,7 +411,7 @@ class _ClientMilestoneContent extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ),);
   }
 
   Widget _buildHeaderInfo() {
