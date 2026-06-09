@@ -35,7 +35,9 @@ class PortfolioDetailPage extends StatelessWidget {
         backgroundColor: AppColors.surface,
         showBackButton: true,
       ),
-      body: BlocBuilder<PortfolioBloc, PortfolioState>(
+      body: SafeArea(
+        top: false,
+        child: BlocBuilder<PortfolioBloc, PortfolioState>(
         builder: (context, state) {
           if (state is PortfolioDetailLoading || state is PortfolioInitial) {
             return const Center(child: CircularProgressIndicator(color: AppColors.primary));
@@ -119,6 +121,6 @@ class PortfolioDetailPage extends StatelessWidget {
           return const SizedBox.shrink();
         },
       ),
-    );
+    ),);
   }
 }
