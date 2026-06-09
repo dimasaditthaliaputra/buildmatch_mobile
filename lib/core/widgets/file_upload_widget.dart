@@ -61,13 +61,13 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
         type: widget.fileExtension == 'any' ? FileType.any : FileType.custom,
         allowedExtensions: widget.fileExtension == 'pdf' 
             ? ['pdf'] 
-            : (widget.fileExtension == 'mixed' ? ['pdf', 'jpg', 'jpeg', 'png'] : null),
+            : (widget.fileExtension == 'mixed' ? ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'gif'] : null),
       );
 
       if (result == null || result.files.isEmpty) return;
       final file = result.files.first;
-      if (file.size > 2 * 1024 * 1024) {
-        SnackbarUtils.showError('Ukuran file tidak boleh melebihi 2MB.');
+      if (file.size > 10 * 1024 * 1024) {
+        SnackbarUtils.showError('Ukuran file tidak boleh melebihi 10MB.');
         return;
       }
       final path = file.path;

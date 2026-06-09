@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:buildmatch_mobile/config/injection_container.dart';
 import 'package:buildmatch_mobile/services/local_storage_service.dart';
+import 'package:buildmatch_mobile/services/push_notification_service.dart';
 import 'package:buildmatch_mobile/features/setting/domain/repositories/setting_repository.dart';
 import 'package:buildmatch_mobile/features/waiting_approval/domain/repositories/waiting_approval_repository.dart';
 import 'package:buildmatch_mobile/features/auth/presentation/pages/choose_roles_page.dart';
@@ -113,6 +114,9 @@ class AppRouter {
           sl<LocalStorageService>().getBool('has_shown_onboarding') ?? false;
       return hasShownOnboarding ? '/auth' : '/onboarding';
     }
+
+    // Set OneSignal user ID for push notification routing mapping
+    PushNotificationService.setUserId(currentUser.id);
 
     final settingRepository = sl<SettingRepository>();
     final profileResult = await settingRepository.getUserProfile();

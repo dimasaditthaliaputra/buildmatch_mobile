@@ -20,7 +20,7 @@ class ClientProjectModel extends ClientProjectEntity {
       id: json['id'] as String,
       name: json['name'] as String,
       location: json['location'] as String,
-      startDate: json['start_date'] as String,
+      startDate: json['start_date'] as String? ?? '',
       status: json['status'] as String,
       phase: json['phase'] as String,
       progressPercent: (json['progress_percent'] as num).toDouble(),

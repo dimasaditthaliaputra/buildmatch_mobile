@@ -1,10 +1,17 @@
 import 'package:onesignal_flutter/onesignal_flutter.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class PushNotificationService {
   PushNotificationService._();
 
   static Future<void> initialize() async {
-    OneSignal.initialize('YOUR_ONESIGNAL_APP_ID');
+    final appId = dotenv.env['ONESIGNAL_APP_ID'];
+    if (appId == null || appId.isEmpty) {
+      print('Warning: ONESIGNAL_APP_ID is not configured in .env. Push notifications will not work.');
+      return;
+    }
+
+    OneSignal.initialize(appId);
 
     OneSignal.Notifications.requestPermission(true);
 
