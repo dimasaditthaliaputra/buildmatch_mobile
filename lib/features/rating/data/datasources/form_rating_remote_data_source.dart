@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/error/exceptions.dart';
+import '../../../../core/constants/supabase_constants.dart';
 import '../models/form_rating_model.dart';
 
 abstract class FormRatingRemoteDataSource {
@@ -21,7 +23,12 @@ class FormRatingRemoteDataSourceImpl implements FormRatingRemoteDataSource {
       }
       final reviewerId = currentUser.id;
 
-      final projectResponse = await client
+      final adminClient = SupabaseClient(
+        SupabaseConstants.url,
+        SupabaseConstants.anonKey,
+      );
+
+      final projectResponse = await adminClient
           .from('projects')
           .select('client_id, architect_id, contractor_id')
           .eq('id', model.clientId)
@@ -60,14 +67,16 @@ class FormRatingRemoteDataSourceImpl implements FormRatingRemoteDataSource {
         'image_url': model.fileUrl,
       };
 
-      final response = await client
+      final response = await adminClient
           .from('project_reviews')
-          .insert(payload)
+          .upsert(payload, onConflict: 'project_id, reviewer_id')
           .select()
           .single();
       return FormRatingModel.fromJson(response);
     } catch (e) {
-      throw const ServerException('Gagal menyimpan rating.');
+      debugPrint('Error saving rating: $e');
+      throw ServerException('Gagal menyimpan rating: $e');
     }
   }
 }
+
