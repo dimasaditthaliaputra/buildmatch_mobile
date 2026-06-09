@@ -23,6 +23,30 @@ class NotificationEntity extends Equatable {
     this.avatarUrl,
   });
 
+  NotificationEntity copyWith({
+    String? id,
+    String? userId,
+    String? title,
+    String? body,
+    String? category,
+    String? relatedId,
+    DateTime? createdAt,
+    bool? isRead,
+    String? avatarUrl,
+  }) {
+    return NotificationEntity(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      title: title ?? this.title,
+      body: body ?? this.body,
+      category: category ?? this.category,
+      relatedId: relatedId ?? this.relatedId,
+      createdAt: createdAt ?? this.createdAt,
+      isRead: isRead ?? this.isRead,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+    );
+  }
+
   @override
   List<Object?> get props => [id, userId, title, body, category, relatedId, createdAt, isRead, avatarUrl];
 }

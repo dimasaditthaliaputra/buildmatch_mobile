@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../config/injection_container.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/error_state_view.dart';
@@ -16,15 +15,33 @@ class ListNotificationPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<NotificationBloc>()..add(GetNotificationsEvent()),
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: const GlobalAppBar(
-          title: 'Notification Center',
-        ),
-        body: const _ListNotificationBody(),
+    // Refresh the notifications list when page opens
+    context.read<NotificationBloc>().add(GetNotificationsEvent());
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: GlobalAppBar(
+        title: 'Notification Center',
+        actions: [
+          BlocBuilder<NotificationBloc, NotificationState>(
+            builder: (context, state) {
+              final hasUnread = state is NotificationLoaded && state.unreadCount > 0;
+              if (!hasUnread) return const SizedBox();
+              return TextButton(
+                onPressed: () => context.read<NotificationBloc>().add(MarkAllReadEvent()),
+                child: Text(
+                  'Baca Semua',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ),
+      body: const _ListNotificationBody(),
     );
   }
 }

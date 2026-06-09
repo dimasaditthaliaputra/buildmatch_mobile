@@ -230,7 +230,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 style: AppTextStyles.bodyMedium.copyWith(
                   color: AppColors.textPrimary,
                   fontWeight: FontWeight.w500,
-                  fontSize: 18,
+                  fontSize: context.widthPct(0.05).clamp(14.0, 16.0),
                   height: 1.5,
                 ),
               ),

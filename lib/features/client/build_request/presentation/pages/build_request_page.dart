@@ -185,6 +185,15 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
     );
   }
 
+  bool _isImage(String url) {
+    final path = url.toLowerCase();
+    return path.endsWith('.jpg') ||
+        path.endsWith('.jpeg') ||
+        path.endsWith('.png') ||
+        path.endsWith('.webp') ||
+        path.endsWith('.gif');
+  }
+
   Widget _buildFileChips(List<String> files, void Function(int) onRemove) {
     if (files.isEmpty) return const SizedBox.shrink();
     return Padding(
@@ -200,6 +209,9 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
               ? decoded.substring(underscoreIndex + 1)
               : decoded;
 
+          final isImg = _isImage(url);
+          final chipIcon = isImg ? LucideIcons.image : LucideIcons.fileText;
+
           return Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
@@ -210,7 +222,7 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(LucideIcons.image, size: 14, color: AppColors.primary),
+                Icon(chipIcon, size: 14, color: AppColors.primary),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
@@ -416,7 +428,7 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
           FileUploadWidget(
             label: '',
             fileName: null,
-            fileExtension: 'pdf',
+            fileExtension: 'mixed',
             isRequired: false,
             onFileChanged: (val) {
               if (val != null) {
@@ -454,16 +466,58 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
                 itemCount: _designFiles.length,
                 separatorBuilder: (context, index) => const SizedBox(width: 12),
                 itemBuilder: (context, index) {
-                  return Container(
-                    width: 140,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      image: DecorationImage(
-                        image: NetworkImage(_designFiles[index]),
-                        fit: BoxFit.cover,
+                  final fileUrl = _designFiles[index];
+                  final isImg = _isImage(fileUrl);
+
+                  if (isImg) {
+                    return Container(
+                      width: 140,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        image: DecorationImage(
+                          image: NetworkImage(fileUrl),
+                          fit: BoxFit.cover,
+                        ),
                       ),
-                    ),
-                  );
+                    );
+                  } else {
+                    final decoded = Uri.decodeFull(fileUrl.split('/').last);
+                    final underscoreIndex = decoded.indexOf('_');
+                    final fileName = underscoreIndex != -1 && underscoreIndex < decoded.length - 1
+                        ? decoded.substring(underscoreIndex + 1)
+                        : decoded;
+
+                    return Container(
+                      width: 140,
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            LucideIcons.fileText,
+                            size: 28,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            fileName,
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.primary,
+                              fontSize: 10,
+                            ),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    );
+                  }
                 },
               ),
             ),
