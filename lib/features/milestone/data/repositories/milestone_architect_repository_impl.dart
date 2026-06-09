@@ -23,13 +23,29 @@ class MilestoneArchitectRepositoryImpl implements MilestoneArchitectRepository {
     String milestoneId,
     List<String> evidencePhotos,
     String reportNote,
-    double completionPercentage,
-  ) async {
+    double completionPercentage, {
+    double? latitude,
+    double? longitude,
+    String? uploadAddress,
+  }) async {
     return remoteDataSource.updateMilestoneProof(
       milestoneId,
       evidencePhotos,
       reportNote,
       completionPercentage,
+      latitude: latitude,
+      longitude: longitude,
+      uploadAddress: uploadAddress,
     );
+  }
+
+  @override
+  Future<void> markMilestoneRevisionCompletedArchitect(String revisionMilestoneId, String parentMilestoneId) async {
+    return remoteDataSource.markMilestoneRevisionCompletedArchitect(revisionMilestoneId, parentMilestoneId);
+  }
+
+  @override
+  Future<void> markProgressRevisionCompletedArchitect(String revisionProgressId, String parentProgressId) async {
+    return remoteDataSource.markProgressRevisionCompletedArchitect(revisionProgressId, parentProgressId);
   }
 }

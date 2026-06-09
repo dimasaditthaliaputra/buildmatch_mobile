@@ -32,8 +32,8 @@ class LocationMetadata {
 class PhotoWithLocationOverlayWidget extends StatelessWidget {
   final String photoPath;
   final LocationMetadata? location;
-  final double width;
-  final double height;
+  final double? width;
+  final double? height;
   final bool isThumbnail;
   final VoidCallback? onTap;
 
@@ -41,8 +41,8 @@ class PhotoWithLocationOverlayWidget extends StatelessWidget {
     super.key,
     required this.photoPath,
     this.location,
-    required this.width,
-    required this.height,
+    this.width,
+    this.height,
     this.isThumbnail = false,
     this.onTap,
   });

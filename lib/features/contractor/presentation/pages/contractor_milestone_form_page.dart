@@ -50,10 +50,12 @@ class _ContractorMilestoneFormView extends StatefulWidget {
   const _ContractorMilestoneFormView();
 
   @override
-  State<_ContractorMilestoneFormView> createState() => _ContractorMilestoneFormViewState();
+  State<_ContractorMilestoneFormView> createState() =>
+      _ContractorMilestoneFormViewState();
 }
 
-class _ContractorMilestoneFormViewState extends State<_ContractorMilestoneFormView> {
+class _ContractorMilestoneFormViewState
+    extends State<_ContractorMilestoneFormView> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ContractorMilestoneBloc, ContractorMilestoneState>(
@@ -85,7 +87,8 @@ class _ContractorMilestoneFormViewState extends State<_ContractorMilestoneFormVi
   }
 
   Widget _buildBody(BuildContext context, ContractorMilestoneState state) {
-    if (state is ContractorMilestoneLoading || state is ContractorMilestoneInitial) {
+    if (state is ContractorMilestoneLoading ||
+        state is ContractorMilestoneInitial) {
       return const _ContractorMilestoneFormSkeleton();
     }
     if (state is ContractorMilestoneLoaded) {
@@ -105,11 +108,7 @@ class _ContractorMilestoneContent extends StatelessWidget {
     if (!state.isTotalNilaiSaved) {
       return const SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(16, 16, 16, 24),
-        child: Column(
-          children: [
-            _TotalDanaInputCard(),
-          ],
-        ),
+        child: Column(children: [_TotalDanaInputCard()]),
       );
     }
 
@@ -121,8 +120,7 @@ class _ContractorMilestoneContent extends StatelessWidget {
     final sisaDana = state.totalNilaiKontrak - totalTerpakai;
 
     return SingleChildScrollView(
-      physics:
-          const ClampingScrollPhysics(), 
+      physics: const ClampingScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,17 +192,14 @@ class _ContractorMilestoneContent extends StatelessWidget {
           const SizedBox(height: 16),
 
           TotalAlokasiWidget(percentage: state.totalAlokasi),
-          const SizedBox(height: 12), 
+          const SizedBox(height: 12),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             decoration: BoxDecoration(
-              color: Colors.white, 
-              borderRadius: BorderRadius.circular(8), 
-              border: Border.all(
-                color: Colors.grey.shade300, 
-                width: 1,
-              ),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.grey.shade300, width: 1),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,7 +265,9 @@ class _SystemList extends StatelessWidget {
       itemBuilder: (_, i) {
         final m = state.milestones[i];
         final isDisabled = i > 0 && state.milestones[i - 1].due_date == null;
-        final previousDeadline = i > 0 ? state.milestones[i - 1].due_date : null;
+        final previousDeadline = i > 0
+            ? state.milestones[i - 1].due_date
+            : null;
 
         return ContractorSystemMilestoneCard(
           key: ValueKey(m.id),
@@ -313,7 +310,9 @@ class _ManualList extends StatelessWidget {
       itemCount: state.milestones.length,
       itemBuilder: (_, i) {
         final m = state.milestones[i];
-        final previousDeadline = i > 0 ? state.milestones[i - 1].due_date : null;
+        final previousDeadline = i > 0
+            ? state.milestones[i - 1].due_date
+            : null;
 
         return ContractorManualMilestoneCard(
           key: ValueKey(m.id),
@@ -496,8 +495,9 @@ class _TotalDanaInputCardState extends State<_TotalDanaInputCard> {
     });
 
     if (cleanValue.isNotEmpty) {
-      final formattedValue =
-          NumberFormat.decimalPattern('id_ID').format(int.parse(cleanValue));
+      final formattedValue = NumberFormat.decimalPattern(
+        'id_ID',
+      ).format(int.parse(cleanValue));
       _controller.value = TextEditingValue(
         text: formattedValue,
         selection: TextSelection.collapsed(offset: formattedValue.length),
@@ -544,11 +544,15 @@ class _TotalDanaInputCardState extends State<_TotalDanaInputCard> {
             child: TextField(
               controller: _controller,
               keyboardType: TextInputType.number,
-              style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+              style: AppTextStyles.bodyMedium.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
               decoration: const InputDecoration(
                 isDense: true,
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
                 border: InputBorder.none,
                 hintText: 'Masukkan total dana proyek',
                 prefixText: 'Rp ',
@@ -569,11 +573,7 @@ class _TotalDanaInputCardState extends State<_TotalDanaInputCard> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.info_outline,
-                  color: Colors.amber,
-                  size: 20,
-                ),
+                const Icon(Icons.info_outline, color: Colors.amber, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -595,8 +595,8 @@ class _TotalDanaInputCardState extends State<_TotalDanaInputCard> {
               onPressed: isButtonEnabled
                   ? () {
                       context.read<ContractorMilestoneBloc>().add(
-                            ContractorMilestoneSaveTotalNilai(_parsedValue),
-                          );
+                        ContractorMilestoneSaveTotalNilai(_parsedValue),
+                      );
                     }
                   : null,
               backgroundColor: isButtonEnabled

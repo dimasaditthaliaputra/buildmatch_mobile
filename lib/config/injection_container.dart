@@ -156,8 +156,15 @@ import '../features/client/project/domain/usecases/get_client_project_detail_use
 import '../features/milestone/data/datasources/milestone_contractor_remote_data_source.dart';
 import '../features/milestone/data/repositories/milestone_contractor_repository_impl.dart';
 import '../features/milestone/domain/repositories/milestone_contractor_repository.dart';
+import '../features/milestone/domain/usecases/get_architect_milestones_usecase.dart';
+import '../features/milestone/domain/usecases/save_milestone_proof_architect_usecase.dart';
+import '../features/milestone/domain/usecases/mark_milestone_revision_completed_architect_usecase.dart';
+import '../features/milestone/domain/usecases/mark_progress_revision_completed_architect_usecase.dart';
+import '../features/milestone/presentation/bloc/milestone_architect_bloc.dart';
 import '../features/milestone/domain/usecases/get_milestones_contractor_usecase.dart';
 import '../features/milestone/domain/usecases/save_milestone_proof_contractor_usecase.dart';
+import '../features/milestone/domain/usecases/mark_milestone_revision_completed_contractor_usecase.dart';
+import '../features/milestone/domain/usecases/mark_progress_revision_completed_contractor_usecase.dart';
 import '../features/milestone/presentation/bloc/milestone_contractor_bloc.dart';
 
 // Project Offers Feature
@@ -653,9 +660,13 @@ void initMilestoneContractorPage() {
   sl.registerFactory(() => MilestoneContractorBloc(
         getMilestonesUseCase: sl(),
         saveMilestoneProofUseCase: sl(),
+        markMilestoneRevisionCompletedUseCase: sl(),
+        markProgressRevisionCompletedUseCase: sl(),
       ));
   sl.registerLazySingleton(() => GetMilestonesUseCase(sl()));
   sl.registerLazySingleton(() => SaveMilestoneProofContractorUseCase(sl()));
+  sl.registerLazySingleton(() => MarkMilestoneRevisionCompletedUseCase(repository: sl()));
+  sl.registerLazySingleton(() => MarkProgressRevisionCompletedUseCase(repository: sl()));
   sl.registerLazySingleton<MilestoneContractorRepository>(
     () => MilestoneContractorRepositoryImpl(remoteDataSource: sl()),
   );
@@ -682,9 +693,13 @@ void initMilestoneArchitectPage() {
   sl.registerFactory(() => MilestoneArchitectBloc(
         getMilestonesUseCase: sl(),
         saveMilestoneProofUseCase: sl(),
+        markMilestoneRevisionCompletedUseCase: sl(),
+        markProgressRevisionCompletedUseCase: sl(),
       ));
   sl.registerLazySingleton(() => GetArchitectMilestonesUseCase(sl()));
   sl.registerLazySingleton(() => SaveMilestoneProofArchitectUseCase(sl()));
+  sl.registerLazySingleton(() => MarkMilestoneRevisionCompletedArchitectUseCase(repository: sl()));
+  sl.registerLazySingleton(() => MarkProgressRevisionCompletedArchitectUseCase(repository: sl()));
   sl.registerLazySingleton<MilestoneArchitectRepository>(
     () => MilestoneArchitectRepositoryImpl(remoteDataSource: sl()),
   );

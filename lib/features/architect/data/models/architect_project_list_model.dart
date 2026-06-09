@@ -7,6 +7,8 @@ class ArchitectProjectListModel extends ArchitectProjectListEntity {
     required super.location,
     required super.startDate,
     required super.clientName,
+    required super.clientId,
+    required super.totalNilaiKontrak,
     required super.status,
   });
 
@@ -32,6 +34,8 @@ class ArchitectProjectListModel extends ArchitectProjectListEntity {
           ? DateTime.tryParse(json['start_date'].toString()) ?? DateTime.now() 
           : DateTime.now(),
       clientName: clientName,
+      clientId: (json['client'] != null && json['client'] is Map) ? (json['client']['id']?.toString() ?? '') : '',
+      totalNilaiKontrak: double.tryParse(json['total_nilai_kontrak']?.toString() ?? json['deal_price']?.toString() ?? '0') ?? 0.0,
       status: projectStatus,
     );
   }

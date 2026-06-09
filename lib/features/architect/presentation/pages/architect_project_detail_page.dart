@@ -771,6 +771,8 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
                   startDate:
                       DateTime.tryParse(project.startDate) ?? DateTime.now(),
                   clientName: project.client.name,
+                  clientId: project.client.id,
+                  totalNilaiKontrak: project.totalNilaiKontrak,
                   status: project.status == detail_project_entity.ProjectStatus.ongoing
                       ? ProjectStatus.berjalan
                       : ProjectStatus.selesai,

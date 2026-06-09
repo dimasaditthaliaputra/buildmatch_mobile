@@ -25,6 +25,7 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
     super.avgWorkDays,
     required super.client,
     super.hasSubmittedBid,
+    super.totalNilaiKontrak,
   });
 
   factory ContractorProjectDetailModel.fromJson(Map<String, dynamic> json) {
@@ -133,7 +134,9 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
     }
 
     final clientIsVerified = clientMap?['status'] == 'active';
+    final clientId = clientMap?['id']?.toString() ?? '';
     final client = ContractorProjectClient(
+      id: clientId,
       name: clientName,
       avatarColor: 'orange',
       isVerified: clientIsVerified,
@@ -181,6 +184,8 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
         bid is Map<String, dynamic> &&
         bid['professional_id']?.toString() == currentUserId);
 
+    final totalNilaiKontrak = double.tryParse(json['total_nilai_kontrak']?.toString() ?? json['deal_price']?.toString() ?? '0') ?? 0.0;
+
     return ContractorProjectDetailModel(
       id: (json['id'] ?? '').toString(),
       title: title,
@@ -203,6 +208,7 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
       avgWorkDays: avgWorkDays,
       client: client,
       hasSubmittedBid: hasSubmittedBid,
+      totalNilaiKontrak: totalNilaiKontrak,
     );
   }
 
@@ -229,7 +235,9 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
       'bid_count': bidCount,
       'avg_bid': avgBid,
       'avg_work_days': avgWorkDays,
+      'deal_price': totalNilaiKontrak,
       'client': {
+        'id': client.id,
         'name': client.name,
         'avatar_color': client.avatarColor,
         'is_verified': client.isVerified,

@@ -3,7 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/screen_size.dart';
 import '../../../../core/widgets/global_card.dart';
-import '../../../../core/utils/date_formatter.dart'; 
+import '../../../../core/utils/date_formatter.dart';
 
 class EstimasiWaktuPicker extends StatelessWidget {
   final DateTime? selectedDate;
@@ -22,11 +22,19 @@ class EstimasiWaktuPicker extends StatelessWidget {
   Future<void> _pickDate(BuildContext context) async {
     final now = DateTime.now();
     final limitDate = firstDate ?? now;
-    final normalizedLimit = DateTime(limitDate.year, limitDate.month, limitDate.day);
+    final normalizedLimit = DateTime(
+      limitDate.year,
+      limitDate.month,
+      limitDate.day,
+    );
 
     DateTime initial;
     if (selectedDate != null) {
-      final normalizedSelected = DateTime(selectedDate!.year, selectedDate!.month, selectedDate!.day);
+      final normalizedSelected = DateTime(
+        selectedDate!.year,
+        selectedDate!.month,
+        selectedDate!.day,
+      );
       if (normalizedSelected.isBefore(normalizedLimit)) {
         initial = normalizedLimit;
       } else {
@@ -77,7 +85,7 @@ class EstimasiWaktuPicker extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        
+
         GlobalCard(
           onTap: () => _pickDate(context),
           width: context.screenWidth,
@@ -118,9 +126,7 @@ class EstimasiWaktuPicker extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             errorText!,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.error,
-            ),
+            style: AppTextStyles.labelSmall.copyWith(color: AppColors.error),
           ),
         ],
       ],

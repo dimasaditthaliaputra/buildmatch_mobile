@@ -50,10 +50,12 @@ class _ArchitectMilestoneFormView extends StatefulWidget {
   const _ArchitectMilestoneFormView();
 
   @override
-  State<_ArchitectMilestoneFormView> createState() => _ArchitectMilestoneFormViewState();
+  State<_ArchitectMilestoneFormView> createState() =>
+      _ArchitectMilestoneFormViewState();
 }
 
-class _ArchitectMilestoneFormViewState extends State<_ArchitectMilestoneFormView> {
+class _ArchitectMilestoneFormViewState
+    extends State<_ArchitectMilestoneFormView> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ArchitectMilestoneBloc, ArchitectMilestoneState>(
@@ -86,7 +88,8 @@ class _ArchitectMilestoneFormViewState extends State<_ArchitectMilestoneFormView
 
   Widget _buildBody(BuildContext context, ArchitectMilestoneState state) {
     // Menampilkan efek skeleton saat state sedang loading atau initial
-    if (state is ArchitectMilestoneLoading || state is ArchitectMilestoneInitial) {
+    if (state is ArchitectMilestoneLoading ||
+        state is ArchitectMilestoneInitial) {
       return _buildSkeleton(context);
     }
     if (state is ArchitectMilestoneLoaded) {
@@ -159,11 +162,7 @@ class _ArchitectMilestoneContent extends StatelessWidget {
     if (!state.isTotalNilaiSaved) {
       return const SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(16, 16, 16, 24),
-        child: Column(
-          children: [
-            _TotalDanaInputCard(),
-          ],
-        ),
+        child: Column(children: [_TotalDanaInputCard()]),
       );
     }
 
@@ -256,10 +255,7 @@ class _ArchitectMilestoneContent extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: Colors.grey.shade300,
-                width: 1,
-              ),
+              border: Border.all(color: Colors.grey.shade300, width: 1),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,7 +321,9 @@ class _SystemList extends StatelessWidget {
       itemBuilder: (_, i) {
         final m = state.milestones[i];
         final isDisabled = i > 0 && state.milestones[i - 1].deadline == null;
-        final previousDeadline = i > 0 ? state.milestones[i - 1].deadline : null;
+        final previousDeadline = i > 0
+            ? state.milestones[i - 1].deadline
+            : null;
 
         return ArchitectSystemMilestoneCard(
           key: ValueKey(m.id),
@@ -368,7 +366,9 @@ class _ManualList extends StatelessWidget {
       itemCount: state.milestones.length,
       itemBuilder: (_, i) {
         final m = state.milestones[i];
-        final previousDeadline = i > 0 ? state.milestones[i - 1].deadline : null;
+        final previousDeadline = i > 0
+            ? state.milestones[i - 1].deadline
+            : null;
 
         return ArchitectManualMilestoneCard(
           key: ValueKey(m.id),
@@ -420,8 +420,8 @@ class _PublikasiButton extends StatelessWidget {
           icon: isLoading ? null : Icons.send,
           onPressed: canPublish && !isLoading
               ? () => context.read<ArchitectMilestoneBloc>().add(
-                    const ArchitectMilestonePublished(),
-                  )
+                  const ArchitectMilestonePublished(),
+                )
               : null,
           backgroundColor: canPublish && !isLoading
               ? AppColors.primary
@@ -459,8 +459,9 @@ class _TotalDanaInputCardState extends State<_TotalDanaInputCard> {
     });
 
     if (cleanValue.isNotEmpty) {
-      final formattedValue =
-          NumberFormat.decimalPattern('id_ID').format(int.parse(cleanValue));
+      final formattedValue = NumberFormat.decimalPattern(
+        'id_ID',
+      ).format(int.parse(cleanValue));
       _controller.value = TextEditingValue(
         text: formattedValue,
         selection: TextSelection.collapsed(offset: formattedValue.length),
@@ -507,11 +508,15 @@ class _TotalDanaInputCardState extends State<_TotalDanaInputCard> {
             child: TextField(
               controller: _controller,
               keyboardType: TextInputType.number,
-              style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.w600),
+              style: AppTextStyles.bodyMedium.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
               decoration: const InputDecoration(
                 isDense: true,
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
                 border: InputBorder.none,
                 hintText: 'Masukkan total dana proyek',
                 prefixText: 'Rp ',
@@ -532,11 +537,7 @@ class _TotalDanaInputCardState extends State<_TotalDanaInputCard> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.info_outline,
-                  color: Colors.amber,
-                  size: 20,
-                ),
+                const Icon(Icons.info_outline, color: Colors.amber, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -558,8 +559,8 @@ class _TotalDanaInputCardState extends State<_TotalDanaInputCard> {
               onPressed: isButtonEnabled
                   ? () {
                       context.read<ArchitectMilestoneBloc>().add(
-                            ArchitectMilestoneSaveTotalNilai(_parsedValue),
-                          );
+                        ArchitectMilestoneSaveTotalNilai(_parsedValue),
+                      );
                     }
                   : null,
               backgroundColor: isButtonEnabled

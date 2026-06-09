@@ -6,6 +6,8 @@ class ArchitectProjectListEntity{
   final String location;
   final DateTime startDate;
   final String clientName;
+  final String clientId;
+  final double totalNilaiKontrak;
   final ProjectStatus status;
 
   const ArchitectProjectListEntity({
@@ -14,6 +16,8 @@ class ArchitectProjectListEntity{
     required this.location,
     required this.startDate,
     required this.clientName,
+    required this.clientId,
+    required this.totalNilaiKontrak,
     required this.status,
   });
 }

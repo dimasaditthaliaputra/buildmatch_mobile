@@ -40,12 +40,19 @@ class ProgresLocalDataSourceImpl implements ContractorProgresLocalDataSource {
         SupabaseConstants.url,
         SupabaseConstants.anonKey,
       );
-      await adminClient.from('milestone_progresses').insert(progres.toJson());
+      
+      final currentUserId = client.auth.currentUser?.id;
+      final jsonMap = progres.toJson();
+      if (currentUserId != null) {
+        jsonMap['reported_by'] = currentUserId;
+      }
+
+      await adminClient.from('milestone_progresses').insert(jsonMap);
       
       final isCompleted = progres.persentase >= 1.0;
       await adminClient.from('milestones').update({
         'completion_percentage': progres.persentase,
-        'status': isCompleted ? 'completed' : 'in_progress',
+        'status': isCompleted ? 'under_review' : 'in_progress',
         if (isCompleted) 'payment_status': 'MENUNGGU',
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', progres.milestone_id);

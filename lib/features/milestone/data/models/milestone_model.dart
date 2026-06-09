@@ -14,15 +14,21 @@ class MilestoneModel extends MilestoneEntity {
     super.progressList,
     required super.completionPercentage,
     super.reportNote = '',
+    super.parentMilestoneId,
+    super.revisionDescription,
+    super.reportedBy,
+    super.latitude,
+    super.longitude,
+    super.uploadAddress,
   });
 
   static String _normalizeStatus(String raw) {
     switch (raw.toLowerCase()) {
       case 'menunggu':
-        return 'MENUNGGU';
+      case 'under_review':
       case 'in_progress':
       case 'in progress':
-        return 'IN PROGRESS';
+        return 'MENUNGGU';
       case 'selesai':
       case 'completed':
         return 'SELESAI';
@@ -64,15 +70,17 @@ class MilestoneModel extends MilestoneEntity {
     final paymentStatus = json['payment_status'] ?? json['paymentStatus'] ?? '';
     
     String resolvedStatus;
-    if (completionPct >= 1.0) {
+    if (rawStatus.toString().toUpperCase() == 'REJECTED') {
+      resolvedStatus = 'REJECTED';
+    } else if (completionPct >= 1.0) {
       if (paymentAmount > 0 && paymentStatus != 'LUNAS') {
         resolvedStatus = 'MENUNGGU';
       } else {
         resolvedStatus = 'SELESAI';
       }
     } else if (completionPct > 0.0 && (rawStatus == 'pending' || rawStatus == 'belum mulai' || (isConstruction && (rawStatus == 'menunggu' || rawStatus == 'selesai')))) {
-      resolvedStatus = 'IN PROGRESS';
-    } else if (isConstruction && completionPct == 0.0 && rawStatus != 'in_progress' && rawStatus != 'IN PROGRESS') {
+      resolvedStatus = 'MENUNGGU';
+    } else if (isConstruction && completionPct == 0.0 && rawStatus != 'in_progress' && rawStatus != 'under_review') {
       resolvedStatus = 'BELUM MULAI';
     } else {
       final normalized = _normalizeStatus(rawStatus);
@@ -96,6 +104,12 @@ class MilestoneModel extends MilestoneEntity {
       progressList: parsedProgressList,
       completionPercentage: completionPct,
       reportNote: json['report_notes'] ?? json['reportNote'] ?? '',
+      parentMilestoneId: json['parent_milestone_id'] as String?,
+      revisionDescription: json['revision_description'] as String?,
+      reportedBy: json['reported_by'] as String?,
+      latitude: json['latitude'] != null ? (json['latitude'] as num).toDouble() : null,
+      longitude: json['longitude'] != null ? (json['longitude'] as num).toDouble() : null,
+      uploadAddress: json['upload_address'] as String?,
     );
   }
 
@@ -112,6 +126,12 @@ class MilestoneModel extends MilestoneEntity {
       'progressList': progressList?.map((e) => (e as ProgressModel).toJson()).toList(),
       'completionPercentage': completionPercentage,
       'reportNote': reportNote,
+      'parent_milestone_id': parentMilestoneId,
+      'revision_description': revisionDescription,
+      'reported_by': reportedBy,
+      'latitude': latitude,
+      'longitude': longitude,
+      'upload_address': uploadAddress,
     };
   }
 }

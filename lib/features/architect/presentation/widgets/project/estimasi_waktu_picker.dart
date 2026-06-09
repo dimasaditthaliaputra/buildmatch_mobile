@@ -5,7 +5,6 @@ import 'package:buildmatch_mobile/core/utils/screen_size.dart';
 import 'package:buildmatch_mobile/core/widgets/global_card.dart';
 import 'package:flutter/material.dart';
 
-
 class EstimasiWaktuPicker extends StatelessWidget {
   final DateTime? selectedDate;
   final String? errorText;
@@ -23,11 +22,19 @@ class EstimasiWaktuPicker extends StatelessWidget {
   Future<void> _pickDate(BuildContext context) async {
     final now = DateTime.now();
     final limitDate = firstDate ?? now;
-    final normalizedLimit = DateTime(limitDate.year, limitDate.month, limitDate.day);
+    final normalizedLimit = DateTime(
+      limitDate.year,
+      limitDate.month,
+      limitDate.day,
+    );
 
     DateTime initial;
     if (selectedDate != null) {
-      final normalizedSelected = DateTime(selectedDate!.year, selectedDate!.month, selectedDate!.day);
+      final normalizedSelected = DateTime(
+        selectedDate!.year,
+        selectedDate!.month,
+        selectedDate!.day,
+      );
       if (normalizedSelected.isBefore(normalizedLimit)) {
         initial = normalizedLimit;
       } else {
@@ -78,7 +85,7 @@ class EstimasiWaktuPicker extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        
+
         GlobalCard(
           onTap: () => _pickDate(context),
           width: context.screenWidth,
@@ -119,9 +126,7 @@ class EstimasiWaktuPicker extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             errorText!,
-            style: AppTextStyles.labelSmall.copyWith(
-              color: AppColors.error,
-            ),
+            style: AppTextStyles.labelSmall.copyWith(color: AppColors.error),
           ),
         ],
       ],
