@@ -76,6 +76,7 @@ class _ListRatingPageState extends State<ListRatingPage> {
                   // Reviews List
                   if (state.reviews.isEmpty)
                     SliverFillRemaining(
+                      hasScrollBody: false,
                       child: Center(
                         child: Text(
                           'Belum ada ulasan untuk filter ini.',
