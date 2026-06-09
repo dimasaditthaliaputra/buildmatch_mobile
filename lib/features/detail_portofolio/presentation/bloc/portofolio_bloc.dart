@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../config/injection_container.dart';
+import '../../../../services/local_storage_service.dart';
 import '../../domain/entities/portofolio_entity.dart';
 import '../../domain/usecases/get_portofolio_usecase.dart';
 
@@ -44,6 +47,42 @@ class PortofolioBloc extends Bloc<PortofolioEvent, PortofolioState> {
     return '00000000-0000-0000-0000-000000000000';
   }
 
+  String _normalizeRole(String? role) {
+    if (role == null) return 'arsitek';
+    final lower = role.toLowerCase();
+    if (lower.contains('arsitek') || lower.contains('architect')) return 'arsitek';
+    if (lower.contains('kontraktor') || lower.contains('contractor')) return 'kontraktor';
+    return 'client';
+  }
+
+  Future<String> _resolveActiveRole(String? eventRole, String professionalId) async {
+    String activeRole = _normalizeRole(eventRole);
+    if (eventRole == null || activeRole == 'client') {
+      try {
+        final cachedJson = sl<LocalStorageService>().getString('cached_user_profile');
+        if (cachedJson != null && cachedJson.isNotEmpty) {
+          final decoded = jsonDecode(cachedJson);
+          final roleId = decoded['role_id'] as int?;
+          if (roleId == 3) {
+            return 'arsitek';
+          } else if (roleId == 4) {
+            return 'kontraktor';
+          } else {
+            final cachedRole = decoded['role_name'] as String?;
+            if (cachedRole != null) {
+              final normalized = _normalizeRole(cachedRole);
+              if (normalized != 'client') return normalized;
+            }
+          }
+        }
+      } catch (_) {}
+      
+      final roleResult = await getUserRoleUsecase(professionalId);
+      return roleResult.fold((_) => 'arsitek', (role) => _normalizeRole(role));
+    }
+    return activeRole;
+  }
+
   Future<void> _onLoadPortofolios(
     LoadPortofolios event,
     Emitter<PortofolioState> emit,
@@ -51,13 +90,7 @@ class PortofolioBloc extends Bloc<PortofolioEvent, PortofolioState> {
     emit(state.copyWith(loadListStatus: PortofolioLoadStatus.loading));
 
     final professionalId = event.professionalId ?? await _resolveProfessionalId();
-    
-    // 1. Dapatkan role pengguna (gunakan dari event jika ada, jika tidak cari dinamis)
-    String activeRole = event.role ?? 'arsitek';
-    if (event.role == null) {
-      final roleResult = await getUserRoleUsecase(professionalId);
-      roleResult.fold((_) {}, (role) => activeRole = role);
-    }
+    final activeRole = await _resolveActiveRole(event.role, professionalId);
 
     // 2. Dapatkan daftar portofolio
     final result = await getPortofoliosUsecase(professionalId);
@@ -84,12 +117,7 @@ class PortofolioBloc extends Bloc<PortofolioEvent, PortofolioState> {
     emit(state.copyWith(loadStatus: PortofolioLoadStatus.loading));
 
     final professionalId = event.professionalId ?? await _resolveProfessionalId();
-    
-    String activeRole = event.role ?? 'arsitek';
-    if (event.role == null) {
-      final roleResult = await getUserRoleUsecase(professionalId);
-      roleResult.fold((_) {}, (role) => activeRole = role);
-    }
+    final activeRole = await _resolveActiveRole(event.role, professionalId);
 
     final result = await getLatestPortofolioUsecase(professionalId);
 
@@ -127,10 +155,7 @@ class PortofolioBloc extends Bloc<PortofolioEvent, PortofolioState> {
     Emitter<PortofolioState> emit,
   ) async {
     final professionalId = await _resolveProfessionalId();
-    
-    String activeRole = 'arsitek';
-    final roleResult = await getUserRoleUsecase(professionalId);
-    roleResult.fold((_) {}, (role) => activeRole = role);
+    final activeRole = await _resolveActiveRole(null, professionalId);
 
     if (event.portfolio == null) {
       emit(state.copyWith(
