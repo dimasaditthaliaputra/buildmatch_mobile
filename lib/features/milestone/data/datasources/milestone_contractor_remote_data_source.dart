@@ -132,18 +132,8 @@ class MilestoneContractorRemoteDataSourceImpl implements MilestoneContractorRemo
               .eq('project_id', projectId)
               .order('due_date', ascending: true);
 
-          int currentIndex = (allMilestones as List).indexWhere((m) => m['id'] == milestoneId);
-          if (currentIndex != -1 && currentIndex < allMilestones.length - 1) {
-            final nextMilestone = allMilestones[currentIndex + 1];
-            final String nextStatus = nextMilestone['status']?.toString().toLowerCase() ?? '';
-            
-            if (nextStatus == 'pending' || nextStatus == 'belum mulai' || nextStatus == 'not started') {
-              await adminClient
-                  .from('milestones')
-                  .update({'status': 'in_progress'})
-                  .eq('id', nextMilestone['id']);
-            }
-          }
+          // The next milestone should ONLY be unlocked when the CLIENT approves this milestone.
+          // This logic has been moved to client approval page.
 
           // Check if all milestones are completed to update the project status
           bool allDone = true;

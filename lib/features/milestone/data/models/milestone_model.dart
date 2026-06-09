@@ -70,24 +70,27 @@ class MilestoneModel extends MilestoneEntity {
     final paymentStatus = json['payment_status'] ?? json['paymentStatus'] ?? '';
     
     String resolvedStatus;
+    final normalizedRawStatus = _normalizeStatus(rawStatus);
+
     if (rawStatus.toString().toUpperCase() == 'REJECTED') {
       resolvedStatus = 'REJECTED';
     } else if (completionPct >= 1.0) {
-      if (paymentAmount > 0 && paymentStatus != 'LUNAS') {
-        resolvedStatus = 'MENUNGGU';
+      if (normalizedRawStatus == 'MENUNGGU') {
+        resolvedStatus = 'MENUNGGU'; // Client hasn't approved yet
+      } else if (paymentAmount > 0 && paymentStatus != 'LUNAS') {
+        resolvedStatus = 'MENUNGGU'; // Client approved, but payment is not LUNAS
       } else {
-        resolvedStatus = 'SELESAI';
+        resolvedStatus = 'SELESAI'; // Client approved and payment is LUNAS (or no payment)
       }
     } else if (completionPct > 0.0 && (rawStatus == 'pending' || rawStatus == 'belum mulai' || (isConstruction && (rawStatus == 'menunggu' || rawStatus == 'selesai')))) {
       resolvedStatus = 'MENUNGGU';
     } else if (isConstruction && completionPct == 0.0 && rawStatus != 'in_progress' && rawStatus != 'under_review') {
       resolvedStatus = 'BELUM MULAI';
     } else {
-      final normalized = _normalizeStatus(rawStatus);
-      if (normalized == 'SELESAI' && paymentAmount > 0 && paymentStatus != 'LUNAS') {
+      if (normalizedRawStatus == 'SELESAI' && paymentAmount > 0 && paymentStatus != 'LUNAS') {
         resolvedStatus = 'MENUNGGU';
       } else {
-        resolvedStatus = normalized;
+        resolvedStatus = normalizedRawStatus;
       }
     }
 
