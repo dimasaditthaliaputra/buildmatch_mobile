@@ -59,15 +59,18 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
         ? '${areaNum.toInt()} m²'
         : '$areaNum m²';
 
-    String fallbackImage = 'assets/images/build_request_residensial.jpg';
+    final String idStr = (json['id'] ?? '').toString();
+    String fallbackImage = 'https://images.unsplash.com/featured/?house,home&sig=$idStr';
     if (category == 'KOMERSIAL') {
-      fallbackImage = 'assets/images/build_request_komersial.jpg';
+      fallbackImage = 'https://images.unsplash.com/featured/?commercial,building&sig=$idStr';
     } else if (category == 'RESIDENSIAL') {
-      fallbackImage = 'assets/images/build_request_residensial.jpg';
+      fallbackImage = 'https://images.unsplash.com/featured/?house,home&sig=$idStr';
     }
 
-    final thumbnailUrl =
-        json['thumbnail_url'] as String? ?? fallbackImage;
+    final rawThumbnailUrl = json['thumbnail_url'] as String?;
+    final thumbnailUrl = (rawThumbnailUrl != null && rawThumbnailUrl.isNotEmpty)
+        ? rawThumbnailUrl
+        : fallbackImage;
 
     bool isNew = false;
     if (json['created_at'] != null) {
