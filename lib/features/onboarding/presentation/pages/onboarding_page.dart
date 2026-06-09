@@ -175,7 +175,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   Widget _buildPage(OnboardingEntity data, bool isLastPage) {
-    final double imageHeight = MediaQuery.of(context).size.height * 0.45;
     final bool isAnimation =
         data.image.endsWith('.lottie') || data.image.endsWith('.json');
     final screenWidth = context.screenWidth;
@@ -184,31 +183,31 @@ class _OnboardingPageState extends State<OnboardingPage> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: [
-          isAnimation
-              ? Lottie.asset(
-                  data.image,
-                  height: imageHeight,
-                  fit: BoxFit.contain,
-                )
-              : Image.asset(
-                  data.image,
-                  height: imageHeight,
-                  fit: BoxFit.contain,
-                ),
-
+          Expanded(
+            child: isAnimation
+                ? Lottie.asset(
+                    data.image,
+                    fit: BoxFit.contain,
+                  )
+                : Image.asset(
+                    data.image,
+                    fit: BoxFit.contain,
+                  ),
+          ),
+          const SizedBox(height: 24),
           Align(
             alignment: isLastPage ? Alignment.center : Alignment.centerLeft,
             child: RichText(
               textAlign: isLastPage ? TextAlign.center : TextAlign.left,
               text: TextSpan(
-                style: AppTextStyles.heading1.copyWith(fontSize: 44),
+                style: AppTextStyles.heading1.copyWith(fontSize: (screenWidth * 0.1).clamp(22.0, 34.0)),
                 children: [
                   TextSpan(text: data.title),
                   TextSpan(
                     text: data.titleHighlight,
                     style: AppTextStyles.heading1.copyWith(
                       color: AppColors.primary,
-                      fontSize: (screenWidth * 0.1).clamp(32.0, 44.0),
+                      fontSize: (screenWidth * 0.1).clamp(22.0, 34.0),
                     ),
                   ),
                   TextSpan(text: data.titleEnd),
@@ -230,13 +229,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 style: AppTextStyles.bodyMedium.copyWith(
                   color: AppColors.textPrimary,
                   fontWeight: FontWeight.w500,
-                  fontSize: 18,
+                  fontSize: context.widthPct(0.05).clamp(14.0, 16.0),
                   height: 1.5,
                 ),
               ),
             ),
           ),
-          const Spacer(flex: 2),
+          const SizedBox(height: 24),
         ],
       ),
     );

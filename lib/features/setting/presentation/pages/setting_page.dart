@@ -40,8 +40,34 @@ class SettingPageProvider extends StatelessWidget {
   }
 }
 
-class SettingPage extends StatelessWidget {
+class SettingPage extends StatefulWidget {
   const SettingPage({super.key});
+
+  @override
+  State<SettingPage> createState() => _SettingPageState();
+}
+
+class _SettingPageState extends State<SettingPage> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (mounted) {
+        context.read<SettingBloc>().add(const LoadUserProfileEvent());
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -173,7 +199,9 @@ class SettingPage extends StatelessWidget {
                               Icons.chevron_right_rounded,
                               color: AppColors.textSecondaryDark,
                             ),
-                            onTap: () => context.push('/detail-portofolio'),
+                            onTap: () => context.push(
+                              '/detail-portofolio?professionalId=${user.id}&role=${user.roleName}',
+                            ),
                           ),
                           SettingMenuItemWidget(
                             icon: LucideIcons.star,

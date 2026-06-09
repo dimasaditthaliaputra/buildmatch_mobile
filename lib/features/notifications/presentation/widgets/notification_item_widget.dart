@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'dart:convert';
+import '../../../../config/injection_container.dart';
+import '../../../../services/local_storage_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../domain/entities/notification_entity.dart';
+import '../bloc/notification_bloc.dart';
+import '../bloc/notification_event.dart';
 
 class NotificationItemWidget extends StatelessWidget {
   final NotificationEntity notification;
@@ -12,22 +19,82 @@ class NotificationItemWidget extends StatelessWidget {
     required this.notification,
   });
 
+  void _handleNotificationTap(BuildContext context) {
+    if (!notification.isRead) {
+      context.read<NotificationBloc>().add(
+        MarkNotificationReadEvent(notification.id),
+      );
+    }
+
+    final category = notification.category;
+    final relatedId = notification.relatedId;
+
+    if (relatedId == null || relatedId.isEmpty) return;
+
+    final cachedProfileJson = sl<LocalStorageService>().getString('cached_user_profile');
+    int roleId = 2; // Default to client
+
+    if (cachedProfileJson != null && cachedProfileJson.isNotEmpty) {
+      try {
+        final Map<String, dynamic> jsonMap = jsonDecode(cachedProfileJson);
+        roleId = jsonMap['role_id'] as int? ?? 2;
+      } catch (_) {}
+    }
+
+    switch (category) {
+      case 'chat':
+        context.pushNamed('room-chat', pathParameters: {'roomId': relatedId});
+        break;
+      case 'project_approval':
+        if (roleId == 4) {
+          context.pushNamed('proyek-detail', pathParameters: {'id': relatedId}, extra: true);
+        } else if (roleId == 3) {
+          context.pushNamed('architect-project-detail', pathParameters: {'id': relatedId}, extra: false);
+        } else {
+          context.pushNamed('client-project-detail', pathParameters: {'projectId': relatedId});
+        }
+        break;
+      case 'milestone_update':
+        if (roleId == 4) {
+          // Go to notifications as fallback or specific page if design requires
+          // In a real app we'd navigate to milestone page
+        } else if (roleId == 3) {
+          // Architect milestone
+        } else {
+          // Client milestone
+          context.pushNamed('client-milestone', pathParameters: {'projectId': relatedId});
+        }
+        break;
+      case 'payment_status':
+      case 'escrow_payout':
+        if (roleId == 2) {
+          context.pushNamed('client-milestone', pathParameters: {'projectId': relatedId});
+        }
+        break;
+      default:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          )
-        ],
-      ),
+    return InkWell(
+      onTap: () => _handleNotificationTap(context),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            )
+          ],
+        ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -66,8 +133,9 @@ class NotificationItemWidget extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildIcon() {
     Color bgColor;
@@ -88,7 +156,7 @@ class NotificationItemWidget extends StatelessWidget {
         iconWidget = const Icon(Icons.insert_drive_file_outlined, color: AppColors.textMid, size: 20);
         break;
       case 'system_alert':
-        bgColor = AppColors.error.withOpacity(0.1);
+        bgColor = AppColors.error.withValues(alpha: 0.1);
         iconWidget = const Icon(Icons.warning_amber_rounded, color: AppColors.error, size: 20);
         break;
       case 'chat':

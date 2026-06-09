@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:buildmatch_mobile/config/injection_container.dart';
 import 'package:buildmatch_mobile/services/local_storage_service.dart';
+import 'package:buildmatch_mobile/services/push_notification_service.dart';
 import '../../domain/usecases/login_usecase.dart';
 import '../../domain/usecases/register_usecase.dart';
 import '../../domain/usecases/logout_usecase.dart';
@@ -40,7 +41,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     final result = await loginUseCase(event.email, event.password);
     result.fold(
       (failure) => emit(AuthError(failure.message)),
-      (user) => emit(AuthSuccess(user)),
+      (user) {
+        PushNotificationService.setUserId(user.id);
+        emit(AuthSuccess(user));
+      },
     );
   }
 
@@ -108,7 +112,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
     result.fold(
       (failure) => emit(AuthError(failure.message)),
-      (_) => emit(AuthLoggedOut()),
+      (_) {
+        PushNotificationService.removeUserId();
+        emit(AuthLoggedOut());
+      },
     );
   }
 
@@ -125,7 +132,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     final result = await loginWithGoogleUseCase();
     result.fold(
       (failure) => emit(AuthError(failure.message)),
-      (user) => emit(AuthSuccess(user)),
+      (user) {
+        PushNotificationService.setUserId(user.id);
+        emit(AuthSuccess(user));
+      },
     );
   }
 

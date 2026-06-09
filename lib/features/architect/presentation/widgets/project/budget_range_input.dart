@@ -188,7 +188,13 @@ class CurrencyInputFormatter extends TextInputFormatter {
     }
 
     final numericString = newValue.text.replaceAll(RegExp(r'\D'), '');
-    if (numericString.isEmpty) return newValue.copyWith(text: '');
+    if (numericString.isEmpty) {
+      return newValue.copyWith(
+        text: '',
+        selection: const TextSelection.collapsed(offset: 0),
+        composing: TextRange.empty,
+      );
+    }
 
     final intValue = int.parse(numericString);
 
@@ -202,6 +208,7 @@ class CurrencyInputFormatter extends TextInputFormatter {
     return TextEditingValue(
       text: newText,
       selection: TextSelection.collapsed(offset: newText.length),
+      composing: TextRange.empty,
     );
   }
 }

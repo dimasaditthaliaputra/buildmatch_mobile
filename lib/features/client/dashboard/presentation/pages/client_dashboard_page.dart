@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:buildmatch_mobile/features/notifications/presentation/bloc/notification_bloc.dart';
+import 'package:buildmatch_mobile/features/notifications/presentation/bloc/notification_state.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../../core/widgets/dashboard_background_global_widget.dart';
@@ -37,6 +40,7 @@ class ClientDashboardPage extends StatefulWidget {
 class _ClientDashboardPageState extends State<ClientDashboardPage> {
   final ScrollController _scrollController = ScrollController();
   bool _hasUnreadNotification = true;
+  RealtimeChannel? _dashboardRealtimeChannel;
 
   @override
   void initState() {
@@ -44,11 +48,42 @@ class _ClientDashboardPageState extends State<ClientDashboardPage> {
     context.read<ClientDashboardBloc>().add(
           const LoadClientDashboard(clientId: 'current_user'),
         );
+    _setupRealtimeSubscription();
+  }
+
+  void _setupRealtimeSubscription() {
+    final supabase = Supabase.instance.client;
+    _dashboardRealtimeChannel = supabase.channel('client_dashboard_realtime');
+    
+    _dashboardRealtimeChannel!.onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'projects',
+      callback: (payload) {
+        if (mounted) {
+          context.read<ClientDashboardBloc>().add(
+            const RefreshClientDashboard(clientId: 'current_user'),
+          );
+        }
+      },
+    ).onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'milestones',
+      callback: (payload) {
+        if (mounted) {
+          context.read<ClientDashboardBloc>().add(
+            const RefreshClientDashboard(clientId: 'current_user'),
+          );
+        }
+      },
+    ).subscribe();
   }
 
   @override
   void dispose() {
     _scrollController.dispose();
+    _dashboardRealtimeChannel?.unsubscribe();
     super.dispose();
   }
 
@@ -227,17 +262,21 @@ class _ClientDashboardPageState extends State<ClientDashboardPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header
-                  ClientHeaderWidget(
-                    clientName: dashboard.clientName,
-                    greeting: dashboard.greeting,
-                    avatarUrl: dashboard.avatarUrl,
-                    hasUnreadNotification: _hasUnreadNotification,
-                    onNotificationTap: () {
-                      setState(() {
-                        _hasUnreadNotification = false;
-                      });
-                      context.pushNamed('notifications');
+                   // Header
+                  BlocBuilder<NotificationBloc, NotificationState>(
+                    builder: (context, state) {
+                      final hasUnread = state is NotificationLoaded
+                          ? (state.hasUnread || state.hasUnreadChat)
+                          : false;
+                      return ClientHeaderWidget(
+                        clientName: dashboard.clientName,
+                        greeting: dashboard.greeting,
+                        avatarUrl: dashboard.avatarUrl,
+                        hasUnreadNotification: hasUnread,
+                        onNotificationTap: () {
+                          context.pushNamed('notifications');
+                        },
+                      );
                     },
                   ),
 

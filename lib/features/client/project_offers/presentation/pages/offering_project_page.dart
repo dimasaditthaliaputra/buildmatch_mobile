@@ -213,18 +213,27 @@ class _PenawaranProjectPageState extends State<PenawaranProjectPage> {
 
     if (offers.isEmpty) {
       final isSearching = state.searchQuery.isNotEmpty;
-      return CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-        slivers: [
-          SliverFillRemaining(
-            child: ProjectEmptyStateWidget(
-              title: isSearching ? 'Tidak Ditemukan' : 'Belum Ada Penawaran',
-              subtitle: isSearching
-                  ? 'Penawaran dengan kata kunci tersebut\ntidak ditemukan.'
-                  : 'Penawaran dari profesional\nakan muncul di sini setelah\nmereka mengirimkan penawaran.',
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+            child: SizedBox(
+              height: constraints.maxHeight,
+              child: Column(
+                children: [
+                  const Spacer(),
+                  ProjectEmptyStateWidget(
+                    title: isSearching ? 'Tidak Ditemukan' : 'Belum Ada Penawaran',
+                    subtitle: isSearching
+                        ? 'Penawaran dengan kata kunci tersebut\ntidak ditemukan.'
+                        : 'Penawaran dari profesional\nakan muncul di sini setelah\nmereka mengirimkan penawaran.',
+                  ),
+                  const Spacer(),
+                ],
+              ),
             ),
-          ),
-        ],
+          );
+        },
       );
     }
 

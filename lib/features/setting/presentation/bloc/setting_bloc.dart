@@ -1,5 +1,8 @@
 import 'package:buildmatch_mobile/features/setting/domain/entities/setting_user_entity.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:onesignal_flutter/onesignal_flutter.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:buildmatch_mobile/services/push_notification_service.dart';
 import '../../domain/usecases/get_user_profile_usecase.dart';
 import '../../domain/usecases/update_user_profile_usecase.dart';
 import 'setting_event.dart';
@@ -22,6 +25,10 @@ class SettingBloc extends Bloc<SettingEvent, SettingState> {
     LoadUserProfileEvent event,
     Emitter<SettingState> emit,
   ) async {
+    final notifEnabled = PushNotificationService.isInitialized 
+        ? (OneSignal.Notifications.permission && (OneSignal.User.pushSubscription.optedIn == true))
+        : false;
+
     // 1. Get cached profile and emit immediately
     final cachedResult = getUserProfileUseCase.getCached();
     SettingUserEntity? cachedUser;
@@ -31,7 +38,10 @@ class SettingBloc extends Bloc<SettingEvent, SettingState> {
         (_) {},
         (user) {
           cachedUser = user;
-          emit(SettingLoaded(user: user));
+          emit(SettingLoaded(
+            user: user,
+            notificationEnabled: notifEnabled,
+          ));
         },
       );
     }
@@ -52,7 +62,12 @@ class SettingBloc extends Bloc<SettingEvent, SettingState> {
         }
       },
       (user) {
-        emit(SettingLoaded(user: user));
+        emit(SettingLoaded(
+          user: user,
+          notificationEnabled: PushNotificationService.isInitialized 
+              ? (OneSignal.Notifications.permission && (OneSignal.User.pushSubscription.optedIn == true))
+              : false,
+        ));
       },
     );
   }
@@ -91,13 +106,43 @@ class SettingBloc extends Bloc<SettingEvent, SettingState> {
     );
   }
 
-  void _onToggleNotification(
+  Future<void> _onToggleNotification(
     ToggleNotificationEvent event,
     Emitter<SettingState> emit,
-  ) {
+  ) async {
     final currentState = state;
-    if (currentState is SettingLoaded) {
-      emit(currentState.copyWith(notificationEnabled: event.isEnabled));
+    if (currentState is! SettingLoaded) return;
+
+    if (!PushNotificationService.isInitialized) {
+      emit(currentState.copyWith(notificationEnabled: false));
+      return;
+    }
+
+    if (event.isEnabled) {
+      final hasPermission = OneSignal.Notifications.permission;
+      if (hasPermission) {
+        OneSignal.User.pushSubscription.optIn();
+        emit(currentState.copyWith(notificationEnabled: true));
+      } else {
+        // Check if we can request permission (meaning not permanently denied)
+        final canRequest = await OneSignal.Notifications.canRequest();
+        if (canRequest) {
+          final granted = await OneSignal.Notifications.requestPermission(true);
+          if (granted) {
+            OneSignal.User.pushSubscription.optIn();
+            emit(currentState.copyWith(notificationEnabled: true));
+          } else {
+            emit(currentState.copyWith(notificationEnabled: false));
+          }
+        } else {
+          // Permanently denied - open settings
+          await openAppSettings();
+          emit(currentState.copyWith(notificationEnabled: false));
+        }
+      }
+    } else {
+      OneSignal.User.pushSubscription.optOut();
+      emit(currentState.copyWith(notificationEnabled: false));
     }
   }
 }

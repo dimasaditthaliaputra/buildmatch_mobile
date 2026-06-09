@@ -302,10 +302,8 @@ class _SimpanButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final double padHorizontal = context.widthPct(0.05).clamp(16.0, 24.0);
     final double padTop = context.heightPct(0.015).clamp(12.0, 16.0);
-    final double padBottom = context.heightPct(0.035).clamp(24.0, 32.0);
 
     return Container(
-      padding: EdgeInsets.fromLTRB(padHorizontal, padTop, padHorizontal, padBottom),
       decoration: BoxDecoration(
         color: AppColors.background,
         boxShadow: [
@@ -316,29 +314,38 @@ class _SimpanButton extends StatelessWidget {
           ),
         ],
       ),
-      child: SizedBox(
-        width: double.infinity,
-        child: state.isSimpanLoading
-            ? GlobalSkeleton(
-                child: const MainButton(
-                  text: 'Simpan Progres',
-                  icon: LucideIcons.send,
-                  backgroundColor: AppColors.primary,
-                  padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-                  onPressed: null,
-                ),
-              )
-            : MainButton(
-                text: 'Simpan Progres',
-                icon: LucideIcons.send,
-                backgroundColor: state.canSimpan
-                    ? AppColors.primary
-                    : AppColors.primary.withOpacity(0.4),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-                onPressed: state.canSimpan
-                    ? () => context.read<ContractorAddProgresBloc>().add(const TambahProgresDiSimpan())
-                    : null,
-              ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: padHorizontal,
+            vertical: padTop,
+          ),
+          child: SizedBox(
+            width: double.infinity,
+            child: state.isSimpanLoading
+                ? GlobalSkeleton(
+                    child: const MainButton(
+                      text: 'Simpan Progres',
+                      icon: LucideIcons.send,
+                      backgroundColor: AppColors.primary,
+                      padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+                      onPressed: null,
+                    ),
+                  )
+                : MainButton(
+                    text: 'Simpan Progres',
+                    icon: LucideIcons.send,
+                    backgroundColor: state.canSimpan
+                        ? AppColors.primary
+                        : AppColors.primary.withOpacity(0.4),
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+                    onPressed: state.canSimpan
+                        ? () => context.read<ContractorAddProgresBloc>().add(const TambahProgresDiSimpan())
+                        : null,
+                  ),
+          ),
+        ),
       ),
     );
   }

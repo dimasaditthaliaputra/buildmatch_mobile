@@ -254,8 +254,10 @@ class _ClientMilestoneTimelinePageState
         showBackButton: true,
         backgroundColor: AppColors.surface,
       ),
-      body: Stack(
-        children: [
+      body: SafeArea(
+        top: false,
+        child: Stack(
+          children: [
           SingleChildScrollView(
             child: Stack(
               children: [
@@ -314,7 +316,7 @@ class _ClientMilestoneTimelinePageState
             ),
         ],
       ),
-    );
+    ),);
   }
 
   Widget _buildHeaderInfo() {

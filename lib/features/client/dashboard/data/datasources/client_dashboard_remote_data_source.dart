@@ -1,5 +1,6 @@
 import 'package:buildmatch_mobile/core/utils/snackbar_utils.dart';
 import 'package:buildmatch_mobile/features/client/project/data/models/client_dashboard_model.dart';
+import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 abstract class ClientDashboardRemoteDataSource {
@@ -98,7 +99,7 @@ class ClientDashboardRemoteDataSourceImpl implements ClientDashboardRemoteDataSo
           'id': json['id'],
           'name': json['title'] ?? '',
           'location': json['location'] ?? '',
-          'start_date': json['start_date'],
+          'start_date': json['start_date'] ?? '',
           'status': status,
           'phase': phase, 
           'progress_percent': progressPercent,
@@ -115,7 +116,8 @@ class ClientDashboardRemoteDataSourceImpl implements ClientDashboardRemoteDataSo
         'avatar_url': avatarUrl,
         'ongoing_projects': ongoingProjects,
       });
-    } catch (e) {
+    } catch (e, t) {
+      debugPrint('Error fetching dashboard data: $e');
       SnackbarUtils.showError('Terjadi kesalahan saat mengambil data, coba lagi nanti');
       return ClientDashboardModel.fromJson({'client_name': 'User', 'greeting': 'Hello', 'avatar_url': null, 'ongoing_projects': []});
     }

@@ -346,7 +346,6 @@ class _PublikasiButton extends StatelessWidget {
         (state as ContractorMilestoneLoaded).canPublish;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
       decoration: BoxDecoration(
         color: AppColors.surface,
         boxShadow: [
@@ -357,20 +356,26 @@ class _PublikasiButton extends StatelessWidget {
           ),
         ],
       ),
-      child: SizedBox(
-        width: double.infinity,
-        child: MainButton(
-          text: isLoading ? 'Mempublikasikan...' : 'Publikasi Milestone',
-          icon: isLoading ? null : Icons.send,
-          onPressed: canPublish && !isLoading
-              ? () => context.read<ContractorMilestoneBloc>().add(
-                  const ContractorMilestonePublished(),
-                )
-              : null,
-          backgroundColor: canPublish && !isLoading
-              ? AppColors.primary
-              : AppColors.primaryLightGrey,
-          padding: const EdgeInsets.symmetric(vertical: 16),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: SizedBox(
+            width: double.infinity,
+            child: MainButton(
+              text: isLoading ? 'Mempublikasikan...' : 'Publikasi Milestone',
+              icon: isLoading ? null : Icons.send,
+              onPressed: canPublish && !isLoading
+                  ? () => context.read<ContractorMilestoneBloc>().add(
+                      const ContractorMilestonePublished(),
+                    )
+                  : null,
+              backgroundColor: canPublish && !isLoading
+                  ? AppColors.primary
+                  : AppColors.primaryLightGrey,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+            ),
+          ),
         ),
       ),
     );

@@ -107,6 +107,15 @@ class SnackbarUtils {
     );
   }
 
+  static void showNotification({required String title, required String message}) {
+    _showSnackbar(
+      title: title,
+      message: message,
+      bgColor: AppColors.primary,
+      icon: LucideIcons.bell,
+    );
+  }
+
   static void _showSnackbar({
     required String title,
     required String message,

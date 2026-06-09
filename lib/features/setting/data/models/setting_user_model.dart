@@ -55,7 +55,7 @@ class SettingUserModel extends SettingUserEntity {
   static String? _normalizeRoleName(String? raw) {
     if (raw == null) return null;
     final lower = raw.toLowerCase();
-    if (lower.contains('arsitek')) return 'arsitek';
+    if (lower.contains('arsitek') || lower.contains('architect')) return 'arsitek';
     if (lower.contains('kontraktor') || lower.contains('contractor')) {
       return 'kontraktor';
     }
