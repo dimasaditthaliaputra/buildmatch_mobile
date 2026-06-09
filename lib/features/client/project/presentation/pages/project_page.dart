@@ -19,9 +19,9 @@ import '../../../../../core/utils/screen_size.dart';
 class ClientProjectProvider extends StatelessWidget {
   final int initialTab;
   final String? initialStatusFilter;
-  
+
   const ClientProjectProvider({
-    super.key, 
+    super.key,
     this.initialTab = 0,
     this.initialStatusFilter,
   });
@@ -42,9 +42,9 @@ class ClientProjectProvider extends StatelessWidget {
 class ClientProjectPage extends StatefulWidget {
   final int initialTab;
   final String? initialStatusFilter;
-  
+
   const ClientProjectPage({
-    super.key, 
+    super.key,
     this.initialTab = 0,
     this.initialStatusFilter,
   });
@@ -62,7 +62,7 @@ class _ClientProjectPageState extends State<ClientProjectPage> {
     super.initState();
     _selectedTab = widget.initialTab;
     _initialStatusFilter = widget.initialStatusFilter;
-    
+
     final bloc = context.read<ClientProjectBloc>();
     if (_selectedTab == 0) {
       bloc.add(const LoadAllClientProjects(clientId: 'current_user'));
@@ -149,7 +149,9 @@ class _ClientProjectPageState extends State<ClientProjectPage> {
               onRefresh: () async {
                 final bloc = context.read<ClientProjectBloc>();
                 if (_selectedTab == 0) {
-                  bloc.add(const LoadAllClientProjects(clientId: 'current_user'));
+                  bloc.add(
+                    const LoadAllClientProjects(clientId: 'current_user'),
+                  );
                 } else {
                   bloc.add(const LoadClientPenawaran(clientId: 'current_user'));
                 }
@@ -179,7 +181,9 @@ class _ClientProjectPageState extends State<ClientProjectPage> {
   Widget _buildLoading() {
     return ListView.builder(
       padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + context.bottomPadding),
-      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
+      ),
       itemCount: 4,
       itemBuilder: (context, index) {
         return Padding(
@@ -191,27 +195,38 @@ class _ClientProjectPageState extends State<ClientProjectPage> {
   }
 
   Widget _buildError(String message) {
-    return CustomScrollView(
-      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-      slivers: [
-        SliverFillRemaining(
-          child: Center(
-            child: Text(
-              'Gagal memuat data: $message',
-              style: TextStyle(color: AppColors.error),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          child: SizedBox(
+            height: constraints.maxHeight,
+            child: Column(
+              children: [
+                const Spacer(flex: 2),
+                Center(
+                  child: Text(
+                    'Gagal memuat data: $message',
+                    style: TextStyle(color: AppColors.error),
+                  ),
+                ),
+                const Spacer(flex: 3),
+              ],
             ),
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 
   Widget _buildProjectList(ClientProjectLoaded state) {
     var projects = state.filteredProjects;
-    
+
     // Apply initial status filter if provided from Quick Actions
     if (_initialStatusFilter != null && _initialStatusFilter!.isNotEmpty) {
-      projects = projects.where((p) => p.status == _initialStatusFilter).toList();
+      projects = projects
+          .where((p) => p.status == _initialStatusFilter)
+          .toList();
     }
 
     if (projects.isEmpty) {
@@ -233,31 +248,38 @@ class _ClientProjectPageState extends State<ClientProjectPage> {
         );
       }
 
-      return CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-        slivers: [
-          SliverFillRemaining(
-            child: emptyWidget,
-          ),
-        ],
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+            child: SizedBox(
+              height: constraints.maxHeight,
+              child: Column(
+                children: [
+                  const Spacer(flex: 2),
+                  emptyWidget,
+                  const Spacer(flex: 3),
+                ],
+              ),
+            ),
+          );
+        },
       );
     }
 
     return ListView.builder(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        0,
-        16,
-        16 + context.bottomPadding,
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + context.bottomPadding),
+      physics: const AlwaysScrollableScrollPhysics(
+        parent: BouncingScrollPhysics(),
       ),
-      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
       itemCount: projects.length,
       itemBuilder: (context, index) {
         final project = projects[index];
         return ClientProjectCard(
           project: project,
           onDetailTap: () {
-            if (state.currentTab == 0) { // 0 = Semua Proyek
+            if (state.currentTab == 0) {
+              // 0 = Semua Proyek
               context.push('/client-project-detail/${project.id}');
             } else {
               context.push('/penawaran-project/${project.id}');
@@ -267,4 +289,4 @@ class _ClientProjectPageState extends State<ClientProjectPage> {
       },
     );
   }
-} 
+}
