@@ -81,24 +81,42 @@ class _CardImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isNetworkImage = imageUrl.startsWith('http://') || imageUrl.startsWith('https://');
+
     return SizedBox(
       height: 157,
       width: double.infinity,
-      child: Image.asset(
-        imageUrl,
-        fit: BoxFit.cover,
-        errorBuilder: (_, __, ___) => Container(
-          height: 157,
-          color: AppColors.surfaceCream,
-          child: const Center(
-            child: Icon(
-              Icons.image_not_supported_outlined,
-              size: 40,
-              color: AppColors.primary,
+      child: isNetworkImage
+          ? Image.network(
+              imageUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                height: 157,
+                color: AppColors.surfaceCream,
+                child: const Center(
+                  child: Icon(
+                    Icons.image_not_supported_outlined,
+                    size: 40,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            )
+          : Image.asset(
+              imageUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                height: 157,
+                color: AppColors.surfaceCream,
+                child: const Center(
+                  child: Icon(
+                    Icons.image_not_supported_outlined,
+                    size: 40,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }
