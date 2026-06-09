@@ -2,6 +2,7 @@ import 'package:buildmatch_mobile/features/setting/domain/entities/setting_user_
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:buildmatch_mobile/services/push_notification_service.dart';
 import '../../domain/usecases/get_user_profile_usecase.dart';
 import '../../domain/usecases/update_user_profile_usecase.dart';
 import 'setting_event.dart';
@@ -24,7 +25,9 @@ class SettingBloc extends Bloc<SettingEvent, SettingState> {
     LoadUserProfileEvent event,
     Emitter<SettingState> emit,
   ) async {
-    final notifEnabled = OneSignal.Notifications.permission && (OneSignal.User.pushSubscription.optedIn == true);
+    final notifEnabled = PushNotificationService.isInitialized 
+        ? (OneSignal.Notifications.permission && (OneSignal.User.pushSubscription.optedIn == true))
+        : false;
 
     // 1. Get cached profile and emit immediately
     final cachedResult = getUserProfileUseCase.getCached();
@@ -61,7 +64,9 @@ class SettingBloc extends Bloc<SettingEvent, SettingState> {
       (user) {
         emit(SettingLoaded(
           user: user,
-          notificationEnabled: OneSignal.Notifications.permission && (OneSignal.User.pushSubscription.optedIn == true),
+          notificationEnabled: PushNotificationService.isInitialized 
+              ? (OneSignal.Notifications.permission && (OneSignal.User.pushSubscription.optedIn == true))
+              : false,
         ));
       },
     );
@@ -107,6 +112,11 @@ class SettingBloc extends Bloc<SettingEvent, SettingState> {
   ) async {
     final currentState = state;
     if (currentState is! SettingLoaded) return;
+
+    if (!PushNotificationService.isInitialized) {
+      emit(currentState.copyWith(notificationEnabled: false));
+      return;
+    }
 
     if (event.isEnabled) {
       final hasPermission = OneSignal.Notifications.permission;

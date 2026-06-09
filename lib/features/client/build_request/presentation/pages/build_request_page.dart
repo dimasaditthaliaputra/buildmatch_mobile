@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:geolocator/geolocator.dart';
+import '../../../../../core/utils/geocoding_helper.dart';
 
 import '../../../../../core/utils/date_formatter.dart';
 import '../../../../../core/theme/app_colors.dart';
@@ -14,6 +16,7 @@ import '../../../../../core/widgets/global_app_bar.dart';
 import '../../../../../core/widgets/global_text_field.dart';
 import '../../../../../core/widgets/file_upload_widget.dart';
 import '../../../../../core/widgets/main_button.dart';
+import '../../../../../core/widgets/map_picker_page.dart';
 import '../../../../../config/injection_container.dart';
 import '../../domain/entities/build_request_entity.dart';
 import '../bloc/build_request_bloc.dart';
@@ -45,8 +48,10 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
 
   // Step 1
   final _titleController = TextEditingController();
-  final _minBudgetController = TextEditingController();
-  final _maxBudgetController = TextEditingController();
+  final _budgetMinController = TextEditingController();
+  final _budgetMaxController = TextEditingController();
+  double _budgetMin = 100000000.0; // default 100 million
+  double _budgetMax = 2000000000.0; // default 2 billion
   final List<String> _designFiles = [];
 
   // Step 2
@@ -56,25 +61,219 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
   DateTime? _startDate;
   final _descriptionController = TextEditingController();
   final List<String> _permitFiles = [];
+  bool _isLocating = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _budgetMinController.text = _formatToRupiahText((_budgetMin / 1000).toInt().toString());
+    _budgetMaxController.text = _formatToRupiahText((_budgetMax / 1000).toInt().toString());
+  }
 
   @override
   void dispose() {
     _pageController.dispose();
     _titleController.dispose();
-    _minBudgetController.dispose();
-    _maxBudgetController.dispose();
     _locationController.dispose();
     _areaController.dispose();
     _heightController.dispose();
     _descriptionController.dispose();
+    _budgetMinController.dispose();
+    _budgetMaxController.dispose();
     super.dispose();
   }
 
+  String _formatToRupiahText(String digitsOnly) {
+    if (digitsOnly.isEmpty) return 'Rp 0';
+    final parsed = int.tryParse(digitsOnly) ?? 0;
+    final formatter = NumberFormat.decimalPattern('id');
+    return 'Rp ${formatter.format(parsed * 1000)}';
+  }
+
+  void _onBudgetMinChanged(String val) {
+    final digits = val.replaceAll(RegExp(r'[^0-9]'), '');
+    final double parsed = digits.isEmpty ? 1000000.0 : (double.tryParse(digits) ?? 0.0) * 1000.0;
+    
+    setState(() {
+      _budgetMin = parsed.clamp(1000000.0, 20000000000.0);
+    });
+
+    final formatted = _formatToRupiahText(digits);
+    _budgetMinController.value = TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+
+  void _onBudgetMaxChanged(String val) {
+    final digits = val.replaceAll(RegExp(r'[^0-9]'), '');
+    final double parsed = digits.isEmpty ? 1000000.0 : (double.tryParse(digits) ?? 0.0) * 1000.0;
+    
+    setState(() {
+      _budgetMax = parsed.clamp(1000000.0, 20000000000.0);
+    });
+
+    final formatted = _formatToRupiahText(digits);
+    _budgetMaxController.value = TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+
+  double _sliderToBudget(double t) {
+    if (t <= 0.3) {
+      final ratio = t / 0.3;
+      final val = 1000000.0 + (100000000.0 - 1000000.0) * ratio;
+      return (val / 1000000).round() * 1000000.0;
+    } else if (t <= 0.6) {
+      final ratio = (t - 0.3) / 0.3;
+      final val = 100000000.0 + (1000000000.0 - 100000000.0) * ratio;
+      return (val / 10000000).round() * 10000000.0;
+    } else {
+      final ratio = (t - 0.6) / 0.4;
+      final val = 1000000000.0 + (20000000000.0 - 1000000000.0) * ratio;
+      return (val / 100000000).round() * 100000000.0;
+    }
+  }
+
+  double _budgetToSlider(double budget) {
+    if (budget <= 100000000.0) {
+      final ratio = (budget - 1000000.0) / (100000000.0 - 1000000.0);
+      return (ratio * 0.3).clamp(0.0, 0.3);
+    } else if (budget <= 1000000000.0) {
+      final ratio = (budget - 100000000.0) / (1000000000.0 - 100000000.0);
+      return (0.3 + ratio * 0.3).clamp(0.3, 0.6);
+    } else {
+      final ratio = (budget - 1000000000.0) / (20000000000.0 - 1000000000.0);
+      return (0.6 + ratio * 0.4).clamp(0.6, 1.0);
+    }
+  }
+
+  String _getLocationDisplayText(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return 'Lokasi belum ditentukan';
+    if (trimmed.contains('(Lat:') && trimmed.contains('Lng:')) {
+      final parts = trimmed.split(' (Lat:');
+      final addr = parts[0].trim();
+      if (addr.startsWith('Latitude:') || addr.isEmpty) {
+        return '📍 Koordinat tersimpan';
+      }
+      return '📍 $addr';
+    }
+    if (trimmed.startsWith('Latitude:') || (trimmed.contains('Lat:') && trimmed.contains('Lng:'))) {
+      return '📍 Koordinat tersimpan';
+    }
+    return '📍 $trimmed';
+  }
+
+  Future<void> _selectFromMap() async {
+    final result = await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => const MapPickerPage(),
+      ),
+    );
+
+    if (!mounted) return;
+
+    if (result != null && result is Map<String, dynamic>) {
+      final double? lat = result['latitude'] as double?;
+      final double? lng = result['longitude'] as double?;
+      final String addr = result['address'] ?? '';
+
+      setState(() {
+        if (lat != null && lng != null) {
+          if (addr.startsWith('Latitude:')) {
+            _locationController.text = 'Latitude: ${lat.toStringAsFixed(6)}, Longitude: ${lng.toStringAsFixed(6)}';
+          } else {
+            _locationController.text = '$addr (Lat: ${lat.toStringAsFixed(6)}, Lng: ${lng.toStringAsFixed(6)})';
+          }
+        } else {
+          _locationController.text = addr;
+        }
+      });
+    }
+  }
+
+  Future<void> _useCurrentLocation() async {
+    setState(() {
+      _isLocating = true;
+    });
+
+    try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (!mounted) return;
+        SnackbarUtils.showError('Layanan lokasi dinonaktifkan.');
+        setState(() => _isLocating = false);
+        return;
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          if (!mounted) return;
+          SnackbarUtils.showError('Akses lokasi ditolak.');
+          setState(() => _isLocating = false);
+          return;
+        }
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        if (!mounted) return;
+        SnackbarUtils.showError('Akses lokasi ditolak secara permanen. Buka pengaturan aplikasi.');
+        await Geolocator.openAppSettings();
+        setState(() => _isLocating = false);
+        return;
+      }
+
+      final Position position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 8),
+        ),
+      );
+
+      if (!mounted) return;
+
+      final double lat = position.latitude;
+      final double lng = position.longitude;
+      if (lat < -90.0 || lat > 90.0 || lng < -180.0 || lng > 180.0) {
+        SnackbarUtils.showError('Koordinat GPS tidak valid.');
+        setState(() => _isLocating = false);
+        return;
+      }
+
+      final String result = await GeocodingHelper.reverseGeocode(lat, lng);
+      if (!mounted) return;
+
+      setState(() {
+        if (result.startsWith('Latitude:')) {
+          _locationController.text = 'Latitude: ${lat.toStringAsFixed(6)}, Longitude: ${lng.toStringAsFixed(6)}';
+        } else {
+          _locationController.text = '$result (Lat: ${lat.toStringAsFixed(6)}, Lng: ${lng.toStringAsFixed(6)})';
+        }
+      });
+      SnackbarUtils.showSuccess('Lokasi berhasil diambil!');
+    } catch (e) {
+      if (!mounted) return;
+      SnackbarUtils.showError('Gagal mendapatkan lokasi saat ini: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLocating = false;
+        });
+      }
+    }
+  }
+
   void _nextStep() {
-    if (_titleController.text.trim().isEmpty ||
-        _minBudgetController.text.trim().isEmpty ||
-        _maxBudgetController.text.trim().isEmpty) {
-      SnackbarUtils.showError('Lengkapi judul proyek dan rentang budget');
+    if (_titleController.text.trim().isEmpty) {
+      SnackbarUtils.showError('Lengkapi judul proyek');
+      return;
+    }
+    if (_budgetMin > _budgetMax) {
+      SnackbarUtils.showError('Budget minimum tidak boleh lebih besar dari budget maksimum');
       return;
     }
     setState(() => _currentStep = 1);
@@ -95,6 +294,10 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
   }
 
   void _saveDraft() {
+    if (_budgetMin > _budgetMax) {
+      SnackbarUtils.showError('Budget minimum tidak boleh lebih besar dari budget maksimum');
+      return;
+    }
     final entity = _buildEntity();
     context.read<BuildRequestBloc>().add(SaveDraftBuildRequestEvent(entity));
   }
@@ -106,21 +309,23 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
       SnackbarUtils.showError('Lengkapi lokasi, luas, dan tanggal mulai');
       return;
     }
+    if (_budgetMin > _budgetMax) {
+      SnackbarUtils.showError('Budget minimum tidak boleh lebih besar dari budget maksimum');
+      return;
+    }
 
     final entity = _buildEntity();
     context.read<BuildRequestBloc>().add(SubmitBuildRequestEvent(entity));
   }
 
   BuildRequestEntity _buildEntity() {
-    final budgetMin = double.tryParse(_minBudgetController.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
-    final budgetMax = double.tryParse(_maxBudgetController.text.replaceAll(RegExp(r'\D'), '')) ?? 0;
     final area = double.tryParse(_areaController.text);
     final height = double.tryParse(_heightController.text);
 
     return BuildRequestEntity(
       title: _titleController.text.trim(),
-      budgetMin: budgetMin,
-      budgetMax: budgetMax,
+      budgetMin: _budgetMin,
+      budgetMax: _budgetMax,
       referenceFileUrls: [..._designFiles, ..._permitFiles],
       location: _locationController.text.trim(),
       buildingAreaM2: area,
@@ -245,9 +450,252 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
     );
   }
 
+  Widget _buildBudgetRangeSlider(bool isLoading) {
+    final formatter = NumberFormat.decimalPattern('id');
+    final minFormatted = formatter.format(_budgetMin.toInt());
+    final maxFormatted = formatter.format(_budgetMax.toInt());
+    final paddingVal = context.widthPct(0.04).clamp(12.0, 16.0);
+    final spacingVal = context.heightPct(0.015).clamp(8.0, 12.0);
+
+    return Container(
+      padding: EdgeInsets.all(paddingVal),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Rentang Anggaran',
+            style: AppTextStyles.bodyMedium.copyWith(
+              fontWeight: FontWeight.bold,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          SizedBox(height: spacingVal),
+          Center(
+            child: Text(
+              'Rp $minFormatted - Rp $maxFormatted',
+              style: AppTextStyles.bodyLarge.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+          SizedBox(height: spacingVal),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: context.heightPct(0.005).clamp(2.0, 4.0),
+              activeTrackColor: AppColors.primary,
+              inactiveTrackColor: AppColors.border,
+              thumbColor: AppColors.primary,
+              overlayColor: AppColors.primary.withValues(alpha: 0.15),
+              valueIndicatorColor: AppColors.primary,
+            ),
+            child: RangeSlider(
+              values: RangeValues(
+                _budgetToSlider(_budgetMin),
+                _budgetToSlider(_budgetMax),
+              ),
+              min: 0.0,
+              max: 1.0,
+              onChanged: isLoading
+                  ? null
+                  : (RangeValues values) {
+                      setState(() {
+                        _budgetMin = _sliderToBudget(values.start);
+                        _budgetMax = _sliderToBudget(values.end);
+                        
+                        _budgetMinController.text = _formatToRupiahText((_budgetMin / 1000).toInt().toString());
+                        _budgetMaxController.text = _formatToRupiahText((_budgetMax / 1000).toInt().toString());
+                      });
+                    },
+            ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Rp 1 Jt', style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+              Text('Rp 1 M', style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+              Text('Rp 20 Milyar', style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Budget Minimum',
+                      style: AppTextStyles.caption.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: _budgetMinController,
+                      keyboardType: TextInputType.number,
+                      enabled: !isLoading,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(color: AppColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(color: AppColors.primary),
+                        ),
+                      ),
+                      style: AppTextStyles.bodyMedium,
+                      onChanged: _onBudgetMinChanged,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Budget Maximum',
+                      style: AppTextStyles.caption.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: _budgetMaxController,
+                      keyboardType: TextInputType.number,
+                      enabled: !isLoading,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(color: AppColors.border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(color: AppColors.primary),
+                        ),
+                      ),
+                      style: AppTextStyles.bodyMedium,
+                      onChanged: _onBudgetMaxChanged,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLocationSection(bool isLoading) {
+    final paddingVal = context.widthPct(0.04).clamp(12.0, 16.0);
+    final spacingVal = context.heightPct(0.015).clamp(8.0, 12.0);
+    final iconSize = context.widthPct(0.06).clamp(18.0, 24.0);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.all(paddingVal),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.border, width: 1.5),
+          ),
+          child: Row(
+            children: [
+              Icon(LucideIcons.mapPin, color: AppColors.primary, size: iconSize),
+              SizedBox(width: spacingVal),
+              Expanded(
+                child: Text(
+                  _getLocationDisplayText(_locationController.text),
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: _locationController.text.isNotEmpty
+                        ? AppColors.textPrimary
+                        : AppColors.textSecondary,
+                    fontWeight: _locationController.text.isNotEmpty
+                        ? FontWeight.w500
+                        : FontWeight.normal,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: spacingVal),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: isLoading ? null : _selectFromMap,
+                icon: Icon(LucideIcons.map, size: context.widthPct(0.05).clamp(14.0, 18.0)),
+                label: const Text('Pilih di Peta'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: const BorderSide(color: AppColors.primary, width: 1.5),
+                  padding: EdgeInsets.symmetric(vertical: context.heightPct(0.015).clamp(10.0, 14.0)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(width: spacingVal),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: isLoading || _isLocating ? null : _useCurrentLocation,
+                icon: _isLocating
+                    ? SizedBox(
+                        width: context.widthPct(0.04).clamp(12.0, 16.0),
+                        height: context.widthPct(0.04).clamp(12.0, 16.0),
+                        child: const CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.primary,
+                        ),
+                      )
+                    : Icon(LucideIcons.locate, size: context.widthPct(0.05).clamp(14.0, 18.0)),
+                label: Text(_isLocating ? 'Memproses...' : 'Lokasi Saya'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  side: const BorderSide(color: AppColors.primary, width: 1.5),
+                  padding: EdgeInsets.symmetric(vertical: context.heightPct(0.015).clamp(10.0, 14.0)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _buildStep1(bool isLoading, InputBorder primaryBorder) {
+    final paddingVal = context.widthPct(0.04).clamp(12.0, 16.0);
+    final spacingVal = context.heightPct(0.015).clamp(8.0, 12.0);
+    final headingSpacing = context.heightPct(0.03).clamp(18.0, 24.0);
+
     return SingleChildScrollView(
-      padding: EdgeInsets.symmetric(horizontal: context.widthPct(0.05), vertical: 20),
+      padding: EdgeInsets.symmetric(
+        horizontal: context.widthPct(0.05),
+        vertical: context.heightPct(0.025).clamp(16.0, 24.0),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -258,7 +706,7 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: spacingVal),
           Text(
             'Punya draft atau blueprint yang sudah jadi? Bagikan file Anda agar tim kami dapat menganalisis kebutuhan teknis proyek Anda dengan presisi.',
             style: AppTextStyles.bodyMedium.copyWith(
@@ -266,10 +714,10 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
               height: 1.5,
             ),
           ),
-          const SizedBox(height: 24),
+          SizedBox(height: headingSpacing),
           
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.all(paddingVal),
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(16),
@@ -288,53 +736,13 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
                     borderSide: BorderSide.none,
                   ),
                 ),
-                
-                _buildLabel('Pilih Rentang Budget'),
-                Row(
-                  children: [
-                    Expanded(
-                      child: GlobalTextField(
-                        controller: _minBudgetController,
-                        hintText: 'Minimal',
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        enabled: !isLoading,
-                        fillColor: AppColors.surface,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        inputFormatters: [RupiahInputFormatter()],
-                      ),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12.0),
-                      child: Text('——', style: TextStyle(color: AppColors.textSecondaryDark)),
-                    ),
-                    Expanded(
-                      child: GlobalTextField(
-                        controller: _maxBudgetController,
-                        hintText: 'Maksimal',
-                        keyboardType: TextInputType.number,
-                        textAlign: TextAlign.center,
-                        enabled: !isLoading,
-                        fillColor: AppColors.surface,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        inputFormatters: [RupiahInputFormatter()],
-                      ),
-                    ),
-                  ],
-                ),
               ],
             ),
           ),
+          SizedBox(height: spacingVal),
+          _buildBudgetRangeSlider(isLoading),
           
-          const SizedBox(height: 24),
+          SizedBox(height: headingSpacing),
           _buildLabel('Upload File', isRequired: false),
           FileUploadWidget(
             label: '',
@@ -350,26 +758,28 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
           _buildFileChips(_designFiles, (index) {
             setState(() => _designFiles.removeAt(index));
           }),
-          const SizedBox(height: 40),
+          SizedBox(height: context.heightPct(0.05).clamp(32.0, 48.0)),
         ],
       ),
     );
   }
 
   Widget _buildStep2(bool isLoading, InputBorder primaryBorder) {
+    final paddingVal = context.widthPct(0.04).clamp(12.0, 16.0);
+    final spacingVal = context.heightPct(0.015).clamp(8.0, 12.0);
+    final elementSpacing = context.widthPct(0.04).clamp(12.0, 16.0);
+    final iconSize = context.widthPct(0.06).clamp(18.0, 24.0);
+
     return SingleChildScrollView(
-      padding: EdgeInsets.symmetric(horizontal: context.widthPct(0.05), vertical: 20),
+      padding: EdgeInsets.symmetric(
+        horizontal: context.widthPct(0.05),
+        vertical: context.heightPct(0.025).clamp(16.0, 24.0),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildLabel('Lokasi Proyek'),
-          GlobalTextField(
-            controller: _locationController,
-            hintText: 'Ketik alamat...',
-            enabled: !isLoading,
-            border: primaryBorder,
-            prefixIcon: const Icon(LucideIcons.mapPin, color: AppColors.primary),
-          ),
+          _buildLocationSection(isLoading),
           
           _buildLabel('Luas Bangunan (m2)'),
           GlobalTextField(
@@ -379,7 +789,7 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
             enabled: !isLoading,
             border: primaryBorder,
             suffixIcon: Padding(
-              padding: const EdgeInsets.all(12.0),
+              padding: EdgeInsets.all(context.widthPct(0.03).clamp(8.0, 12.0)),
               child: Text('m²', style: AppTextStyles.bodyMedium),
             ),
           ),
@@ -392,7 +802,7 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
             enabled: !isLoading,
             border: primaryBorder,
             suffixIcon: Padding(
-              padding: const EdgeInsets.all(12.0),
+              padding: EdgeInsets.all(context.widthPct(0.03).clamp(8.0, 12.0)),
               child: Text('m²', style: AppTextStyles.bodyMedium),
             ),
           ),
@@ -402,7 +812,10 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
             onTap: () => _pickStartDate(context),
             child: Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: EdgeInsets.symmetric(
+                horizontal: context.widthPct(0.04).clamp(12.0, 16.0),
+                vertical: context.heightPct(0.018).clamp(10.0, 14.0),
+              ),
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(12),
@@ -410,8 +823,8 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
               ),
               child: Row(
                 children: [
-                  const Icon(LucideIcons.calendar, size: 20, color: AppColors.textSecondary),
-                  const SizedBox(width: 12),
+                  Icon(LucideIcons.calendar, size: context.widthPct(0.05).clamp(16.0, 20.0), color: AppColors.textSecondary),
+                  SizedBox(width: spacingVal),
                   Text(
                     _startDate != null ? DateFormatter.formatDate(_startDate!) : 'mm/dd/yyyy',
                     style: AppTextStyles.bodyMedium.copyWith(
@@ -423,7 +836,7 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
             ),
           ),
           
-          const SizedBox(height: 16),
+          SizedBox(height: spacingVal),
           _buildLabel('Upload File Perizinan', isRequired: false),
           FileUploadWidget(
             label: '',
@@ -450,7 +863,7 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
           ),
           
           if (_designFiles.isNotEmpty) ...[
-            const SizedBox(height: 24),
+            SizedBox(height: context.heightPct(0.03).clamp(16.0, 24.0)),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -458,20 +871,20 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
                 Text('${_designFiles.length} FILES', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold)),
               ],
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: spacingVal),
             SizedBox(
-              height: 100,
+              height: context.heightPct(0.12).clamp(80.0, 100.0),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: _designFiles.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 12),
+                separatorBuilder: (context, index) => SizedBox(width: spacingVal),
                 itemBuilder: (context, index) {
                   final fileUrl = _designFiles[index];
                   final isImg = _isImage(fileUrl);
 
                   if (isImg) {
                     return Container(
-                      width: 140,
+                      width: context.widthPct(0.35).clamp(110.0, 140.0),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
                         image: DecorationImage(
@@ -488,8 +901,8 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
                         : decoded;
 
                     return Container(
-                      width: 140,
-                      padding: const EdgeInsets.all(8),
+                      width: context.widthPct(0.35).clamp(110.0, 140.0),
+                      padding: EdgeInsets.all(context.widthPct(0.02).clamp(6.0, 8.0)),
                       decoration: BoxDecoration(
                         color: AppColors.primary.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(12),
@@ -498,12 +911,12 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
+                          Icon(
                             LucideIcons.fileText,
-                            size: 28,
+                            size: context.widthPct(0.08).clamp(24.0, 32.0),
                             color: AppColors.primary,
                           ),
-                          const SizedBox(height: 8),
+                          SizedBox(height: context.heightPct(0.01).clamp(4.0, 8.0)),
                           Text(
                             fileName,
                             style: AppTextStyles.bodySmall.copyWith(
@@ -521,19 +934,19 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
                 },
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: spacingVal),
             Center(
               child: TextButton.icon(
                 onPressed: _prevStep,
-                icon: const Icon(LucideIcons.edit2, size: 16, color: AppColors.primary),
+                icon: Icon(LucideIcons.edit2, size: context.widthPct(0.04).clamp(12.0, 16.0), color: AppColors.primary),
                 label: Text('Edit Files', style: AppTextStyles.bodyMedium.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold)),
               ),
             ),
           ],
           
-          const SizedBox(height: 24),
+          SizedBox(height: context.heightPct(0.03).clamp(16.0, 24.0)),
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(paddingVal),
             decoration: BoxDecoration(
               color: AppColors.primary.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(12),
@@ -541,8 +954,8 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(LucideIcons.info, color: AppColors.primary),
-                const SizedBox(width: 12),
+                Icon(LucideIcons.info, color: AppColors.primary, size: iconSize),
+                SizedBox(width: spacingVal),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -551,7 +964,7 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
                         'Tinjauan Arsitek Tersedia',
                         style: AppTextStyles.bodyMedium.copyWith(fontWeight: FontWeight.bold),
                       ),
-                      const SizedBox(height: 6),
+                      SizedBox(height: context.heightPct(0.008).clamp(4.0, 6.0)),
                       Text(
                         'Desain yang Anda berikan akan diverifikasi kelayakan strukturalnya kepada kontraktor.',
                         style: AppTextStyles.bodySmall.copyWith(color: AppColors.textPrimary, height: 1.5),
@@ -562,7 +975,7 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
               ],
             ),
           ),
-          const SizedBox(height: 40),
+          SizedBox(height: context.heightPct(0.05).clamp(32.0, 48.0)),
         ],
       ),
     );
