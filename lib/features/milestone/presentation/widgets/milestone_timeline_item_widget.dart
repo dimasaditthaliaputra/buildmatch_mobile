@@ -183,6 +183,7 @@ class _MilestoneTimelineItemWidgetState
                                   progress: progress,
                                   projectLocation: widget.projectLocation,
                                   incrementPercentage: increment.clamp(0.0, 1.0),
+                                  onSaveProof: widget.onSaveProof,
                                   ),
                                 ...(widget.milestone.progressList?.where((p) => p.parentProgressId == progress.id) ?? []).map((revision) {
                                   return Padding(
