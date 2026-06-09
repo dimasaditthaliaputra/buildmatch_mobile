@@ -59,9 +59,11 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
     try {
       final FilePickerResult? result = await FilePicker.pickFiles(
         type: widget.fileExtension == 'any' ? FileType.any : FileType.custom,
-        allowedExtensions: widget.fileExtension == 'pdf' 
-            ? ['pdf'] 
-            : (widget.fileExtension == 'mixed' ? ['pdf', 'jpg', 'jpeg', 'png'] : null),
+        allowedExtensions: widget.fileExtension == 'pdf'
+            ? ['pdf']
+            : (widget.fileExtension == 'mixed'
+                  ? ['pdf', 'jpg', 'jpeg', 'png']
+                  : null),
       );
 
       if (result == null || result.files.isEmpty) return;
@@ -83,11 +85,13 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
       final storagePath = 'requests/$uniqueName';
 
       // Start upload task
-      final uploadFuture = supabase.storage.from('storage_public').upload(
-        storagePath,
-        File(path),
-        fileOptions: const FileOptions(cacheControl: '3600', upsert: false),
-      );
+      final uploadFuture = supabase.storage
+          .from('storage_public')
+          .upload(
+            storagePath,
+            File(path),
+            fileOptions: const FileOptions(cacheControl: '3600', upsert: false),
+          );
 
       // Simulate UI progress indicator
       for (int i = 1; i <= 9; i++) {
@@ -105,7 +109,9 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
         _isUploading = false;
       });
 
-      final publicUrl = supabase.storage.from('storage_public').getPublicUrl(storagePath);
+      final publicUrl = supabase.storage
+          .from('storage_public')
+          .getPublicUrl(storagePath);
       widget.onFileChanged(publicUrl);
     } catch (e) {
       setState(() {
@@ -310,7 +316,9 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
               ),
               const SizedBox(height: 12),
               Text(
-                widget.isReadOnly ? 'Tidak ada dokumen pendukung.' : 'Klik untuk unggah',
+                widget.isReadOnly
+                    ? 'Tidak ada dokumen pendukung.'
+                    : 'Klik untuk unggah',
                 style: AppTextStyles.bodyMedium.copyWith(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -320,9 +328,11 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
               if (!widget.isReadOnly) ...[
                 const SizedBox(height: 4),
                 Text(
-                  widget.fileExtension == 'pdf' 
-                      ? 'PDF (Maks. 10MB)' 
-                      : (widget.fileExtension == 'mixed' ? 'PDF, JPG, PNG (Maks. 10MB)' : 'Klik untuk unggah (Maks. 10MB)'),
+                  widget.fileExtension == 'pdf'
+                      ? 'PDF (Maks. 10MB)'
+                      : (widget.fileExtension == 'mixed'
+                            ? 'PDF, JPG, PNG (Maks. 10MB)'
+                            : 'Klik untuk unggah (Maks. 10MB)'),
                   style: AppTextStyles.bodyMedium.copyWith(
                     fontSize: 12,
                     color: AppColors.textSecondaryDark.withValues(alpha: 0.9),
@@ -371,7 +381,9 @@ class _FileUploadWidgetState extends State<FileUploadWidget> {
         ),
         const SizedBox(height: 8),
         GestureDetector(
-          onTap: (widget.isReadOnly || _isUploading || hasFile) ? null : _pickAndUploadFile,
+          onTap: (widget.isReadOnly || _isUploading || hasFile)
+              ? null
+              : _pickAndUploadFile,
           child: _isUploading
               ? Container(
                   padding: const EdgeInsets.all(16),

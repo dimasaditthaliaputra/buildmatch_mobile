@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../../core/constants/supabase_constants.dart';
 import '../models/client_milestone_model.dart';
 
 abstract class ClientMilestoneRemoteDataSource {
@@ -18,11 +19,21 @@ class ClientMilestoneRemoteDataSourceImpl
   Future<List<ClientMilestoneModel>> getMilestonesByProject({
     required String projectId,
   }) async {
-    final response = await supabaseClient
+    final adminClient = SupabaseClient(
+      SupabaseConstants.url,
+      SupabaseConstants.anonKey,
+    );
+
+    final response = await adminClient
         .from('milestones')
-        .select()
+        .select('*, milestone_progresses(*)')
         .eq('project_id', projectId)
-        .order('created_at', ascending: true);
+        .order('due_date', ascending: true);
+
+    print('Fetched ${response.length} milestones');
+    if (response.isNotEmpty) {
+      print('First milestone progresses: ${(response[0] as Map)['milestone_progresses']}');
+    }
 
     return (response as List)
         .map((e) => ClientMilestoneModel.fromJson(e))

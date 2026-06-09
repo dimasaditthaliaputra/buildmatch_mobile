@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:file_picker/file_picker.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -59,8 +60,55 @@ class _ClientMilestoneTimelinePageState
       final supabase = Supabase.instance.client;
       await supabase
           .from('milestones')
-          .update({'status': 'completed'})
+          .update({'status': 'completed', 'payment_status': 'LUNAS'})
           .eq('id', m.id);
+
+      // Unlock the next milestone
+      final projectId = m.projectId;
+      final allMilestones = await supabase
+          .from('milestones')
+          .select('id, status')
+          .eq('project_id', projectId)
+          .order('due_date', ascending: true);
+
+      int currentIndex = (allMilestones as List).indexWhere(
+        (mil) => mil['id'] == m.id,
+      );
+      if (currentIndex != -1 && currentIndex < allMilestones.length - 1) {
+        final nextMilestone = allMilestones[currentIndex + 1];
+        final String nextStatus =
+            nextMilestone['status']?.toString().toLowerCase() ?? '';
+
+        if (nextStatus == 'pending' ||
+            nextStatus == 'belum mulai' ||
+            nextStatus == 'not started') {
+          await supabase
+              .from('milestones')
+              .update({'status': 'in_progress'})
+              .eq('id', nextMilestone['id']);
+        }
+      }
+
+      // Check if all milestones are completed to update the project status
+      bool allDone = true;
+      for (var mil in allMilestones) {
+        final mId = mil['id'];
+        if (mId == m.id) {
+          // Current one is now completed
+        } else {
+          final status = mil['status']?.toString().toLowerCase() ?? '';
+          if (status != 'completed' && status != 'selesai') {
+            allDone = false;
+          }
+        }
+      }
+
+      if (allDone) {
+        await supabase
+            .from('projects')
+            .update({'status': 'completed'})
+            .eq('id', projectId);
+      }
 
       // Update local state
       setState(() {
@@ -130,17 +178,32 @@ class _ClientMilestoneTimelinePageState
       reportNote: m.reportNotes ?? '',
     );
 
+    final List<String> photos = [];
+    final List<PlatformFile> docs = [];
+    
+    for (final url in m.attachmentUrls) {
+      final lower = url.toLowerCase();
+      if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.gif')) {
+        photos.add(url);
+      } else {
+        final uri = Uri.tryParse(url);
+        final name = (uri != null && uri.pathSegments.isNotEmpty) ? uri.pathSegments.last : url.split('/').last;
+        final decodedName = Uri.decodeComponent(name);
+        docs.add(PlatformFile(name: decodedName, size: 0, path: url));
+      }
+    }
+
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => MilestoneProofPage(
           milestone: milestoneEntity,
           projectLocation: widget.projectLocation,
-          initialLocalPhotos: m.attachmentUrls,
+          initialLocalPhotos: photos,
           initialPhotoLocations: const {},
           initialReportNote: m.reportNotes ?? '',
-          initialUploadedFiles: const [],
-          isReadOnly: false,
+          initialUploadedFiles: docs,
+          isReadOnly: true,
           onSave:
               (
                 photos,
@@ -160,7 +223,6 @@ class _ClientMilestoneTimelinePageState
   Widget build(BuildContext context) {
     final completed = _milestones.where((m) => m.isCompleted).length;
     final total = _milestones.length;
-    final overallPct = total > 0 ? completed / total : 0.0;
 
     // Determine active milestone
     int activeIndex = -1;
@@ -211,7 +273,7 @@ class _ClientMilestoneTimelinePageState
                       _buildHeaderInfo(),
                       const SizedBox(height: 16),
                       _buildStatusCard(
-                        overallPct,
+                        activeMilestone?.completionPercentage ?? 0.0,
                         completed,
                         total,
                         activeMilestone,
@@ -417,10 +479,19 @@ class _ClientMilestoneTimelinePageState
             (m.isInProgress || m.isUnderReview) &&
             _milestones[i + 1].isPending;
 
+        bool isLocked = false;
+        for (int j = 0; j < i; j++) {
+          if (!_milestones[j].isCompleted) {
+            isLocked = true;
+            break;
+          }
+        }
+
         return _TimelineItem(
           milestone: m,
           index: i + 1,
           isLast: isLast,
+          isLocked: isLocked,
           showGradientLine: showGradient,
           onApprove: () => _navigateToProofPage(m),
         );
@@ -437,6 +508,7 @@ class _TimelineItem extends StatelessWidget {
   final ClientMilestoneEntity milestone;
   final int index;
   final bool isLast;
+  final bool isLocked;
   final bool showGradientLine;
   final VoidCallback? onApprove;
 
@@ -444,17 +516,18 @@ class _TimelineItem extends StatelessWidget {
     required this.milestone,
     required this.index,
     required this.isLast,
+    this.isLocked = false,
     this.showGradientLine = false,
     this.onApprove,
   });
 
   @override
   Widget build(BuildContext context) {
-    final bool isCompleted = milestone.isCompleted;
-    final bool isActive =
+    final bool isCompleted = isLocked ? false : milestone.isCompleted;
+    final bool isActive = isLocked ? false : (
         milestone.isInProgress ||
         milestone.isUnderReview ||
-        milestone.isRejected;
+        milestone.isRejected);
 
     Widget icon = const SizedBox.shrink();
     if (isCompleted) {
@@ -525,7 +598,7 @@ class _TimelineItem extends StatelessWidget {
                 width: null,
                 margin: EdgeInsets.zero,
                 padding: EdgeInsets.zero,
-                backgroundColor: milestone.isPending
+                backgroundColor: (milestone.isPending || isLocked)
                     ? AppColors.primaryLightGrey
                     : AppColors.surface,
                 borderRadius: 10,
@@ -562,12 +635,34 @@ class _TimelineItem extends StatelessWidget {
                               fontSize: 12,
                             ),
                           ),
-                          // Progress bar for active/completed
-                          if (milestone.isCompleted ||
-                              milestone.isInProgress) ...[
+                          if (milestone.progressList != null && milestone.progressList!.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            const Divider(height: 1, color: AppColors.primaryLightGrey),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Daftar Progres',
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            ...(() {
+                              final parentProgresses = milestone.progressList!.where((p) => p.parentProgressId == null).toList();
+                              return parentProgresses.asMap().entries.map((entry) {
+                                final index = entry.key;
+                                final progress = entry.value;
+                                final previousPercentage = index > 0 ? parentProgresses[index - 1].percentage : 0.0;
+                                final increment = progress.percentage - previousPercentage;
+                                
+                                return _buildProgressItem(context, progress, increment.clamp(0.0, 1.0));
+                              }).toList();
+                            })(),
+                          ] else ...[
+                            if (milestone.isCompleted ||
+                                milestone.isInProgress) ...[
                             const SizedBox(height: 12),
                             CustomProgressBar(
-                              percent: milestone.isCompleted ? 1.0 : 0.6,
+                              percent: milestone.isCompleted ? 1.0 : milestone.completionPercentage,
                               height: 5,
                               borderRadius: 8,
                               backgroundColor: AppColors.surfaceSoft,
@@ -579,13 +674,14 @@ class _TimelineItem extends StatelessWidget {
                             Text(
                               milestone.isCompleted
                                   ? '100% · Selesai'
-                                  : '60% · Sedang dikerjakan',
+                                  : '${(milestone.completionPercentage * 100).toStringAsFixed(0)}% · Sedang dikerjakan',
                               style: AppTextStyles.labelSmall.copyWith(
                                 color: AppColors.textDark,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 11,
                               ),
                             ),
+                            ],
                           ],
                           // Report notes (only if available)
                           if (milestone.reportNotes != null &&
@@ -723,6 +819,9 @@ class _TimelineItem extends StatelessWidget {
                                           const SizedBox(width: 8),
                                       itemBuilder: (context, index) {
                                         final url = images[index];
+                                        final bool isNetwork = url.startsWith('http://') || url.startsWith('https://');
+                                        final String fullUrl = isNetwork ? url : Supabase.instance.client.storage.from('storage_public').getPublicUrl(url);
+
                                         return InkWell(
                                           onTap: () {
                                             showDialog(
@@ -736,7 +835,7 @@ class _TimelineItem extends StatelessWidget {
                                                       Center(
                                                         child: InteractiveViewer(
                                                           child: Image.network(
-                                                            url,
+                                                            fullUrl,
                                                             fit: BoxFit.contain,
                                                             errorBuilder:
                                                                 (
@@ -793,7 +892,7 @@ class _TimelineItem extends StatelessWidget {
                                               6,
                                             ),
                                             child: Image.network(
-                                              url,
+                                              fullUrl,
                                               width: 60,
                                               height: 60,
                                               fit: BoxFit.cover,
@@ -1017,7 +1116,7 @@ class _TimelineItem extends StatelessWidget {
                   ],
                 ),
               ),
-              if (milestone.isUnderReview) ...[
+              if (milestone.isUnderReview && !milestone.isConstruction) ...[
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.all(12),
@@ -1063,6 +1162,18 @@ class _TimelineItem extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+              ] else if ((milestone.isCompleted ||
+                  milestone.isInProgress ||
+                  milestone.isRejected) && !milestone.isConstruction) ...[
+                const SizedBox(height: 8),
+                MainButton(
+                  text: 'LIHAT BUKTI PROGRES',
+                  fontSize: 12,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  backgroundColor: AppColors.surfaceCream,
+                  textColor: AppColors.primary,
+                  onPressed: onApprove,
                 ),
               ],
             ],
@@ -1130,36 +1241,40 @@ class _TimelineItem extends StatelessWidget {
   }
 
   Widget _buildStatusBadge() {
-    final Color text;
-    final Color bg;
+    final Color badgeText;
+    final Color badgeBg;
     final String label;
 
-    if (milestone.isCompleted) {
-      text = AppColors.success;
-      bg = AppColors.successBackground;
-      label = 'Selesai';
+    if (isLocked) {
+      badgeText = AppColors.textLight;
+      badgeBg = AppColors.primaryUltraGrey;
+      label = 'PENDING';
+    } else if (milestone.isCompleted) {
+      badgeText = AppColors.success;
+      badgeBg = AppColors.successBackground;
+      label = 'SELESAI';
     } else if (milestone.isInProgress) {
-      text = AppColors.textOrangeSecondary;
-      bg = AppColors.surfaceCream;
-      label = 'Berjalan';
+      badgeText = AppColors.textOrangeSecondary;
+      badgeBg = AppColors.surfaceCream;
+      label = 'AKTIF';
     } else if (milestone.isUnderReview) {
-      text = Colors.blue;
-      bg = Colors.blue.withValues(alpha: 0.1);
-      label = 'Ditinjau';
+      badgeText = Colors.blue;
+      badgeBg = Colors.blue.withValues(alpha: 0.1);
+      label = 'DITINJAU';
     } else if (milestone.isRejected) {
-      text = AppColors.error;
-      bg = AppColors.error.withValues(alpha: 0.1);
-      label = 'Ditolak';
+      badgeText = AppColors.error;
+      badgeBg = AppColors.error.withValues(alpha: 0.1);
+      label = 'DITOLAK';
     } else {
-      text = AppColors.textLight;
-      bg = AppColors.primaryUltraGrey;
-      label = 'Menunggu';
+      badgeText = AppColors.textLight;
+      badgeBg = AppColors.primaryUltraGrey;
+      label = 'PENDING';
     }
 
     return BadgeWidget(
       text: label,
-      textColor: text,
-      backgroundColor: bg,
+      textColor: badgeText,
+      backgroundColor: badgeBg,
       borderColor: Colors.transparent,
       fontSize: 10,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -1196,5 +1311,156 @@ class _TimelineItem extends StatelessWidget {
       return 'Rp ${(amount / 1000).toStringAsFixed(0)}rb';
     }
     return 'Rp ${amount.toStringAsFixed(0)}';
+  }
+
+  Widget _buildProgressItem(BuildContext context, dynamic progress, double incrementPercentage) {
+    final bool isWaitingApproval = progress.paymentStatus == 'MENUNGGU';
+    final bool isSelesai = progress.paymentStatus == 'LUNAS';
+    
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.primaryLightGrey),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  progress.title,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              Text(
+                '${(incrementPercentage * 100).round()}%',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.primaryBlue,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            progress.description,
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textDark,
+              fontSize: 12,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              BadgeWidget(
+                text: progress.paymentStatus,
+                textColor: isSelesai ? AppColors.success : AppColors.textOrangeSecondary,
+                backgroundColor: isSelesai ? AppColors.successBackground : AppColors.surfaceCream,
+                borderColor: Colors.transparent,
+                fontSize: 9,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              ),
+              if (progress.percentage > 0)
+                GestureDetector(
+                  onTap: () {
+                    final milestoneFromProgress = MilestoneEntity(
+                      id: progress.id,
+                      title: progress.title,
+                      description: progress.description,
+                      status: isSelesai ? 'SELESAI' : 'MENUNGGU',
+                      isConstruction: false,
+                      paymentAmount: progress.paymentAmount,
+                      paymentStatus: progress.paymentStatus,
+                      evidencePhotos: progress.evidencePhotos,
+                      completionPercentage: progress.percentage,
+                      reportNote: progress.reportNote,
+                    );
+                    
+                    final List<String> photos = [];
+                    final List<PlatformFile> docs = [];
+                    for (final url in progress.evidencePhotos) {
+                      final lower = url.toLowerCase();
+                      if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.gif')) {
+                        photos.add(url);
+                      } else {
+                        final uri = Uri.tryParse(url);
+                        final name = (uri != null && uri.pathSegments.isNotEmpty) ? uri.pathSegments.last : url.split('/').last;
+                        final decodedName = Uri.decodeComponent(name);
+                        docs.add(PlatformFile(name: decodedName, size: 0, path: url));
+                      }
+                    }
+
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => MilestoneProofPage(
+                          milestone: milestoneFromProgress,
+                          projectLocation: '', // Need to pass project location
+                          initialLocalPhotos: photos,
+                          initialPhotoLocations: const {},
+                          initialReportNote: progress.reportNote,
+                          initialUploadedFiles: docs,
+                          isReadOnly: true,
+                          isFromProgress: true,
+                          onSave: (photos, locs, note, files, pct) async {
+                             try {
+                               final supabase = Supabase.instance.client;
+                               final isDummy = progress.title == 'Progres Keseluruhan';
+                               if (isDummy) {
+                                 await supabase.from('milestones').update({
+                                   'payment_status': 'LUNAS',
+                                 }).eq('id', progress.id);
+                               } else {
+                                 await supabase.from('milestone_progresses').update({
+                                   'payment_status': 'LUNAS',
+                                 }).eq('id', progress.id);
+                               }
+                               
+                               if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Progres berhasil disetujui'), backgroundColor: AppColors.success));
+                                  // Can refresh here if needed
+                                  Navigator.pop(context);
+                               }
+                             } catch (e) {
+                               if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal menyetujui progres: $e'), backgroundColor: AppColors.error));
+                               }
+                             }
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: isWaitingApproval ? AppColors.primary : AppColors.surface,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(color: AppColors.primary),
+                    ),
+                    child: Text(
+                      isWaitingApproval ? 'Tinjau dan Setujui' : 'Lihat Bukti',
+                      style: AppTextStyles.labelSmall.copyWith(
+                        color: isWaitingApproval ? Colors.white : AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
