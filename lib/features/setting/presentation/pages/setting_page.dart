@@ -173,7 +173,9 @@ class SettingPage extends StatelessWidget {
                               Icons.chevron_right_rounded,
                               color: AppColors.textSecondaryDark,
                             ),
-                            onTap: () => context.push('/detail-portofolio'),
+                            onTap: () => context.push(
+                              '/detail-portofolio?professionalId=${user.id}&role=${user.roleName}',
+                            ),
                           ),
                           SettingMenuItemWidget(
                             icon: LucideIcons.star,

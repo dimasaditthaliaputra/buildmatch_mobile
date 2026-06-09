@@ -23,7 +23,7 @@ class SettingRemoteDataSourceImpl implements SettingRemoteDataSource {
     avatarUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150',
     phoneNumber: '081234567890',
     address: 'Jl. Raya Kebayoran Baru No. 42, Jakarta Selatan',
-    roleId: 2,
+    roleId: 3,
     roleName: 'arsitek',
   );
 
