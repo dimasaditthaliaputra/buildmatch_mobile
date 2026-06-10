@@ -7,9 +7,9 @@ class ArchitectProjectRequestModel extends ArchitectProjectRequestEntity {
     required super.category,
     required super.location,
     required super.city,
-    required super.priceMin,
-    required super.priceMax,
-    required super.buildingArea,
+    required super.budgetMin,
+    required super.budgetMax,
+    required super.buildingAreaM2,
     required super.imageUrl,
     super.isNew,
     super.status,
@@ -34,14 +34,17 @@ class ArchitectProjectRequestModel extends ArchitectProjectRequestEntity {
       description: json['description'] as String?,
     );
 
-    String fallbackImage = 'assets/images/desain_request.jpg';
+   String fallbackImage = 'assets/images/build_request_residensial.jpg';
     if (category == 'KOMERSIAL') {
-      fallbackImage = 'assets/images/desain_request_komersial.jpg';
+      fallbackImage = 'assets/images/build_request_komersial.jpg';
     } else if (category == 'RESIDENSIAL') {
-      fallbackImage = 'assets/images/desain_request_residensial.jpg';
+      fallbackImage = 'assets/images/build_request_residensial.jpg';
     }
 
-    final parsedImageUrl = (json['thumbnail_url'] as String?) ?? fallbackImage;
+   
+    final String rawImageUrl = json['image_url'] as String? ?? '';
+    final parsedImageUrl = rawImageUrl.trim().isNotEmpty ? rawImageUrl.trim() : fallbackImage;
+  
 
     final parsedLocation = json['location'] as String? ?? '';
     String parsedCity = '';
@@ -65,9 +68,9 @@ class ArchitectProjectRequestModel extends ArchitectProjectRequestEntity {
       category: category,
       location: parsedLocation,
       city: parsedCity,
-      priceMin: parsedPriceMin,
-      priceMax: parsedPriceMax,
-      buildingArea: parsedBuildingArea,
+      budgetMin: parsedPriceMin,
+      budgetMax: parsedPriceMax,
+      buildingAreaM2: parsedBuildingArea,
       imageUrl: parsedImageUrl,
       isNew: parsedIsNew,
       status: _parseStatus(json['status'] as String?),
@@ -81,9 +84,9 @@ class ArchitectProjectRequestModel extends ArchitectProjectRequestEntity {
       'category': category,
       'location': location,
       'city': city,
-      'price_min': priceMin,
-      'price_max': priceMax,
-      'building_area': buildingArea,
+      'budget_min': budgetMin,
+      'budget_max': budgetMax,
+      'building_area_m2': buildingAreaM2,
       'image_url': imageUrl,
       'is_new': isNew,
       'status': status.name,
@@ -118,7 +121,11 @@ class ArchitectProjectRequestModel extends ArchitectProjectRequestEntity {
     switch (statusString.toLowerCase()) {
       case 'ongoing':
       case 'in_progress':
+      case 'berjalan':
         return ProjectRequestStatus.ongoing;
+      case 'completed':
+      case 'selesai':
+        return ProjectRequestStatus.completed;
       case 'offering':
       case 'open_bidding':
       default:

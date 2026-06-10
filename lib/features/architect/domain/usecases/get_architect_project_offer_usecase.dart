@@ -1,8 +1,8 @@
-import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_offer_entity.dart';
-import 'package:buildmatch_mobile/features/architect/domain/repositories/architect_project_offer_repository.dart';
 import 'package:dartz/dartz.dart';
-import '../../../../core/error/failures.dart';
 
+import '../../../../core/error/failures.dart';
+import '../entities/architect_project_offer_entity.dart';
+import '../repositories/architect_project_offer_repository.dart';
 
 class GetArchitectProjectOfferUsecase {
   final ArchitectProjectOfferRepository repository;

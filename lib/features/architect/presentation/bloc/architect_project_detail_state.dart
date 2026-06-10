@@ -1,4 +1,4 @@
-import '../../domain/entities/Architect_project_detail_entity.dart';
+import '../../domain/entities/architect_project_detail_entity.dart';
 
 class ArchitectProjectDetailState {
   final ArchitectProjectDetailEntity? project;

@@ -38,8 +38,8 @@ class ArchitectDashboardModel extends ArchitectDashboardEntity {
 
   Map<String, dynamic> toJson() {
     return {
-      'contractor_name': architectName,
-      'contractor_role': architecRole,
+      'architect_name': architectName,
+      'architect_role': architecRole,
       'avatar_url': avatarUrl,
       'financial_summary': {
         'total_income': financialSummary.totalIncome,

@@ -1,4 +1,4 @@
-import 'package:buildmatch_mobile/features/architect/domain/entities/Architect_project_detail_entity.dart';
+import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_detail_entity.dart';
 import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_list_entity.dart';
 import '../../features/contractor/domain/entities/contractor_project_detail_entity.dart';
 import 'dart:convert';
@@ -629,22 +629,24 @@ class AppRouter {
             child: ArchitectProjectDetailPage(
               projectId: id,
               isFromRequest: isFromRequest,
-),
-    );
-  },
-),
-    GoRoute(
-      path: '/architect-proyek-requests',
-      name: 'architect-proyek-requests',
-      builder: (context, state) => 
-            const ArchitectProjectRequestsPageProvider(),
+          ),
+        );
+      },
     ),
+    
+      GoRoute(
+        path: '/architect-proyek-requests',
+        name: 'architect-proyek-requests',
+        builder: (context, state) => 
+              const ArchitectProjectRequestsPageProvider(),
+      ),
+      
       GoRoute(
         path: '/architect-project-offer',
         name: 'architect-project-offer',
         builder: (context, state) {
           final project = state.extra as ArchitectProjectDetailEntity;
-          return ArchitectProjectOfferPageProvider(project: project);
+          return ArchitectProjectOffer(project: project);
         },
       ),
 

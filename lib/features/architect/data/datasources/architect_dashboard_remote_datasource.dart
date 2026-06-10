@@ -62,7 +62,7 @@ class ArchitectDashboardRemoteDataSourceImpl
             'status': 'AKTIF',
             'target_date': p['deadline'],
             'start_date': p['start_date'],
-            'image_url': p['thumbnail_url'],
+            'image_url': p['image_url'],
           });
         }
       } else if (status == 'completed' || status == 'done') {

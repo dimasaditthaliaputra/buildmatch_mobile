@@ -9,8 +9,8 @@ import 'package:intl/intl.dart';
 
 class ProjectInfoCard extends StatelessWidget {
   final String namaProyek;
-  final double budgetMin;
-  final double budgetMax;
+  final String budgetMin;
+  final String budgetMax;
   final DateTime batasWaktu;
   final String deskripsi;
   final bool isAktif;
@@ -25,13 +25,14 @@ class ProjectInfoCard extends StatelessWidget {
     this.isAktif = true,
   });
 
-  String _formatBudget(double value) {
-    if (value >= 1000000000) {
-      return '${(value / 1000000000).toStringAsFixed(0)}M';
-    } else if (value >= 1000000) {
-      return '${(value / 1000000).toStringAsFixed(0)}jt';
+  String _formatBudget(String value) {
+    double doubleValue = double.tryParse(value) ?? 0;
+    if (doubleValue >= 1000000000) {
+      return '${(doubleValue / 1000000000).toStringAsFixed(0)}M';
+    } else if (doubleValue >= 1000000) {
+      return '${(doubleValue / 1000000).toStringAsFixed(0)}jt';
     }
-    return NumberFormat.compact(locale: 'id_ID').format(value);
+    return NumberFormat.compact(locale: 'id_ID').format(doubleValue);
   }
 
   @override

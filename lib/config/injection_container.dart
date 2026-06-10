@@ -6,7 +6,7 @@ import 'package:buildmatch_mobile/features/architect/data/repositories/architect
 import 'package:buildmatch_mobile/features/architect/data/repositories/architect_project_detail_repository_impl.dart';
 import 'package:buildmatch_mobile/features/architect/data/repositories/architect_project_offer_repository_impl.dart';
 import 'package:buildmatch_mobile/features/architect/data/repositories/architect_project_request_repository_impl.dart';
-import 'package:buildmatch_mobile/features/architect/domain/repositories/Architect_project_detail_repository.dart';
+import 'package:buildmatch_mobile/features/architect/domain/repositories/architect_project_detail_repository.dart';
 import 'package:buildmatch_mobile/features/architect/domain/repositories/architect_milestone_repository.dart';
 import 'package:buildmatch_mobile/features/architect/domain/repositories/architect_project_offer_repository.dart';
 import 'package:buildmatch_mobile/features/architect/domain/repositories/architect_project_request_repository.dart';
@@ -500,9 +500,10 @@ void initWaitingApproval() {
 void initArchitectProjectDetail() {
   sl.registerFactory(() => ArchitectProjectDetailBloc(sl()));
   sl.registerLazySingleton(() => GetArchitectProjectDetail(sl()));
-  sl.registerLazySingleton<ArchitectProjectDetailRepository>(
-    () => ArchitectProjectDetailRepositoryImpl(sl()),
-  );
+ sl.registerLazySingleton<ArchitectProjectDetailRepository>(
+  () => ArchitectProjectDetailRepositoryImpl(sl()), 
+  
+);
   sl.registerLazySingleton<ArchitectProjectDetailRemoteDataSource>(
     () => ArchitectProjectDetailRemoteDataSourceImpl(),
   );
@@ -519,16 +520,16 @@ void initArchitectProjectOffer() {
       networkInfo: sl(),
     ),
   );
-  sl.registerLazySingleton<ArchitectProjectOfferRemoteDataSource>(
-    () => ArchitectPenawaranRemoteDataSourceImpl(),
-  );
+ sl.registerLazySingleton<ArchitectProjectOfferRemoteDataSource>(
+  () => ArchitectPenawaranRemoteDataSourceImpl(),
+);
 }
 
 void initArchitectProjectRequest() {
   sl.registerFactory(() => ArchitectProjectRequestBloc(sl()));
   sl.registerLazySingleton(() => GetArchitectProjectRequests(sl()));
   sl.registerLazySingleton<ArchitectProjectRequestRepository>(
-    () => ArchitectProjectRequestRepositoryImpl(sl()),
+  () => ArchitectProjectRequestRepositoryImpl(remoteDataSource: sl()),
   );
   sl.registerLazySingleton<ArchitectProjectRequestRemoteDataSource>(
     () => ArchitectProjectRequestRemoteDataSourceImpl(),

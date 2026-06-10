@@ -8,17 +8,19 @@ import '../datasources/architect_project_request_remote_datasource.dart';
 class ArchitectProjectRequestRepositoryImpl implements ArchitectProjectRequestRepository {
   final ArchitectProjectRequestRemoteDataSource remoteDataSource;
 
-  ArchitectProjectRequestRepositoryImpl(this.remoteDataSource);
+  ArchitectProjectRequestRepositoryImpl({
+    required this.remoteDataSource,
+  });
 
   @override
   Future<Either<Failure, List<ArchitectProjectRequestEntity>>> getArchitectProjectRequests() async {
     try {
-      final remoteRequests = await remoteDataSource.getArchitectProjectRequests();
-      return Right(remoteRequests);
+      final remoteData = await remoteDataSource.getArchitectProjectRequests();
+      return Right(remoteData);
     } on ServerException catch (e) {
       return Left(ServerFailure(e.message));
     } catch (e) {
-      return Left(ServerFailure(e.toString()));
+      return const Left(ServerFailure('Gagal memuat penawaran proyek. Silakan coba lagi.'));
     }
   }
 }

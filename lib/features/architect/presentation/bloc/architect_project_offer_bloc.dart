@@ -1,7 +1,6 @@
-import 'package:buildmatch_mobile/features/architect/domain/usecases/get_architect_project_offer_usecase.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
+import '../../domain/usecases/get_architect_project_offer_usecase.dart';
 part 'architect_project_offer_event.dart';
 part 'architect_project_offer_state.dart';
 

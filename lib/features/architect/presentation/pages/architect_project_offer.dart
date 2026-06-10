@@ -1,9 +1,12 @@
+import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_detail_entity.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_project_offer_bloc.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/widgets/dashboard/budget_range_input.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/widgets/project/estimasi_waktu_picker.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/widgets/project/project_info_card.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+
 import 'package:go_router/go_router.dart';
 import '../../../../config/injection_container.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -15,11 +18,15 @@ import '../../../../core/widgets/global_card.dart';
 import '../../../../core/widgets/global_app_bar.dart';
 import '../../../../core/widgets/global_skeleton.dart';
 import '../../../../core/utils/snackbar_utils.dart';
-import '../../domain/entities/Architect_project_detail_entity.dart';
 
-class ArchitectProjectOfferPageProvider extends StatelessWidget {
+
+class ArchitectProjectOffer extends StatelessWidget {
   final ArchitectProjectDetailEntity project;
-  const ArchitectProjectOfferPageProvider({super.key, required this.project});
+  
+  const ArchitectProjectOffer({
+    super.key,
+    required this.project,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +39,11 @@ class ArchitectProjectOfferPageProvider extends StatelessWidget {
 
 class ArchitectProjectOfferPage extends StatelessWidget {
   final ArchitectProjectDetailEntity project;
-  const ArchitectProjectOfferPage({super.key, required this.project});
+  
+  const ArchitectProjectOfferPage({
+    super.key,
+    required this.project,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +53,11 @@ class ArchitectProjectOfferPage extends StatelessWidget {
 
 class ArchitectProjectOfferView extends StatefulWidget {
   final ArchitectProjectDetailEntity project;
-  const ArchitectProjectOfferView({super.key, required this.project});
+  
+  const ArchitectProjectOfferView({
+    super.key,
+    required this.project,
+  });
 
   @override
   State<ArchitectProjectOfferView> createState() =>
@@ -63,7 +78,11 @@ class _ArchitectProjectOfferViewState
 
   void _onSubmit(BuildContext context, ArchitectProjectOfferState state) {
     if (!state.isFormValid) {
-      SnackbarUtils.showError('Lengkapi semua data penawaran (Pesan min. 10 karakter)');
+      SnackbarUtils.showError('Lengkapi semua data penawaran');
+      return;
+    }
+    if (widget.project.hasSubmittedBid) {
+      SnackbarUtils.showError('Anda sudah mengirim penawaran untuk proyek ini');
       return;
     }
 
@@ -126,10 +145,9 @@ class _ArchitectProjectOfferViewState
                           padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
                           child: ProjectInfoCard(
                             namaProyek: widget.project.title,
-                            // RentPriceMin is formatted as string in entity but card takes double? Let's check budgetMin or rentPriceMin
-                            budgetMin: _parseBudgetToDouble(widget.project.budgetMin),
-                            budgetMax: _parseBudgetToDouble(widget.project.budgetMax),
-                            batasWaktu: DateTime.tryParse(widget.project.endDate) ?? DateTime.now().add(const Duration(days: 30)),
+                            budgetMin: widget.project.budgetMin,
+                            budgetMax: widget.project.budgetMax,
+                            batasWaktu: DateTime.tryParse(widget.project.endDate) ?? DateTime.now(),
                             deskripsi: widget.project.description,
                             isAktif: true,
                           ),
@@ -245,13 +263,13 @@ class _ArchitectProjectOfferViewState
                           ),
                         )
                       : MainButton(
-                          text: 'Kirim Penawaran',
+                          text: widget.project.hasSubmittedBid ? 'Penawaran Sudah Dikirim' : 'Kirim Penawaran',
                           icon: Icons.send_rounded,
-                          backgroundColor: state.isFormValid
+                          backgroundColor: (state.isFormValid && !widget.project.hasSubmittedBid)
                               ? AppColors.primary
                               : AppColors.primary.withOpacity(0.4),
-                          padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-                          onPressed: () => _onSubmit(context, state),
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+                          onPressed: (state.isFormValid && !widget.project.hasSubmittedBid) ? () => _onSubmit(context, state) : null,
                         ),
                 ),
               ),
@@ -260,23 +278,5 @@ class _ArchitectProjectOfferViewState
         },
       ),
     );
-  }
-
-  double _parseBudgetToDouble(String budgetStr) {
-    if (budgetStr.isEmpty || budgetStr == '-') return 0.0;
-    
-    String cleanStr = budgetStr.replaceAll('Rp', '').replaceAll(' ', '').toLowerCase();
-    
-    if (cleanStr.contains('m')) {
-      cleanStr = cleanStr.replaceAll('m', '');
-      double? val = double.tryParse(cleanStr);
-      if (val != null) return val * 1000000000;
-    } else if (cleanStr.contains('jt')) {
-      cleanStr = cleanStr.replaceAll('jt', '');
-      double? val = double.tryParse(cleanStr);
-      if (val != null) return val * 1000000;
-    }
-    
-    return double.tryParse(cleanStr) ?? 0.0;
   }
 }
