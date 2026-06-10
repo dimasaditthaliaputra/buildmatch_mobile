@@ -596,10 +596,9 @@ class _MilestoneProgressItemWidgetState
                                                               .longitude,
                                                         )
                                                       : null,
-                                                  'upload_address':
+                                                  'address':
                                                       firstPhotoLocation
                                                           ?.formattedAddress,
-                                                  'status': 'under_review',
                                                   'payment_status': 'MENUNGGU',
                                                   if (currentUserId != null)
                                                     'reported_by':
