@@ -274,33 +274,42 @@ class WaitingWidget extends StatelessWidget {
             child: CircularProgressIndicator(color: AppColors.primary),
           );
         } else if (state is WaitingApprovalLoaded) {
+          final isRejected = state.status.status.toLowerCase() == 'rejected';
           return Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Animated Lottie Pen & Clock Container
+              // Animated Lottie or Error Icon Container
               Container(
                 width: lottieSize,
                 height: lottieSize,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.primary.withValues(alpha: 0.08),
+                  color: isRejected
+                      ? AppColors.error.withValues(alpha: 0.08)
+                      : AppColors.primary.withValues(alpha: 0.08),
                 ),
                 padding: const EdgeInsets.all(20),
-                child: Lottie.asset(
-                  'assets/lottie/waiting.json',
-                  fit: BoxFit.contain,
-                  repeat: true,
-                ),
+                child: isRejected
+                    ? Icon(
+                        LucideIcons.xCircle,
+                        size: lottieSize * 0.5,
+                        color: AppColors.error,
+                      )
+                    : Lottie.asset(
+                        'assets/lottie/waiting.json',
+                        fit: BoxFit.contain,
+                        repeat: true,
+                      ),
               ),
               SizedBox(height: (context.screenHeight * 0.04).clamp(16.0, 36.0)),
 
               // Title
               Text(
-                'Menunggu Persetujuan',
+                isRejected ? 'Pendaftaran Ditolak' : 'Menunggu Persetujuan',
                 style: AppTextStyles.heading1.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
+                  color: isRejected ? AppColors.error : AppColors.textPrimary,
                   fontSize: titleFontSize,
                   letterSpacing: -0.5,
                 ),
@@ -312,7 +321,9 @@ class WaitingWidget extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: Text(
-                  'Kontraktor menunggu persetujuan verifikasi',
+                  isRejected
+                      ? 'Mohon maaf, pendaftaran akun kontraktor Anda ditolak oleh admin.'
+                      : 'Kontraktor menunggu persetujuan verifikasi',
                   style: AppTextStyles.bodyMedium.copyWith(
                     color: AppColors.textSecondaryDark,
                     fontSize: subtitleFontSize,
@@ -336,17 +347,21 @@ class WaitingWidget extends StatelessWidget {
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.04),
+                    color: isRejected
+                        ? AppColors.error.withValues(alpha: 0.04)
+                        : AppColors.primary.withValues(alpha: 0.04),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.1),
+                      color: isRejected
+                          ? AppColors.error.withValues(alpha: 0.1)
+                          : AppColors.primary.withValues(alpha: 0.1),
                       width: 1,
                     ),
                   ),
                   child: Text(
                     state.status.remarks!,
                     style: AppTextStyles.caption.copyWith(
-                      color: AppColors.textMid,
+                      color: isRejected ? AppColors.error : AppColors.textMid,
                       fontStyle: FontStyle.italic,
                       height: 1.4,
                     ),
