@@ -278,18 +278,31 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
         background: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(
-              project.imageUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                color: AppColors.surfaceCream,
-                child: Icon(
-                  LucideIcons.building2,
-                  size: context.widthPct(0.16),
-                  color: AppColors.primaryLight,
-                ),
-              ),
-            ),
+            project.imageUrl.startsWith('http')
+                ? Image.network(
+                    project.imageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: AppColors.surfaceCream,
+                      child: Icon(
+                        LucideIcons.building2,
+                        size: context.widthPct(0.16),
+                        color: AppColors.primaryLight,
+                      ),
+                    ),
+                  )
+                : Image.asset(
+                    project.imageUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      color: AppColors.surfaceCream,
+                      child: Icon(
+                        LucideIcons.building2,
+                        size: context.widthPct(0.16),
+                        color: AppColors.primaryLight,
+                      ),
+                    ),
+                  ),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
