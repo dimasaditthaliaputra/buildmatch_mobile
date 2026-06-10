@@ -130,6 +130,13 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                 progressList: m.progressList,
                 completionPercentage: 1.0,
                 reportNote: m.reportNote,
+                isDp: m.isDp,
+                parentMilestoneId: m.parentMilestoneId,
+                revisionDescription: m.revisionDescription,
+                reportedBy: m.reportedBy,
+                latitude: m.latitude,
+                longitude: m.longitude,
+                uploadAddress: m.uploadAddress,
               );
             }).toList();
           } else {
@@ -150,12 +157,19 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                     progressList: m.progressList,
                     completionPercentage: m.completionPercentage,
                     reportNote: m.reportNote,
+                    isDp: m.isDp,
+                    parentMilestoneId: m.parentMilestoneId,
+                    revisionDescription: m.revisionDescription,
+                    reportedBy: m.reportedBy,
+                    latitude: m.latitude,
+                    longitude: m.longitude,
+                    uploadAddress: m.uploadAddress,
                   ),
                 );
               } else {
                 String newStatus = m.status;
-                if (computedMilestones.isEmpty && (m.status == 'BELUM MULAI' || m.status == 'MENUNGGU')) {
-                  newStatus = 'IN PROGRESS';
+                if (computedMilestones.isEmpty && m.isDp && (m.status == 'BELUM MULAI' || m.status == 'MENUNGGU')) {
+                  newStatus = 'UNDER REVIEW';
                 } else if (m.status == 'BELUM MULAI') {
                   newStatus = 'MENUNGGU';
                 }
@@ -174,6 +188,13 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                       progressList: m.progressList,
                       completionPercentage: m.completionPercentage,
                       reportNote: m.reportNote,
+                      isDp: m.isDp,
+                      parentMilestoneId: m.parentMilestoneId,
+                      revisionDescription: m.revisionDescription,
+                      reportedBy: m.reportedBy,
+                      latitude: m.latitude,
+                      longitude: m.longitude,
+                      uploadAddress: m.uploadAddress,
                     ),
                   );
                 } else {

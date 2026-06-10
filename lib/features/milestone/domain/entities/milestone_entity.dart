@@ -13,6 +13,7 @@ class MilestoneEntity extends Equatable {
   final List<ProgressEntity>? progressList;
   final double completionPercentage;
   final String reportNote;
+  final bool isDp;
   final String? parentMilestoneId;
   final String? revisionDescription;
   final String? reportedBy;
@@ -32,6 +33,7 @@ class MilestoneEntity extends Equatable {
     this.progressList,
     required this.completionPercentage,
     this.reportNote = '',
+    this.isDp = false,
     this.parentMilestoneId,
     this.revisionDescription,
     this.reportedBy,
@@ -53,6 +55,7 @@ class MilestoneEntity extends Equatable {
         progressList,
         completionPercentage,
         reportNote,
+        isDp,
         parentMilestoneId,
         revisionDescription,
         reportedBy,
