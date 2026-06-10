@@ -277,7 +277,7 @@ class _ArchitectDashboardPageState extends State<ArchitectDashboardPage> {
                     child: BlocBuilder<NotificationBloc, NotificationState>(
                       builder: (context, state) {
                         final hasUnread = state is NotificationLoaded
-                            ? (state.hasUnread || state.hasUnreadChat)
+                            ? state.hasUnread
                             : false;
                         return DashboardHeaderWidget(
                           architectName: dashboard.architectName,

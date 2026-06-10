@@ -78,12 +78,9 @@ class FormRatingBloc extends Bloc<FormRatingEvent, FormRatingState> {
     String clientName = event.clientName;
 
     try {
-      final adminClient = SupabaseClient(
-        SupabaseConstants.url,
-        SupabaseConstants.anonKey,
-      );
+      final client = Supabase.instance.client;
 
-      final projectRes = await adminClient
+      final projectRes = await client
           .from('projects')
           .select('client_id, architect_id, contractor_id')
           .eq('id', event.clientId)
@@ -104,7 +101,7 @@ class FormRatingBloc extends Bloc<FormRatingEvent, FormRatingState> {
       }
 
       if (revieweeId != null) {
-        final userRes = await adminClient
+        final userRes = await client
             .from('users')
             .select('full_name, avatar_url')
             .eq('id', revieweeId)

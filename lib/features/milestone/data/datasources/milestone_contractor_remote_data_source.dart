@@ -32,12 +32,7 @@ class MilestoneContractorRemoteDataSourceImpl implements MilestoneContractorRemo
         return [];
       }
 
-      final adminClient = SupabaseClient(
-        SupabaseConstants.url,
-        SupabaseConstants.anonKey,
-      );
-
-      final response = await adminClient
+      final response = await supabaseClient
           .from('milestones')
           .select('*, milestone_progresses(*)')
           .eq('project_id', projectId)
@@ -49,7 +44,7 @@ class MilestoneContractorRemoteDataSourceImpl implements MilestoneContractorRemo
 
       // Self-healing: jika semua milestone sudah selesai, pastikan status project juga completed
       if (milestones.isNotEmpty && milestones.every((m) => m.status == 'SELESAI')) {
-        await adminClient
+        await supabaseClient
             .from('projects')
             .update({'status': 'completed'})
             .eq('id', projectId);
@@ -74,13 +69,6 @@ class MilestoneContractorRemoteDataSourceImpl implements MilestoneContractorRemo
     try {
       final isCompleted = completionPercentage >= 1.0;
       
-      // Menggunakan admin client khusus untuk memotong RLS trigger pada tabel notifications
-      // karena anonKey di .env sebenarnya memiliki akses service_role di environment ini
-      final adminClient = SupabaseClient(
-        SupabaseConstants.url,
-        SupabaseConstants.anonKey,
-      );
-
       final currentUserId = supabaseClient.auth.currentUser?.id;
 
       final uploadedUrls = <String>[];
@@ -93,7 +81,7 @@ class MilestoneContractorRemoteDataSourceImpl implements MilestoneContractorRemo
             }
             final fileName = generateFormattedFileName(path);
             final storagePath = 'milestone_proofs/$fileName';
-            await adminClient.storage.from('storage_public').upload(storagePath, file);
+            await supabaseClient.storage.from('storage_public').upload(storagePath, file);
             uploadedUrls.add(storagePath);
           } else {
             uploadedUrls.add(path);
@@ -103,7 +91,7 @@ class MilestoneContractorRemoteDataSourceImpl implements MilestoneContractorRemo
         }
       }
 
-      await adminClient.from('milestones').update({
+      await supabaseClient.from('milestones').update({
         'attachment_urls': uploadedUrls,
         'report_notes': reportNote,
         'completion_percentage': completionPercentage,
@@ -117,7 +105,7 @@ class MilestoneContractorRemoteDataSourceImpl implements MilestoneContractorRemo
       }).eq('id', milestoneId);
 
       if (isCompleted) {
-        final currentMilestone = await adminClient
+        final currentMilestone = await supabaseClient
             .from('milestones')
             .select('project_id')
             .eq('id', milestoneId)
@@ -126,7 +114,7 @@ class MilestoneContractorRemoteDataSourceImpl implements MilestoneContractorRemo
         final projectId = currentMilestone['project_id'];
         
         if (projectId != null) {
-          final allMilestones = await adminClient
+          final allMilestones = await supabaseClient
               .from('milestones')
               .select('id, status')
               .eq('project_id', projectId)
@@ -150,7 +138,7 @@ class MilestoneContractorRemoteDataSourceImpl implements MilestoneContractorRemo
           }
           
           if (allDone) {
-            await adminClient
+            await supabaseClient
                 .from('projects')
                 .update({'status': 'completed'})
                 .eq('id', projectId);
@@ -169,17 +157,12 @@ class MilestoneContractorRemoteDataSourceImpl implements MilestoneContractorRemo
       final currentUserId = supabaseClient.auth.currentUser?.id;
       if (currentUserId == null) throw Exception('User belum login.');
 
-      final adminClient = SupabaseClient(
-        SupabaseConstants.url,
-        SupabaseConstants.anonKey,
-      );
-
-      await adminClient.from('milestones').update({
+      await supabaseClient.from('milestones').update({
         'status': 'completed',
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', revisionMilestoneId);
 
-      await adminClient.from('milestones').update({
+      await supabaseClient.from('milestones').update({
         'status': 'under_review',
         'reported_by': currentUserId,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
@@ -195,17 +178,12 @@ class MilestoneContractorRemoteDataSourceImpl implements MilestoneContractorRemo
       final currentUserId = supabaseClient.auth.currentUser?.id;
       if (currentUserId == null) throw Exception('User belum login.');
 
-      final adminClient = SupabaseClient(
-        SupabaseConstants.url,
-        SupabaseConstants.anonKey,
-      );
-
-      await adminClient.from('milestone_progresses').update({
+      await supabaseClient.from('milestone_progresses').update({
         'status': 'completed',
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', revisionProgressId);
 
-      await adminClient.from('milestone_progresses').update({
+      await supabaseClient.from('milestone_progresses').update({
         'status': 'under_review',
         'reported_by': currentUserId,
         'updated_at': DateTime.now().toUtc().toIso8601String(),

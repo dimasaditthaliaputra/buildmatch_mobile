@@ -19,12 +19,7 @@ class ClientMilestoneRemoteDataSourceImpl
   Future<List<ClientMilestoneModel>> getMilestonesByProject({
     required String projectId,
   }) async {
-    final adminClient = SupabaseClient(
-      SupabaseConstants.url,
-      SupabaseConstants.anonKey,
-    );
-
-    final response = await adminClient
+    final response = await supabaseClient
         .from('milestones')
         .select('*, milestone_progresses(*)')
         .eq('project_id', projectId)

@@ -256,211 +256,91 @@ class _MapPickerPageState extends State<MapPickerPage> with TickerProviderStateM
         showBackButton: true,
         centerTitle: true,
       ),
-      body: Stack(
-        children: [
-          // Interactive OSM Map View
-          FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: LatLng(_latitude, _longitude),
-              initialZoom: 16.0,
-              minZoom: 3.0,
-              maxZoom: 19.0,
-              onTap: (tapPosition, point) {
-                _updateLocation(point);
-              },
-              onLongPress: (tapPosition, point) {
-                _updateLocation(point);
-              },
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.buildmatch.app',
+      body: SafeArea(
+        child: Stack(
+          children: [
+            // Interactive OSM Map View
+            FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: LatLng(_latitude, _longitude),
+                initialZoom: 16.0,
+                minZoom: 3.0,
+                maxZoom: 19.0,
+                onTap: (tapPosition, point) {
+                  _updateLocation(point);
+                },
+                onLongPress: (tapPosition, point) {
+                  _updateLocation(point);
+                },
               ),
-              MarkerLayer(
-                markers: [
-                  Marker(
-                    point: LatLng(_latitude, _longitude),
-                    width: 50.0,
-                    height: 50.0,
-                    alignment: Alignment.topCenter,
-                    child: const Icon(
-                      LucideIcons.mapPin,
-                      color: AppColors.primary,
-                      size: 40,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-
-          // Search Bar overlay at the top with debounced suggestions dropdown
-          Positioned(
-            top: 16,
-            left: 16,
-            right: 16,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _searchController,
-                          style: AppTextStyles.bodyMedium,
-                          onChanged: _onSearchChanged,
-                          decoration: InputDecoration(
-                            hintText: 'Cari lokasi atau alamat...',
-                            hintStyle: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.textSecondary,
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
-                            ),
-                            border: InputBorder.none,
-                          ),
-                          onSubmitted: (_) => _searchLocation(),
-                        ),
-                      ),
-                      if (_isSearching || _isAutocompleteLoading)
-                        const Padding(
-                          padding: EdgeInsets.all(12.0),
-                          child: SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        )
-                      else
-                        IconButton(
-                          icon: const Icon(LucideIcons.search, color: AppColors.primary),
-                          onPressed: _searchLocation,
-                        ),
-                    ],
-                  ),
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.buildmatch.app',
                 ),
-                if (_suggestions.isNotEmpty)
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: LatLng(_latitude, _longitude),
+                      width: 50.0,
+                      height: 50.0,
+                      alignment: Alignment.topCenter,
+                      child: const Icon(
+                        LucideIcons.mapPin,
+                        color: AppColors.primary,
+                        size: 40,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+        
+            // Search Bar overlay at the top with debounced suggestions dropdown
+            Positioned(
+              top: 16,
+              left: 16,
+              right: 16,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Container(
-                    margin: const EdgeInsets.only(top: 4),
-                    constraints: const BoxConstraints(maxHeight: 250),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.15),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
                         ),
                       ],
                     ),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      itemCount: _suggestions.length,
-                      separatorBuilder: (context, index) => const Divider(
-                        height: 1,
-                        color: AppColors.border,
-                      ),
-                      itemBuilder: (context, index) {
-                        final suggestion = _suggestions[index];
-                        return ListTile(
-                          leading: const Icon(
-                            LucideIcons.mapPin,
-                            color: AppColors.primary,
-                            size: 18,
-                          ),
-                          title: Text(
-                            suggestion.displayName,
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.textPrimary,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _searchController,
+                            style: AppTextStyles.bodyMedium,
+                            onChanged: _onSearchChanged,
+                            decoration: InputDecoration(
+                              hintText: 'Cari lokasi atau alamat...',
+                              hintStyle: AppTextStyles.bodyMedium.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              border: InputBorder.none,
                             ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                            onSubmitted: (_) => _searchLocation(),
                           ),
-                          dense: true,
-                          onTap: () => _selectSuggestion(suggestion),
-                        );
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
-
-          // Floating Action Buttons (Current Location)
-          Positioned(
-            bottom: 210,
-            right: 16,
-            child: FloatingActionButton(
-              onPressed: _getCurrentLocation,
-              backgroundColor: AppColors.surface,
-              mini: true,
-              child: const Icon(
-                LucideIcons.locate,
-                color: AppColors.primary,
-              ),
-            ),
-          ),
-
-          // Details Panel at bottom with live coordinate readings
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 10,
-                    offset: const Offset(0, -3),
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(LucideIcons.mapPin, color: AppColors.primary, size: 20),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Lokasi Terpilih',
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary,
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 60,
-                    child: _isLoading
-                        ? const Center(
+                        if (_isSearching || _isAutocompleteLoading)
+                          const Padding(
+                            padding: EdgeInsets.all(12.0),
                             child: SizedBox(
                               width: 20,
                               height: 20,
@@ -470,52 +350,174 @@ class _MapPickerPageState extends State<MapPickerPage> with TickerProviderStateM
                               ),
                             ),
                           )
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  _address,
-                                  style: AppTextStyles.bodyMedium.copyWith(
-                                    color: AppColors.textPrimary,
-                                    height: 1.4,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Lat: ${_latitude.toStringAsFixed(6)}, Lng: ${_longitude.toStringAsFixed(6)}',
-                                style: AppTextStyles.caption.copyWith(
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
+                        else
+                          IconButton(
+                            icon: const Icon(LucideIcons.search, color: AppColors.primary),
+                            onPressed: _searchLocation,
                           ),
-                  ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: MainButton(
-                      text: 'Pilih Lokasi Ini',
-                      onPressed: () {
-                        final addressToReturn = (_address == 'Memuat alamat...' || _address.isEmpty)
-                            ? 'Latitude: ${_latitude.toStringAsFixed(6)}, Longitude: ${_longitude.toStringAsFixed(6)}'
-                            : _address;
-                        Navigator.of(context).pop({
-                          'latitude': _latitude,
-                          'longitude': _longitude,
-                          'address': addressToReturn,
-                        });
-                      },
+                      ],
                     ),
                   ),
+                  if (_suggestions.isNotEmpty)
+                    Container(
+                      margin: const EdgeInsets.only(top: 4),
+                      constraints: const BoxConstraints(maxHeight: 250),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.15),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        itemCount: _suggestions.length,
+                        separatorBuilder: (context, index) => const Divider(
+                          height: 1,
+                          color: AppColors.border,
+                        ),
+                        itemBuilder: (context, index) {
+                          final suggestion = _suggestions[index];
+                          return ListTile(
+                            leading: const Icon(
+                              LucideIcons.mapPin,
+                              color: AppColors.primary,
+                              size: 18,
+                            ),
+                            title: Text(
+                              suggestion.displayName,
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: AppColors.textPrimary,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            dense: true,
+                            onTap: () => _selectSuggestion(suggestion),
+                          );
+                        },
+                      ),
+                    ),
                 ],
               ),
             ),
-          ),
-        ],
+        
+            // Floating Action Buttons (Current Location)
+            Positioned(
+              bottom: 210,
+              right: 16,
+              child: FloatingActionButton(
+                onPressed: _getCurrentLocation,
+                backgroundColor: AppColors.surface,
+                mini: true,
+                child: const Icon(
+                  LucideIcons.locate,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+        
+            // Details Panel at bottom with live coordinate readings
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 10,
+                      offset: const Offset(0, -3),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(LucideIcons.mapPin, color: AppColors.primary, size: 20),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Lokasi Terpilih',
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 60,
+                      child: _isLoading
+                          ? const Center(
+                              child: SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    _address,
+                                    style: AppTextStyles.bodyMedium.copyWith(
+                                      color: AppColors.textPrimary,
+                                      height: 1.4,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Lat: ${_latitude.toStringAsFixed(6)}, Lng: ${_longitude.toStringAsFixed(6)}',
+                                  style: AppTextStyles.caption.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: MainButton(
+                        text: 'Pilih Lokasi Ini',
+                        onPressed: () {
+                          final addressToReturn = (_address == 'Memuat alamat...' || _address.isEmpty)
+                              ? 'Latitude: ${_latitude.toStringAsFixed(6)}, Longitude: ${_longitude.toStringAsFixed(6)}'
+                              : _address;
+                          Navigator.of(context).pop({
+                            'latitude': _latitude,
+                            'longitude': _longitude,
+                            'address': addressToReturn,
+                          });
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

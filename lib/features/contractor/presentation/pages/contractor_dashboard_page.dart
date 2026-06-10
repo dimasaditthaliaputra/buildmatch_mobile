@@ -311,7 +311,7 @@ class _ContractorDashboardPageState extends State<ContractorDashboardPage> {
                     child: BlocBuilder<NotificationBloc, NotificationState>(
                       builder: (context, state) {
                         final hasUnread = state is NotificationLoaded
-                            ? (state.hasUnread || state.hasUnreadChat)
+                            ? state.hasUnread
                             : false;
                         return DashboardHeaderWidget(
                           contractorName: dashboard.contractorName,

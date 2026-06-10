@@ -23,12 +23,7 @@ class FormRatingRemoteDataSourceImpl implements FormRatingRemoteDataSource {
       }
       final reviewerId = currentUser.id;
 
-      final adminClient = SupabaseClient(
-        SupabaseConstants.url,
-        SupabaseConstants.anonKey,
-      );
-
-      final projectResponse = await adminClient
+      final projectResponse = await client
           .from('projects')
           .select('client_id, architect_id, contractor_id')
           .eq('id', model.clientId)
@@ -67,7 +62,7 @@ class FormRatingRemoteDataSourceImpl implements FormRatingRemoteDataSource {
         'image_url': model.fileUrl,
       };
 
-      final response = await adminClient
+      final response = await client
           .from('project_reviews')
           .upsert(payload, onConflict: 'project_id, reviewer_id')
           .select()

@@ -10,6 +10,8 @@ import '../../../../../core/utils/snackbar_utils.dart';
 import '../bloc/mitra_profile_bloc.dart';
 import '../bloc/mitra_profile_event.dart';
 import '../bloc/mitra_profile_state.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:buildmatch_mobile/features/inbox/domain/usecases/get_or_create_chat_room_usecase.dart';
 
 class MitraProfileDetailPageProvider extends StatelessWidget {
   final String professionalId;
@@ -444,8 +446,43 @@ class MitraProfileDetailPage extends StatelessWidget {
           child: Row(
             children: [
               InkWell(
-                onTap: () {
-                  // TODO: Implementasi chat
+                onTap: () async {
+                  final currentUserId = Supabase.instance.client.auth.currentUser?.id;
+                  if (currentUserId == null) {
+                    SnackbarUtils.showError('Anda harus login terlebih dahulu');
+                    return;
+                  }
+                  
+                  showDialog(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (context) => const Center(
+                      child: CircularProgressIndicator(color: AppColors.primary),
+                    ),
+                  );
+                  
+                  try {
+                    final getOrCreateChatRoomUseCase = sl<GetOrCreateChatRoomUseCase>();
+                    final room = await getOrCreateChatRoomUseCase(
+                      clientId: currentUserId,
+                      professionalId: professionalId,
+                      projectId: projectId!,
+                    );
+                    
+                    if (context.mounted) {
+                      context.pop();
+                      context.pushNamed(
+                        'room-chat',
+                        pathParameters: {'roomId': room.id},
+                        extra: room,
+                      );
+                    }
+                  } catch (e) {
+                    if (context.mounted) {
+                      context.pop();
+                      SnackbarUtils.showError('Gagal membuka chat: $e');
+                    }
+                  }
                 },
                 child: Container(
                   padding: const EdgeInsets.all(12),

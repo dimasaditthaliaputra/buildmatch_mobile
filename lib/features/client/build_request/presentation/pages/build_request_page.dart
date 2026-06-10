@@ -228,15 +228,7 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
       setState(() {
         _selectedLatitude = lat;
         _selectedLongitude = lng;
-        if (lat != null && lng != null) {
-          if (addr.startsWith('Latitude:')) {
-            _locationController.text = 'Latitude: ${lat.toStringAsFixed(6)}, Longitude: ${lng.toStringAsFixed(6)}';
-          } else {
-            _locationController.text = '$addr (Lat: ${lat.toStringAsFixed(6)}, Lng: ${lng.toStringAsFixed(6)})';
-          }
-        } else {
-          _locationController.text = addr;
-        }
+        _locationController.text = addr;
       });
     }
   }
@@ -297,11 +289,7 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
       setState(() {
         _selectedLatitude = lat;
         _selectedLongitude = lng;
-        if (result.startsWith('Latitude:')) {
-          _locationController.text = 'Latitude: ${lat.toStringAsFixed(6)}, Longitude: ${lng.toStringAsFixed(6)}';
-        } else {
-          _locationController.text = '$result (Lat: ${lat.toStringAsFixed(6)}, Lng: ${lng.toStringAsFixed(6)})';
-        }
+        _locationController.text = result;
       });
       SnackbarUtils.showSuccess('Lokasi berhasil diambil!');
     } catch (e) {

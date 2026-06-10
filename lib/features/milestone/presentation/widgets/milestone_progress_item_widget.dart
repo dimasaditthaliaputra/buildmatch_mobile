@@ -504,10 +504,7 @@ class _MilestoneProgressItemWidgetState
                                           try {
                                             final supabaseClient =
                                                 Supabase.instance.client;
-                                            final adminClient = SupabaseClient(
-                                              SupabaseConstants.url,
-                                              SupabaseConstants.anonKey,
-                                            );
+                                            // adminClient removed
                                             List<String> combinedEvidence =
                                                 List<String>.from(
                                                   updatedPhotos,
@@ -569,7 +566,7 @@ class _MilestoneProgressItemWidgetState
                                             final firstPhotoLocation = updatedLocations.values.firstOrNull;
                                             final currentUserId = supabaseClient.auth.currentUser?.id;
 
-                                            final result = await adminClient
+                                            final result = await supabaseClient
                                                 .from('milestone_progresses')
                                                 .update({
                                                   'evidence_photos':

@@ -262,11 +262,10 @@ class _ClientDashboardPageState extends State<ClientDashboardPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                   // Header
                   BlocBuilder<NotificationBloc, NotificationState>(
                     builder: (context, state) {
                       final hasUnread = state is NotificationLoaded
-                          ? (state.hasUnread || state.hasUnreadChat)
+                          ? state.hasUnread
                           : false;
                       return ClientHeaderWidget(
                         clientName: dashboard.clientName,
