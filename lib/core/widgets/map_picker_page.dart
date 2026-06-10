@@ -1,6 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:flutter_map/flutter_map.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../utils/snackbar_utils.dart';
@@ -22,13 +25,18 @@ class MapPickerPage extends StatefulWidget {
   State<MapPickerPage> createState() => _MapPickerPageState();
 }
 
-class _MapPickerPageState extends State<MapPickerPage> {
+class _MapPickerPageState extends State<MapPickerPage> with TickerProviderStateMixin {
   late double _latitude;
   late double _longitude;
   String _address = 'Memuat alamat...';
   bool _isLoading = false;
   bool _isSearching = false;
+  bool _isAutocompleteLoading = false;
   final TextEditingController _searchController = TextEditingController();
+  final MapController _mapController = MapController();
+  
+  Timer? _debounceTimer;
+  List<LocationResult> _suggestions = [];
 
   @override
   void initState() {
@@ -41,7 +49,9 @@ class _MapPickerPageState extends State<MapPickerPage> {
 
   @override
   void dispose() {
+    _debounceTimer?.cancel();
     _searchController.dispose();
+    _mapController.dispose();
     super.dispose();
   }
 
@@ -60,12 +70,45 @@ class _MapPickerPageState extends State<MapPickerPage> {
     });
   }
 
+  void _onSearchChanged(String query) {
+    if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
+
+    if (query.trim().isEmpty) {
+      setState(() {
+        _suggestions = [];
+      });
+      return;
+    }
+
+    _debounceTimer = Timer(const Duration(milliseconds: 400), () async {
+      setState(() {
+        _isAutocompleteLoading = true;
+      });
+      try {
+        final results = await GeocodingHelper.searchLocation(query);
+        if (!mounted) return;
+        setState(() {
+          _suggestions = results;
+        });
+      } catch (e) {
+        debugPrint('Autocomplete search error: $e');
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isAutocompleteLoading = false;
+          });
+        }
+      }
+    });
+  }
+
   Future<void> _searchLocation() async {
     final query = _searchController.text.trim();
     if (query.isEmpty) return;
 
     setState(() {
       _isSearching = true;
+      _suggestions = []; // Clear suggestions list on submit
     });
 
     try {
@@ -73,10 +116,12 @@ class _MapPickerPageState extends State<MapPickerPage> {
       if (!mounted) return;
       if (locations.isNotEmpty) {
         final loc = locations.first;
+        final target = LatLng(loc.latitude, loc.longitude);
         setState(() {
           _latitude = loc.latitude;
           _longitude = loc.longitude;
         });
+        _animatedMapMove(target, 16.0);
         await _reverseGeocode();
       } else {
         SnackbarUtils.showError('Lokasi tidak ditemukan');
@@ -91,6 +136,19 @@ class _MapPickerPageState extends State<MapPickerPage> {
         });
       }
     }
+  }
+
+  void _selectSuggestion(LocationResult loc) {
+    final target = LatLng(loc.latitude, loc.longitude);
+    setState(() {
+      _latitude = loc.latitude;
+      _longitude = loc.longitude;
+      _address = loc.displayName;
+      _searchController.text = loc.displayName;
+      _suggestions = [];
+    });
+    _animatedMapMove(target, 16.0);
+    _reverseGeocode();
   }
 
   Future<void> _getCurrentLocation() async {
@@ -135,17 +193,58 @@ class _MapPickerPageState extends State<MapPickerPage> {
 
       if (!mounted) return;
 
+      final target = LatLng(position.latitude, position.longitude);
       setState(() {
         _latitude = position.latitude;
         _longitude = position.longitude;
       });
 
+      _animatedMapMove(target, 16.0);
       await _reverseGeocode();
     } catch (e) {
       if (!mounted) return;
       SnackbarUtils.showError('Gagal mendapatkan lokasi saat ini: $e');
       setState(() => _isLoading = false);
     }
+  }
+
+  void _updateLocation(LatLng point) {
+    setState(() {
+      _latitude = point.latitude;
+      _longitude = point.longitude;
+    });
+    _reverseGeocode();
+  }
+
+  void _animatedMapMove(LatLng destLocation, double destZoom) {
+    final latTween = Tween<double>(begin: _latitude, end: destLocation.latitude);
+    final lngTween = Tween<double>(begin: _longitude, end: destLocation.longitude);
+    final zoomTween = Tween<double>(begin: _mapController.camera.zoom, end: destZoom);
+
+    final controller = AnimationController(
+      duration: const Duration(milliseconds: 500),
+      vsync: this,
+    );
+    final Animation<double> animation = CurvedAnimation(
+      parent: controller,
+      curve: Curves.fastOutSlowIn,
+    );
+
+    controller.addListener(() {
+      if (!mounted) return;
+      _mapController.move(
+        LatLng(latTween.evaluate(animation), lngTween.evaluate(animation)),
+        zoomTween.evaluate(animation),
+      );
+    });
+
+    animation.addStatusListener((status) {
+      if (status == AnimationStatus.completed || status == AnimationStatus.dismissed) {
+        controller.dispose();
+      }
+    });
+
+    controller.forward();
   }
 
   @override
@@ -159,109 +258,151 @@ class _MapPickerPageState extends State<MapPickerPage> {
       ),
       body: Stack(
         children: [
-          // Styled Vector Map View (Interactive via gestures)
-          GestureDetector(
-            onPanUpdate: (details) {
-              setState(() {
-                // Adjust coords based on drag delta
-                _latitude -= details.delta.dy * 0.00002;
-                _longitude += details.delta.dx * 0.00002;
-              });
-            },
-            onPanEnd: (details) {
-              _reverseGeocode();
-            },
-            child: CustomPaint(
-              size: Size.infinite,
-              painter: MapGridPainter(
-                latitude: _latitude,
-                longitude: _longitude,
-              ),
+          // Interactive OSM Map View
+          FlutterMap(
+            mapController: _mapController,
+            options: MapOptions(
+              initialCenter: LatLng(_latitude, _longitude),
+              initialZoom: 16.0,
+              minZoom: 3.0,
+              maxZoom: 19.0,
+              onTap: (tapPosition, point) {
+                _updateLocation(point);
+              },
+              onLongPress: (tapPosition, point) {
+                _updateLocation(point);
+              },
             ),
-          ),
-
-          // Central Map Marker (Static visual pin in center of screen)
-          IgnorePointer(
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    LucideIcons.mapPin,
-                    color: AppColors.primary,
-                    size: 40,
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    width: 12,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(2),
+            children: [
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.buildmatch.app',
+              ),
+              MarkerLayer(
+                markers: [
+                  Marker(
+                    point: LatLng(_latitude, _longitude),
+                    width: 50.0,
+                    height: 50.0,
+                    alignment: Alignment.topCenter,
+                    child: const Icon(
+                      LucideIcons.mapPin,
+                      color: AppColors.primary,
+                      size: 40,
                     ),
                   ),
-                  const SizedBox(height: 20), // offset pin center
                 ],
               ),
-            ),
+            ],
           ),
 
-          // Search Bar overlay at the top
+          // Search Bar overlay at the top with debounced suggestions dropdown
           Positioned(
             top: 16,
             left: 16,
             right: 16,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      style: AppTextStyles.bodyMedium,
-                      decoration: InputDecoration(
-                        hintText: 'Cari lokasi atau alamat...',
-                        hintStyle: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
-                        ),
-                        border: InputBorder.none,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
                       ),
-                      onSubmitted: (_) => _searchLocation(),
-                    ),
+                    ],
                   ),
-                  if (_isSearching)
-                    const Padding(
-                      padding: EdgeInsets.all(12.0),
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.primary,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _searchController,
+                          style: AppTextStyles.bodyMedium,
+                          onChanged: _onSearchChanged,
+                          decoration: InputDecoration(
+                            hintText: 'Cari lokasi atau alamat...',
+                            hintStyle: AppTextStyles.bodyMedium.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            border: InputBorder.none,
+                          ),
+                          onSubmitted: (_) => _searchLocation(),
                         ),
                       ),
-                    )
-                  else
-                    IconButton(
-                      icon: const Icon(LucideIcons.search, color: AppColors.primary),
-                      onPressed: _searchLocation,
+                      if (_isSearching || _isAutocompleteLoading)
+                        const Padding(
+                          padding: EdgeInsets.all(12.0),
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        )
+                      else
+                        IconButton(
+                          icon: const Icon(LucideIcons.search, color: AppColors.primary),
+                          onPressed: _searchLocation,
+                        ),
+                    ],
+                  ),
+                ),
+                if (_suggestions.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(top: 4),
+                    constraints: const BoxConstraints(maxHeight: 250),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.15),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
-                ],
-              ),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      itemCount: _suggestions.length,
+                      separatorBuilder: (context, index) => const Divider(
+                        height: 1,
+                        color: AppColors.border,
+                      ),
+                      itemBuilder: (context, index) {
+                        final suggestion = _suggestions[index];
+                        return ListTile(
+                          leading: const Icon(
+                            LucideIcons.mapPin,
+                            color: AppColors.primary,
+                            size: 18,
+                          ),
+                          title: Text(
+                            suggestion.displayName,
+                            style: AppTextStyles.bodyMedium.copyWith(
+                              color: AppColors.textPrimary,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          dense: true,
+                          onTap: () => _selectSuggestion(suggestion),
+                        );
+                      },
+                    ),
+                  ),
+              ],
             ),
           ),
 
@@ -280,7 +421,7 @@ class _MapPickerPageState extends State<MapPickerPage> {
             ),
           ),
 
-          // Details Panel at bottom
+          // Details Panel at bottom with live coordinate readings
           Positioned(
             bottom: 0,
             left: 0,
@@ -317,7 +458,7 @@ class _MapPickerPageState extends State<MapPickerPage> {
                   ),
                   const SizedBox(height: 12),
                   SizedBox(
-                    height: 50,
+                    height: 60,
                     child: _isLoading
                         ? const Center(
                             child: SizedBox(
@@ -329,14 +470,28 @@ class _MapPickerPageState extends State<MapPickerPage> {
                               ),
                             ),
                           )
-                        : Text(
-                            _address,
-                            style: AppTextStyles.bodyMedium.copyWith(
-                              color: AppColors.textPrimary,
-                              height: 1.4,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  _address,
+                                  style: AppTextStyles.bodyMedium.copyWith(
+                                    color: AppColors.textPrimary,
+                                    height: 1.4,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Lat: ${_latitude.toStringAsFixed(6)}, Lng: ${_longitude.toStringAsFixed(6)}',
+                                style: AppTextStyles.caption.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
                           ),
                   ),
                   const SizedBox(height: 16),
@@ -363,100 +518,5 @@ class _MapPickerPageState extends State<MapPickerPage> {
         ],
       ),
     );
-  }
-}
-
-class MapGridPainter extends CustomPainter {
-  final double latitude;
-  final double longitude;
-
-  MapGridPainter({
-    required this.latitude,
-    required this.longitude,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Fill background with light styled land color (e.g. HSL soft cream/white)
-    final Paint bgPaint = Paint()..color = const Color(0xFFF7F9FB);
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), bgPaint);
-
-    final Paint gridPaint = Paint()
-      ..color = const Color(0xFFE5E9EE)
-      ..strokeWidth = 1.0;
-
-    // Draw styled grid representing coordinates
-    const double step = 60.0;
-    
-    // Offset grid based on coordinates to make it feel "moving"
-    final double offsetX = (longitude * 50000) % step;
-    final double offsetY = (-latitude * 50000) % step;
-
-    for (double x = offsetX; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
-    }
-    for (double y = offsetY; y < size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-    }
-
-    // Draw stylized design map graphics like rivers or green areas using coordinates
-    final Paint riverPaint = Paint()
-      ..color = const Color(0xFFD3E5FF)
-      ..strokeWidth = 12
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-
-    final Path riverPath = Path();
-    // Simulate river flowing
-    riverPath.moveTo(-50 + offsetX, size.height * 0.3 + offsetY);
-    riverPath.quadraticBezierTo(
-      size.width * 0.4 + offsetX,
-      size.height * 0.2 + offsetY,
-      size.width + 50 + offsetX,
-      size.height * 0.6 + offsetY,
-    );
-    canvas.drawPath(riverPath, riverPaint);
-
-    // Draw some stylized park circles
-    final Paint parkPaint = Paint()
-      ..color = const Color(0xFFE2F0D9)
-      ..style = PaintingStyle.fill;
-
-    canvas.drawCircle(
-      Offset(size.width * 0.2 + offsetX, size.height * 0.7 + offsetY),
-      80,
-      parkPaint,
-    );
-    canvas.drawCircle(
-      Offset(size.width * 0.85 + offsetX, size.height * 0.15 + offsetY),
-      60,
-      parkPaint,
-    );
-
-    // Draw some grid road paths
-    final Paint roadPaint = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 8
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-
-    // Horizontal roads
-    canvas.drawLine(
-      Offset(0, size.height * 0.5 + offsetY),
-      Offset(size.width, size.height * 0.5 + offsetY),
-      roadPaint,
-    );
-    
-    // Vertical roads
-    canvas.drawLine(
-      Offset(size.width * 0.55 + offsetX, 0),
-      Offset(size.width * 0.55 + offsetX, size.height),
-      roadPaint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant MapGridPainter oldDelegate) {
-    return oldDelegate.latitude != latitude || oldDelegate.longitude != longitude;
   }
 }

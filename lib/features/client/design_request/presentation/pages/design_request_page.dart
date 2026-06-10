@@ -51,9 +51,13 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
   final _locationController = TextEditingController();
   final _budgetMinController = TextEditingController();
   final _budgetMaxController = TextEditingController();
+  final FocusNode _budgetMinFocus = FocusNode();
+  final FocusNode _budgetMaxFocus = FocusNode();
 
   double _budgetMin = 100000000.0; // default 100 million
   double _budgetMax = 2000000000.0; // default 2 billion
+  double? _selectedLatitude;
+  double? _selectedLongitude;
   String? _uploadedFileName;
   DateTime? _selectedDeadline;
   bool _isLocating = false;
@@ -61,8 +65,10 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
   @override
   void initState() {
     super.initState();
-    _budgetMinController.text = _formatToRupiahText((_budgetMin / 1000).toInt().toString());
-    _budgetMaxController.text = _formatToRupiahText((_budgetMax / 1000).toInt().toString());
+    _budgetMinController.text = _formatToRupiah(_budgetMin);
+    _budgetMaxController.text = _formatToRupiah(_budgetMax);
+    _budgetMinFocus.addListener(_onMinFocusLost);
+    _budgetMaxFocus.addListener(_onMaxFocusLost);
   }
 
   @override
@@ -74,6 +80,10 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
     _locationController.dispose();
     _budgetMinController.dispose();
     _budgetMaxController.dispose();
+    _budgetMinFocus.removeListener(_onMinFocusLost);
+    _budgetMaxFocus.removeListener(_onMaxFocusLost);
+    _budgetMinFocus.dispose();
+    _budgetMaxFocus.dispose();
     super.dispose();
   }
 
@@ -93,22 +103,60 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
     }
   }
 
-  String _formatToRupiahText(String digitsOnly) {
-    if (digitsOnly.isEmpty) return 'Rp 0';
-    final parsed = int.tryParse(digitsOnly) ?? 0;
+  String _formatToRupiah(double value) {
     final formatter = NumberFormat.decimalPattern('id');
-    return 'Rp ${formatter.format(parsed * 1000)}';
+    return 'Rp ${formatter.format(value.toInt())}';
+  }
+
+  double _parseRupiah(String val) {
+    final digits = val.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return 0.0;
+    return double.tryParse(digits) ?? 0.0;
+  }
+
+  void _onMinFocusLost() {
+    if (!_budgetMinFocus.hasFocus) {
+      _syncBudgetMin();
+    }
+  }
+
+  void _onMaxFocusLost() {
+    if (!_budgetMaxFocus.hasFocus) {
+      _syncBudgetMax();
+    }
+  }
+
+  void _syncBudgetMin() {
+    double parsed = _parseRupiah(_budgetMinController.text);
+    parsed = parsed.clamp(1000000.0, 20000000000.0);
+    
+    setState(() {
+      _budgetMin = parsed;
+      if (_budgetMin > _budgetMax) {
+        _budgetMax = _budgetMin;
+        _budgetMaxController.text = _formatToRupiah(_budgetMax);
+      }
+      _budgetMinController.text = _formatToRupiah(_budgetMin);
+    });
+  }
+
+  void _syncBudgetMax() {
+    double parsed = _parseRupiah(_budgetMaxController.text);
+    parsed = parsed.clamp(1000000.0, 20000000000.0);
+    
+    setState(() {
+      _budgetMax = parsed;
+      if (_budgetMax < _budgetMin) {
+        _budgetMin = _budgetMax;
+        _budgetMinController.text = _formatToRupiah(_budgetMin);
+      }
+      _budgetMaxController.text = _formatToRupiah(_budgetMax);
+    });
   }
 
   void _onBudgetMinChanged(String val) {
-    final digits = val.replaceAll(RegExp(r'[^0-9]'), '');
-    final double parsed = digits.isEmpty ? 1000000.0 : (double.tryParse(digits) ?? 0.0) * 1000.0;
-    
-    setState(() {
-      _budgetMin = parsed.clamp(1000000.0, 20000000000.0);
-    });
-
-    final formatted = _formatToRupiahText(digits);
+    final parsed = _parseRupiah(val);
+    final formatted = _formatToRupiah(parsed);
     _budgetMinController.value = TextEditingValue(
       text: formatted,
       selection: TextSelection.collapsed(offset: formatted.length),
@@ -116,14 +164,8 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
   }
 
   void _onBudgetMaxChanged(String val) {
-    final digits = val.replaceAll(RegExp(r'[^0-9]'), '');
-    final double parsed = digits.isEmpty ? 1000000.0 : (double.tryParse(digits) ?? 0.0) * 1000.0;
-    
-    setState(() {
-      _budgetMax = parsed.clamp(1000000.0, 20000000000.0);
-    });
-
-    final formatted = _formatToRupiahText(digits);
+    final parsed = _parseRupiah(val);
+    final formatted = _formatToRupiah(parsed);
     _budgetMaxController.value = TextEditingValue(
       text: formatted,
       selection: TextSelection.collapsed(offset: formatted.length),
@@ -163,7 +205,10 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
   Future<void> _selectFromMap() async {
     final result = await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => const MapPickerPage(),
+        builder: (context) => MapPickerPage(
+          initialLatitude: _selectedLatitude,
+          initialLongitude: _selectedLongitude,
+        ),
       ),
     );
 
@@ -175,6 +220,8 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
       final String addr = result['address'] ?? '';
 
       setState(() {
+        _selectedLatitude = lat;
+        _selectedLongitude = lng;
         if (lat != null && lng != null) {
           if (addr.startsWith('Latitude:')) {
             _locationController.text = 'Latitude: ${lat.toStringAsFixed(6)}, Longitude: ${lng.toStringAsFixed(6)}';
@@ -242,6 +289,8 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
       if (!mounted) return;
 
       setState(() {
+        _selectedLatitude = lat;
+        _selectedLongitude = lng;
         if (result.startsWith('Latitude:')) {
           _locationController.text = 'Latitude: ${lat.toStringAsFixed(6)}, Longitude: ${lng.toStringAsFixed(6)}';
         } else {
@@ -262,6 +311,8 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
   }
 
   void _submit() {
+    _syncBudgetMin();
+    _syncBudgetMax();
     // Basic validation
     if (_titleController.text.trim().isEmpty ||
         _descriptionController.text.trim().isEmpty ||
@@ -339,6 +390,12 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
     final paddingVal = context.widthPct(0.04).clamp(12.0, 16.0);
     final spacingVal = context.heightPct(0.015).clamp(8.0, 12.0);
 
+    // Guard slider values to prevent values.start > values.end crash assertions
+    final double startVal = _budgetToSlider(_budgetMin);
+    final double endVal = _budgetToSlider(_budgetMax);
+    final double safeStart = startVal.clamp(0.0, 1.0);
+    final double safeEnd = endVal.clamp(safeStart, 1.0);
+
     return Container(
       padding: EdgeInsets.all(paddingVal),
       decoration: BoxDecoration(
@@ -377,10 +434,7 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
               valueIndicatorColor: AppColors.primary,
             ),
             child: RangeSlider(
-              values: RangeValues(
-                _budgetToSlider(_budgetMin),
-                _budgetToSlider(_budgetMax),
-              ),
+              values: RangeValues(safeStart, safeEnd),
               min: 0.0,
               max: 1.0,
               onChanged: isLoading
@@ -390,8 +444,8 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
                         _budgetMin = _sliderToBudget(values.start);
                         _budgetMax = _sliderToBudget(values.end);
                         
-                        _budgetMinController.text = _formatToRupiahText((_budgetMin / 1000).toInt().toString());
-                        _budgetMaxController.text = _formatToRupiahText((_budgetMax / 1000).toInt().toString());
+                        _budgetMinController.text = _formatToRupiah(_budgetMin);
+                        _budgetMaxController.text = _formatToRupiah(_budgetMax);
                       });
                     },
             ),
@@ -421,6 +475,7 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
                     const SizedBox(height: 6),
                     TextField(
                       controller: _budgetMinController,
+                      focusNode: _budgetMinFocus,
                       keyboardType: TextInputType.number,
                       enabled: !isLoading,
                       decoration: InputDecoration(
@@ -437,6 +492,8 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
                       ),
                       style: AppTextStyles.bodyMedium,
                       onChanged: _onBudgetMinChanged,
+                      onEditingComplete: _syncBudgetMin,
+                      onSubmitted: (_) => _syncBudgetMin(),
                     ),
                   ],
                 ),
@@ -456,6 +513,7 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
                     const SizedBox(height: 6),
                     TextField(
                       controller: _budgetMaxController,
+                      focusNode: _budgetMaxFocus,
                       keyboardType: TextInputType.number,
                       enabled: !isLoading,
                       decoration: InputDecoration(
@@ -472,6 +530,8 @@ class _DesignRequestPageState extends State<DesignRequestPage> {
                       ),
                       style: AppTextStyles.bodyMedium,
                       onChanged: _onBudgetMaxChanged,
+                      onEditingComplete: _syncBudgetMax,
+                      onSubmitted: (_) => _syncBudgetMax(),
                     ),
                   ],
                 ),

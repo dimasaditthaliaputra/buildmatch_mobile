@@ -219,11 +219,15 @@ class AppRouter {
       final isOnboarding = location == '/onboarding';
       final isNoConnection = location == '/no-connection';
 
+      if (isSplash || isNoConnection) {
+        return null;
+      }
+
       final currentUser = Supabase.instance.client.auth.currentUser;
       debugPrint('Current Auth User in GoRouter: ${currentUser?.id}');
 
       if (currentUser == null) {
-        if (isSplash || isOnboarding || isNoConnection) {
+        if (isOnboarding) {
           return null;
         }
 
