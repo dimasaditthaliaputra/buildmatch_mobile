@@ -153,13 +153,20 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                   ),
                 );
               } else {
-                if (m.status == 'BELUM MULAI') {
+                String newStatus = m.status;
+                if (computedMilestones.isEmpty && (m.status == 'BELUM MULAI' || m.status == 'MENUNGGU')) {
+                  newStatus = 'IN PROGRESS';
+                } else if (m.status == 'BELUM MULAI') {
+                  newStatus = 'MENUNGGU';
+                }
+
+                if (newStatus != m.status) {
                   computedMilestones.add(
                     MilestoneEntity(
                       id: m.id,
                       title: m.title,
                       description: m.description,
-                      status: 'MENUNGGU',
+                      status: newStatus,
                       isConstruction: m.isConstruction,
                       paymentAmount: m.paymentAmount,
                       paymentStatus: m.paymentStatus,
