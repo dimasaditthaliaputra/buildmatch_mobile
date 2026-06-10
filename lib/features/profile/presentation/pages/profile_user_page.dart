@@ -171,7 +171,7 @@ class _SetupProfileViewState extends State<SetupProfileView> {
 
             final roleLower = widget.role.toLowerCase();
             if (roleLower.contains('contractor')) {
-              context.go('/contractor-dashboard');
+              context.go('/verif-contractor');
             } else if (roleLower.contains('architect')) {
               context.go('/architect-dashboard');
             } else {
