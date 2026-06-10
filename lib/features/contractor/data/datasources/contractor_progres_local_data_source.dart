@@ -42,6 +42,14 @@ class ProgresLocalDataSourceImpl implements ContractorProgresLocalDataSource {
         jsonMap['reported_by'] = currentUserId;
       }
 
+      // Hapus jsonMap['status'] karena tidak ada kolom status di database
+      jsonMap.remove('status');
+      
+      // DEBUG: Cek apakah user saat ini adalah kontraktor dari project ini
+      final milestone = await client.from('milestones').select('project_id').eq('id', progres.milestone_id).single();
+      final project = await client.from('projects').select('contractor_id').eq('id', milestone['project_id']).single();
+      print('DEBUG RLS: currentUserId=$currentUserId, project_contractor_id=${project['contractor_id']}');
+
       await client.from('milestone_progresses').insert(jsonMap);
       
       final isCompleted = progres.persentase >= 1.0;
@@ -84,7 +92,7 @@ class ProgresLocalDataSourceImpl implements ContractorProgresLocalDataSource {
       }
     } catch (e) {
       print('SUPABASE ERROR: $e');
-      throw const ServerException('Gagal menyimpan progres proyek. Silakan coba lagi.');
+      throw ServerException('Gagal menyimpan progres proyek: $e');
     }
   }
 }
