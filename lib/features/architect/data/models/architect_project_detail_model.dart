@@ -36,11 +36,31 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
     );
 
     final location = json['location'] as String? ?? '';
+    String cleanedLoc = location.trim();
+    double? latitude;
+    double? longitude;
+
+    // Parse lat/lng from format: "CityName (Lat: -7.xxx, Lng: 112.xxx)"
+    final latLngPattern = RegExp(
+      r'\(Lat:\s*([\-\d\.]+),\s*Lng:\s*([\-\d\.]+)\)',
+    );
+    final latLngMatch = latLngPattern.firstMatch(cleanedLoc);
+    if (latLngMatch != null) {
+      latitude = double.tryParse(latLngMatch.group(1) ?? '');
+      longitude = double.tryParse(latLngMatch.group(2) ?? '');
+    }
+
+    if (cleanedLoc.contains(' (Lat:')) {
+      cleanedLoc = cleanedLoc.split(' (Lat:').first.trim();
+    } else if (cleanedLoc.contains('(Lat:')) {
+      cleanedLoc = cleanedLoc.split('(Lat:').first.trim();
+    }
+
     String city = '';
-    if (location.contains(',')) {
-      city = location.split(',').last.trim();
+    if (cleanedLoc.contains(',')) {
+      city = cleanedLoc.split(',').last.trim();
     } else {
-      city = location.isNotEmpty ? location : 'Jakarta';
+      city = cleanedLoc.isNotEmpty ? cleanedLoc : 'Jakarta';
     }
 
     final budgetMinNum =

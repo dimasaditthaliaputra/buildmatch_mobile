@@ -47,11 +47,18 @@ class ArchitectProjectRequestModel extends ArchitectProjectRequestEntity {
   
 
     final parsedLocation = json['location'] as String? ?? '';
+    String cleanedLoc = parsedLocation.trim();
+    if (cleanedLoc.contains(' (Lat:')) {
+      cleanedLoc = cleanedLoc.split(' (Lat:').first.trim();
+    } else if (cleanedLoc.contains('(Lat:')) {
+      cleanedLoc = cleanedLoc.split('(Lat:').first.trim();
+    }
+
     String parsedCity = '';
-    if (parsedLocation.contains(',')) {
-      parsedCity = parsedLocation.split(',').last.trim();
+    if (cleanedLoc.contains(',')) {
+      parsedCity = cleanedLoc.split(',').last.trim();
     } else {
-      parsedCity = parsedLocation.isNotEmpty ? parsedLocation : 'Jakarta';
+      parsedCity = cleanedLoc.isNotEmpty ? cleanedLoc : 'Jakarta';
     }
 
     bool parsedIsNew = false;

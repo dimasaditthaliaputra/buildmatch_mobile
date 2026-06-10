@@ -10,6 +10,8 @@ import '../../../../../core/utils/snackbar_utils.dart';
 import '../bloc/mitra_profile_bloc.dart';
 import '../bloc/mitra_profile_event.dart';
 import '../bloc/mitra_profile_state.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:buildmatch_mobile/features/inbox/domain/usecases/get_or_create_chat_room_usecase.dart';
 
 class MitraProfileDetailPageProvider extends StatelessWidget {
   final String professionalId;
@@ -85,51 +87,49 @@ class MitraProfileDetailPage extends StatelessWidget {
                 ? state.reviews
                 : (state as MitraBidChoosing).reviews;
 
-            return Stack(
+            final showBottomBar = projectId != null && bidId != null;
+            return Column(
               children: [
-                SingleChildScrollView(
-                  physics: const ClampingScrollPhysics(),
-                  padding: EdgeInsets.only(bottom: context.heightPct(0.12)), // space for bottom bar
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Header Image + Floating Card
-                      _buildHeader(context, profile),
-                      SizedBox(height: context.heightPct(0.04)),
-                      
-                      // Info Section
-                      _buildInfoSection(context, profile),
-                      SizedBox(height: context.heightPct(0.02)),
-                      
-                      // Bio
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: context.widthPct(0.05)),
-                        child: Text(
-                          profile.bio,
-                          style: AppTextStyles.bodySmall.copyWith(
-                            color: AppColors.textSecondaryDark,
-                            height: 1.5,
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Header Image + Floating Card
+                        _buildHeader(context, profile),
+                        SizedBox(height: context.heightPct(0.04)),
+                        
+                        // Info Section
+                        _buildInfoSection(context, profile),
+                        SizedBox(height: context.heightPct(0.02)),
+                        
+                        // Bio
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: context.widthPct(0.05)),
+                          child: Text(
+                            profile.bio,
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.textSecondaryDark,
+                              height: 1.5,
+                            ),
+                            textAlign: TextAlign.justify,
                           ),
-                          textAlign: TextAlign.justify,
                         ),
-                      ),
-                      SizedBox(height: context.heightPct(0.03)),
-                      
-                      // Portfolio
-                      _buildPortfolioSection(context, portfolios),
-                      SizedBox(height: context.heightPct(0.03)),
-                      
-                      // Reviews
-                      _buildReviewsSection(context, reviews),
-                    ],
+                        SizedBox(height: context.heightPct(0.03)),
+                        
+                        // Portfolio
+                        _buildPortfolioSection(context, portfolios),
+                        SizedBox(height: context.heightPct(0.03)),
+                        
+                        // Reviews
+                        _buildReviewsSection(context, reviews),
+                        SizedBox(height: context.heightPct(0.04)), // Spacing at the bottom of scroll list
+                      ],
+                    ),
                   ),
                 ),
-                
-                // Bottom Bar
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: _buildBottomBar(context, profile.role, state),
-                ),
+                if (showBottomBar) _buildBottomBar(context, profile.role, state),
               ],
             );
           }
@@ -426,10 +426,6 @@ class MitraProfileDetailPage extends StatelessWidget {
     final isChoosing = state is MitraBidChoosing;
 
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: context.widthPct(0.05),
-        vertical: context.heightPct(0.02),
-      ),
       decoration: BoxDecoration(
         color: AppColors.surface,
         boxShadow: [
@@ -440,70 +436,114 @@ class MitraProfileDetailPage extends StatelessWidget {
           )
         ],
       ),
-      child: Row(
-        children: [
-          InkWell(
-            onTap: () {
-              // TODO: Implementasi chat
-            },
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.primaryLight.withValues(alpha: 0.2),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
-            ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: context.widthPct(0.05),
+            vertical: context.heightPct(0.02),
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: ElevatedButton(
-              onPressed: isChoosing
-                  ? null
-                  : () {
-                      context.read<MitraProfileBloc>().add(
-                            AcceptMitraBid(
-                              bidId: bidId!,
-                              projectId: projectId!,
-                              professionalId: professionalId,
-                              role: role,
-                            ),
-                          );
-                    },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
+          child: Row(
+            children: [
+              InkWell(
+                onTap: () async {
+                  final currentUserId = Supabase.instance.client.auth.currentUser?.id;
+                  if (currentUserId == null) {
+                    SnackbarUtils.showError('Anda harus login terlebih dahulu');
+                    return;
+                  }
+                  
+                  showDialog(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (context) => const Center(
+                      child: CircularProgressIndicator(color: AppColors.primary),
+                    ),
+                  );
+                  
+                  try {
+                    final getOrCreateChatRoomUseCase = sl<GetOrCreateChatRoomUseCase>();
+                    final room = await getOrCreateChatRoomUseCase(
+                      clientId: currentUserId,
+                      professionalId: professionalId,
+                      projectId: projectId!,
+                    );
+                    
+                    if (context.mounted) {
+                      context.pop();
+                      context.pushNamed(
+                        'room-chat',
+                        pathParameters: {'roomId': room.id},
+                        extra: room,
+                      );
+                    }
+                  } catch (e) {
+                    if (context.mounted) {
+                      context.pop();
+                      SnackbarUtils.showError('Gagal membuka chat: $e');
+                    }
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight.withValues(alpha: 0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.chat_bubble_outline, color: AppColors.primary),
                 ),
               ),
-              child: isChoosing
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Pilih $role',
-                          style: AppTextStyles.bodyMedium.copyWith(
-                            color: AppColors.textLight,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        const Icon(Icons.arrow_forward, color: AppColors.textLight, size: 20),
-                      ],
+              const SizedBox(width: 16),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: isChoosing
+                      ? null
+                      : () {
+                          context.read<MitraProfileBloc>().add(
+                                AcceptMitraBid(
+                                  bidId: bidId!,
+                                  projectId: projectId!,
+                                  professionalId: professionalId,
+                                  role: role,
+                                ),
+                              );
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.6),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(30),
                     ),
-            ),
+                  ),
+                  child: isChoosing
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Pilih $role',
+                              style: AppTextStyles.bodyMedium.copyWith(
+                                color: AppColors.textLight,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(Icons.arrow_forward, color: AppColors.textLight, size: 20),
+                          ],
+                        ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

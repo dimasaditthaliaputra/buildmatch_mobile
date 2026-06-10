@@ -124,7 +124,7 @@ class _ArchitectProjectOfferViewState
             children: [
               SingleChildScrollView(
                 controller: _scrollController,
-                padding: const EdgeInsets.only(bottom: 120),
+                padding: const EdgeInsets.only(bottom: 160),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -235,12 +235,6 @@ class _ArchitectProjectOfferViewState
                 left: 0,
                 right: 0,
                 child: Container(
-                  padding: EdgeInsets.fromLTRB(
-                    20,
-                    16,
-                    20,
-                    MediaQuery.of(context).padding.bottom + 16,
-                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     boxShadow: [

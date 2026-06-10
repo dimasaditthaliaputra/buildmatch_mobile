@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../config/injection_container.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/error_state_view.dart';
@@ -16,15 +15,13 @@ class ListNotificationPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<NotificationBloc>()..add(GetNotificationsEvent()),
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: const GlobalAppBar(
-          title: 'Notification Center',
-        ),
-        body: const _ListNotificationBody(),
-      ),
+    // Refresh the notifications list when page opens
+    context.read<NotificationBloc>().add(GetNotificationsEvent());
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: GlobalAppBar(title: 'Notification Center'),
+      body: const _ListNotificationBody(),
     );
   }
 }
@@ -37,7 +34,7 @@ class _ListNotificationBody extends StatefulWidget {
 }
 
 class _ListNotificationBodyState extends State<_ListNotificationBody> {
-  int _selectedTabIndex = 0; // Default to 'Hari Ini'
+  int _selectedTabIndex = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -46,15 +43,48 @@ class _ListNotificationBodyState extends State<_ListNotificationBody> {
       children: [
         const SizedBox(height: 16),
         _buildTabs(),
+        Padding(
+          padding: const EdgeInsets.only(left: 20, right: 20, top: 4, bottom: 4),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: BlocBuilder<NotificationBloc, NotificationState>(
+              builder: (context, state) {
+                final hasUnread =
+                    state is NotificationLoaded && state.unreadCount > 0;
+                if (!hasUnread) return const SizedBox();
+                return TextButton(
+                  onPressed: () =>
+                      context.read<NotificationBloc>().add(MarkAllReadEvent()),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    'Baca Semua',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
         Expanded(
           child: BlocBuilder<NotificationBloc, NotificationState>(
             builder: (context, state) {
               if (state is NotificationLoading) {
-                return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+                return const Center(
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                );
               } else if (state is NotificationError) {
                 return ErrorStateView(
                   message: state.message,
-                  onRetry: () => context.read<NotificationBloc>().add(GetNotificationsEvent()),
+                  onRetry: () => context.read<NotificationBloc>().add(
+                    GetNotificationsEvent(),
+                  ),
                 );
               } else if (state is NotificationLoaded) {
                 final allNotifications = state.notifications;
@@ -73,7 +103,7 @@ class _ListNotificationBodyState extends State<_ListNotificationBody> {
                     return diff.inDays > 7;
                   }
                 }).toList();
-                
+
                 if (notifications.isEmpty) {
                   return Center(
                     child: Column(
@@ -113,7 +143,12 @@ class _ListNotificationBodyState extends State<_ListNotificationBody> {
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  padding: const EdgeInsets.only(
+                    left: 20,
+                    right: 20,
+                    top: 0,
+                    bottom: 16,
+                  ),
                   itemCount: notifications.length,
                   itemBuilder: (context, index) {
                     return NotificationItemWidget(

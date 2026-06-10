@@ -51,6 +51,8 @@ class RequestCard extends StatelessWidget {
 
                     Text(
                       location,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Colors.orange.shade700,
                         fontSize: 13,

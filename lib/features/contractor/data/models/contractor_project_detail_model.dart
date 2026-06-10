@@ -15,6 +15,8 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
     required super.thumbnailUrl,
     super.isNew,
     super.status,
+    super.latitude,
+    super.longitude,
     required super.buildingHeight,
     required super.startDate,
     required super.endDate,
@@ -38,11 +40,31 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
     );
 
     final location = json['location'] as String? ?? '';
+    String cleanedLoc = location.trim();
+    double? latitude;
+    double? longitude;
+
+    // Parse lat/lng from format: "CityName (Lat: -7.xxx, Lng: 112.xxx)"
+    final latLngPattern = RegExp(
+      r'\(Lat:\s*([\-\d\.]+),\s*Lng:\s*([\-\d\.]+)\)',
+    );
+    final latLngMatch = latLngPattern.firstMatch(cleanedLoc);
+    if (latLngMatch != null) {
+      latitude = double.tryParse(latLngMatch.group(1) ?? '');
+      longitude = double.tryParse(latLngMatch.group(2) ?? '');
+    }
+
+    if (cleanedLoc.contains(' (Lat:')) {
+      cleanedLoc = cleanedLoc.split(' (Lat:').first.trim();
+    } else if (cleanedLoc.contains('(Lat:')) {
+      cleanedLoc = cleanedLoc.split('(Lat:').first.trim();
+    }
+
     String city = '';
-    if (location.contains(',')) {
-      city = location.split(',').last.trim();
+    if (cleanedLoc.contains(',')) {
+      city = cleanedLoc.split(',').last.trim();
     } else {
-      city = location.isNotEmpty ? location : 'Jakarta';
+      city = cleanedLoc.isNotEmpty ? cleanedLoc : 'Jakarta';
     }
 
     final budgetMinNum =
@@ -59,15 +81,18 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
         ? '${areaNum.toInt()} m²'
         : '$areaNum m²';
 
-    String fallbackImage = 'assets/images/build_request_residensial.jpg';
+    final String idStr = (json['id'] ?? '').toString();
+    String fallbackImage = 'https://images.unsplash.com/featured/?house,home&sig=$idStr';
     if (category == 'KOMERSIAL') {
-      fallbackImage = 'assets/images/build_request_komersial.jpg';
+      fallbackImage = 'https://images.unsplash.com/featured/?commercial,building&sig=$idStr';
     } else if (category == 'RESIDENSIAL') {
-      fallbackImage = 'assets/images/build_request_residensial.jpg';
+      fallbackImage = 'https://images.unsplash.com/featured/?house,home&sig=$idStr';
     }
 
-    final thumbnailUrl =
-        json['thumbnail_url'] as String? ?? fallbackImage;
+    final rawThumbnailUrl = json['thumbnail_url'] as String?;
+    final thumbnailUrl = (rawThumbnailUrl != null && rawThumbnailUrl.isNotEmpty)
+        ? rawThumbnailUrl
+        : fallbackImage;
 
     bool isNew = false;
     if (json['created_at'] != null) {
@@ -128,9 +153,16 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
         'Klien';
     final clientLocation = clientMap?['address'] as String? ?? 'Jakarta';
 
-    String clientCity = clientLocation;
-    if (clientLocation.contains(',')) {
-      clientCity = clientLocation.split(',').last.trim();
+    String cleanedClientLoc = clientLocation.trim();
+    if (cleanedClientLoc.contains(' (Lat:')) {
+      cleanedClientLoc = cleanedClientLoc.split(' (Lat:').first.trim();
+    } else if (cleanedClientLoc.contains('(Lat:')) {
+      cleanedClientLoc = cleanedClientLoc.split('(Lat:').first.trim();
+    }
+
+    String clientCity = cleanedClientLoc;
+    if (cleanedClientLoc.contains(',')) {
+      clientCity = cleanedClientLoc.split(',').last.trim();
     }
 
     final clientIsVerified = clientMap?['status'] == 'active';
@@ -141,6 +173,7 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
       avatarColor: 'orange',
       isVerified: clientIsVerified,
       location: clientCity,
+      avatarUrl: clientMap?['avatar_url'] as String?,
     );
 
     final bids = json['project_bids'] as List? ?? [];
@@ -190,8 +223,10 @@ class ContractorProjectDetailModel extends ContractorProjectDetailEntity {
       id: (json['id'] ?? '').toString(),
       title: title,
       category: category,
-      location: location,
+      location: cleanedLoc,
       city: city,
+      latitude: latitude,
+      longitude: longitude,
       budgetMin: budgetMin,
       budgetMax: budgetMax,
       buildingAreaM2: buildingAreaM2,

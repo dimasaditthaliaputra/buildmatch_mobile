@@ -78,6 +78,8 @@ class ProjectContractorCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   project.location,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.bodySmall.copyWith(
                     color: AppColors.textDark,
                     fontSize: subTextSize,

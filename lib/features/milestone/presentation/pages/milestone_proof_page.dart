@@ -293,8 +293,6 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
     }
   }
 
-
-
   void _showPhotoDetailDialog(String photo, LocationMetadata? location) {
     showDialog(
       context: context,
@@ -309,7 +307,9 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                 child: InteractiveViewer(
                   child: PhotoWithLocationOverlayWidget(
                     photoPath: photo,
-                    location: location ?? _getCoordinatesForLocation(widget.projectLocation),
+                    location:
+                        location ??
+                        _getCoordinatesForLocation(widget.projectLocation),
                     isThumbnail: false,
                   ),
                 ),
@@ -321,7 +321,11 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                   child: Padding(
                     padding: const EdgeInsets.all(8.0),
                     child: IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white, size: 28),
+                      icon: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 28,
+                      ),
                       onPressed: () => Navigator.of(dialogContext).pop(),
                     ),
                   ),
@@ -348,11 +352,23 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                             ),
                           );
                         },
-                        icon: const Icon(Icons.delete_outline, color: Colors.white),
-                        label: const Text('Hapus Foto', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.white,
+                        ),
+                        label: const Text(
+                          'Hapus Foto',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.redAccent,
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 12,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(24),
                           ),
@@ -467,160 +483,178 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
               // === PERSENTASE PENGERJAAN ===
               Text(
                 'Persentase Pengerjaan',
-              style: AppTextStyles.bodyMedium.copyWith(
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-                color: AppColors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Geser slider untuk menentukan sejauh mana pekerjaan telah selesai. Pembayaran akan diajukan ke klien saat mencapai 100%.',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.textSecondaryDark,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: _completionPercentage >= 1.0
-                      ? AppColors.success
-                      : AppColors.primaryLightGrey,
+                style: AppTextStyles.bodyMedium.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: AppColors.textPrimary,
                 ),
               ),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Progress Pekerjaan',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondaryDark,
-                          fontWeight: FontWeight.w600,
+              const SizedBox(height: 4),
+              Text(
+                'Geser slider untuk menentukan sejauh mana pekerjaan telah selesai. Pembayaran akan diajukan ke klien saat mencapai 100%.',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.textSecondaryDark,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: _completionPercentage >= 1.0
+                        ? AppColors.success
+                        : AppColors.primaryLightGrey,
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Progress Pekerjaan',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            color: AppColors.textSecondaryDark,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _completionPercentage >= 1.0
+                                ? AppColors.success
+                                : AppColors.primary,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            '${(_completionPercentage * 100).toInt()}%',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 6,
+                        activeTrackColor: _completionPercentage >= 1.0
+                            ? AppColors.success
+                            : AppColors.primary,
+                        inactiveTrackColor: AppColors.primaryLightGrey,
+                        thumbColor: _completionPercentage >= 1.0
+                            ? AppColors.success
+                            : AppColors.primary,
+                        overlayColor:
+                            (_completionPercentage >= 1.0
+                                    ? AppColors.success
+                                    : AppColors.primary)
+                                .withValues(alpha: 0.15),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: _completionPercentage >= 1.0
-                              ? AppColors.success
-                              : AppColors.primary,
-                          borderRadius: BorderRadius.circular(20),
+                      child: Slider(
+                        value: _completionPercentage,
+                        min: 0.0,
+                        max: 1.0,
+                        divisions: 20,
+                        onChanged: _isReadOnly
+                            ? null
+                            : (value) {
+                                setState(() {
+                                  _completionPercentage = value;
+                                });
+                              },
+                      ),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '0%',
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.textLight,
+                          ),
                         ),
+                        if (_completionPercentage >= 1.0)
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.check_circle,
+                                color: AppColors.success,
+                                size: 16,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Pekerjaan Selesai!',
+                                style: AppTextStyles.caption.copyWith(
+                                  color: AppColors.success,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          )
+                        else
+                          Text(
+                            'Ajukan pembayaran di 100%',
+                            style: AppTextStyles.caption.copyWith(
+                              color: AppColors.textLight,
+                            ),
+                          ),
+                        Text(
+                          '100%',
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.textLight,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              // Notifikasi pembayaran saat 100%
+              if (_completionPercentage >= 1.0) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.successBackground,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: AppColors.success.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.payments_outlined,
+                        color: AppColors.success,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
                         child: Text(
-                          '${(_completionPercentage * 100).toInt()}%',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
+                          'Pengajuan pembayaran akan dikirim ke klien setelah Anda menyimpan laporan ini.',
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.success,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  SliderTheme(
-                    data: SliderTheme.of(context).copyWith(
-                      trackHeight: 6,
-                      activeTrackColor: _completionPercentage >= 1.0
-                          ? AppColors.success
-                          : AppColors.primary,
-                      inactiveTrackColor: AppColors.primaryLightGrey,
-                      thumbColor: _completionPercentage >= 1.0
-                          ? AppColors.success
-                          : AppColors.primary,
-                      overlayColor: (_completionPercentage >= 1.0
-                              ? AppColors.success
-                              : AppColors.primary)
-                          .withValues(alpha: 0.15),
-                    ),
-                    child: Slider(
-                      value: _completionPercentage,
-                      min: 0.0,
-                      max: 1.0,
-                      divisions: 20,
-                      onChanged: _isReadOnly
-                          ? null
-                          : (value) {
-                              setState(() {
-                                _completionPercentage = value;
-                              });
-                            },
-                    ),
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('0%',
-                          style: AppTextStyles.caption
-                              .copyWith(color: AppColors.textLight)),
-                      if (_completionPercentage >= 1.0)
-                        Row(
-                          children: [
-                            const Icon(Icons.check_circle,
-                                color: AppColors.success, size: 16),
-                            const SizedBox(width: 4),
-                            Text(
-                              'Pekerjaan Selesai!',
-                              style: AppTextStyles.caption.copyWith(
-                                color: AppColors.success,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        )
-                      else
-                        Text(
-                          'Ajukan pembayaran di 100%',
-                          style: AppTextStyles.caption
-                              .copyWith(color: AppColors.textLight),
-                        ),
-                      Text('100%',
-                          style: AppTextStyles.caption
-                              .copyWith(color: AppColors.textLight)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            // Notifikasi pembayaran saat 100%
-            if (_completionPercentage >= 1.0) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.successBackground,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                      color: AppColors.success.withValues(alpha: 0.4)),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.payments_outlined,
-                        color: AppColors.success, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Pengajuan pembayaran akan dikirim ke klien setelah Anda menyimpan laporan ini.',
-                        style: AppTextStyles.caption.copyWith(
-                          color: AppColors.success,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
             ],
             const SizedBox(height: 24),
-            
+
             // Section Title: Bukti Foto
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -783,11 +817,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                   if (fileName != null) {
                     setState(() {
                       _uploadedFiles.add(
-                        PlatformFile(
-                          name: fileName,
-                          size: 1258291,
-                          path: null,
-                        ),
+                        PlatformFile(name: fileName, size: 1258291, path: null),
                       );
                     });
                   }
@@ -821,34 +851,75 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
               keyboardType: TextInputType.multiline,
             ),
             const SizedBox(height: 40),
-
-            // Simpan Button
-            if (!_isReadOnly)
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: _onSavePressed,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    elevation: 2,
-                  ),
-                  child: Text(
-                    'Simpan Laporan',
-                    style: AppTextStyles.button.copyWith(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
           ],
         ),
       ),
+      bottomNavigationBar:
+          (!_isReadOnly ||
+              (_isReadOnly &&
+                  (widget.milestone.status == 'MENUNGGU' ||
+                      widget.milestone.status == 'under_review')))
+          ? SafeArea(
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, -5),
+                    ),
+                  ],
+                ),
+                child: !_isReadOnly
+                    ? SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton(
+                          onPressed: _onSavePressed,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            elevation: 2,
+                          ),
+                          child: Text(
+                            'Simpan Laporan',
+                            style: AppTextStyles.button.copyWith(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      )
+                    : SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton(
+                          onPressed: _onSavePressed,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.success,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            elevation: 2,
+                          ),
+                          child: Text(
+                            'Setujui',
+                            style: AppTextStyles.button.copyWith(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+            )
+          : null,
     );
   }
 }

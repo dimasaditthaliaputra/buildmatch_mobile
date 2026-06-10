@@ -66,7 +66,7 @@ class ArchitectMilestoneRemoteDataSourceImpl implements ArchitectMilestoneRemote
         final m = entry.value;
         final isDp = m.nama.toLowerCase().contains('dp') ||
             m.nama.toLowerCase().contains('down payment') ||
-            m.tipe == MilestoneTipe.nonPembangunan;
+            m.nama.toLowerCase().contains('uang muka');
 
         return {
           'id': m.id,

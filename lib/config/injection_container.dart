@@ -175,7 +175,7 @@ import '../features/client/project_offers/domain/usecases/project_offers_usecase
 import '../features/client/project_offers/presentation/bloc/project_offers_bloc.dart';
 
 // Notifications Feature
-import '../features/notifications/data/datasources/notification_local_data_source.dart';
+import '../features/notifications/data/datasources/notification_remote_data_source.dart';
 import '../features/notifications/data/repositories/notification_repository_impl.dart';
 import '../features/notifications/domain/repositories/notification_repository.dart';
 import '../features/notifications/presentation/bloc/notification_bloc.dart';
@@ -728,12 +728,12 @@ void initProjectOffers() {
 }
 
 void initNotifications() {
-  sl.registerFactory(() => NotificationBloc(repository: sl()));
+  sl.registerLazySingleton(() => NotificationBloc(repository: sl()));
   sl.registerLazySingleton<NotificationRepository>(
-    () => NotificationRepositoryImpl(localDataSource: sl()),
+    () => NotificationRepositoryImpl(remoteDataSource: sl()),
   );
-  sl.registerLazySingleton<NotificationLocalDataSource>(
-    () => NotificationLocalDataSourceImpl(),
+  sl.registerLazySingleton<NotificationRemoteDataSource>(
+    () => NotificationRemoteDataSourceImpl(),
   );
 }
 

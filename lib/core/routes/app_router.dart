@@ -5,8 +5,7 @@ import 'dart:convert';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:buildmatch_mobile/config/injection_container.dart';
 import 'package:buildmatch_mobile/services/local_storage_service.dart';
-import 'package:buildmatch_mobile/features/setting/domain/repositories/setting_repository.dart';
-import 'package:buildmatch_mobile/features/waiting_approval/domain/repositories/waiting_approval_repository.dart';
+import 'package:buildmatch_mobile/services/push_notification_service.dart';
 import 'package:buildmatch_mobile/features/auth/presentation/pages/choose_roles_page.dart';
 import 'package:buildmatch_mobile/features/auth/presentation/pages/otp_page.dart';
 import 'package:buildmatch_mobile/features/milestone/presentation/pages/milestone_architect_page.dart';
@@ -114,131 +113,104 @@ class AppRouter {
       return hasShownOnboarding ? '/auth' : '/onboarding';
     }
 
-    final settingRepository = sl<SettingRepository>();
-    final profileResult = await settingRepository.getUserProfile();
+    // Set OneSignal user ID for push notification routing mapping
+    PushNotificationService.setUserId(currentUser.id);
 
-    return profileResult.fold(
-      (failure) {
-        debugPrint('Profile Result: Left (Failure) -> ${failure.message}');
+    try {
+      // Direct database query for user profile data (source of truth)
+      final userResponse = await Supabase.instance.client
+          .from('users')
+          .select('role_id, phone_number, address')
+          .eq('id', currentUser.id)
+          .maybeSingle();
+
+      if (userResponse == null) {
+        return '/choose-roles';
+      }
+
+      final roleId = userResponse['role_id'] as int?;
+      if (roleId == null) {
+        return '/choose-roles';
+      }
+
+      final phoneNumber = userResponse['phone_number'] as String?;
+      final address = userResponse['address'] as String?;
+      final isNewUserWithoutProfile = (roleId == 2 || roleId == 3) &&
+          (phoneNumber == null || phoneNumber.isEmpty || address == null || address.isEmpty);
+
+      if (isNewUserWithoutProfile) {
+        return '/choose-roles';
+      }
+
+      if (roleId == 4) {
+        // Contractor role: check contractor_verifications status directly from database
+        final verifResponse = await Supabase.instance.client
+            .from('contractor_verifications')
+            .select('status')
+            .eq('professional_id', currentUser.id)
+            .maybeSingle();
+
+        final verifStatus = verifResponse?['status'] as String? ?? 'pending';
+        final isApproved = verifStatus.toLowerCase() == 'approved';
+
+        // Update local cache status accordingly
         final cachedProfileJson = sl<LocalStorageService>().getString(
           'cached_user_profile',
         );
-        debugPrint('Cached Profile fallback: $cachedProfileJson');
-        if (cachedProfileJson != null && cachedProfileJson.isNotEmpty) {
+        if (cachedProfileJson != null) {
           try {
             final Map<String, dynamic> jsonMap = jsonDecode(cachedProfileJson);
-            final roleId = jsonMap['role_id'] as int?;
-            debugPrint('Parsed Cached roleId: $roleId');
-            if (roleId == null) {
-              return '/choose-roles';
-            }
-            if (roleId == 4) {
-              // contractor_vendor
-              if (jsonMap['status'] == 'pending_verification') {
-                return '/verif-contractor';
-              }
-              return '/contractor-dashboard';
-            } else if (roleId == 3) {
-              // architect
-              return '/architect-dashboard';
-            } else if (roleId == 2) {
-              // client
-              return '/client-dashboard';
-            }
-          } catch (e) {
-            debugPrint('Error parsing cached profile: $e');
+            jsonMap['status'] = isApproved ? 'active' : 'pending_verification';
+            await sl<LocalStorageService>().setString(
+              'cached_user_profile',
+              jsonEncode(jsonMap),
+            );
+          } catch (_) {}
+        }
+
+        if (!isApproved) {
+          return '/verif-contractor';
+        }
+        return '/contractor-dashboard';
+      } else if (roleId == 3) {
+        return '/architect-dashboard';
+      } else if (roleId == 2) {
+        return '/client-dashboard';
+      } else {
+        return '/choose-roles';
+      }
+    } catch (e) {
+      debugPrint('Error in getHomeRouteForCurrentUser: $e');
+      // If we cannot connect to DB or are offline, fall back to cached profile info to avoid locking user out
+      final cachedProfileJson = sl<LocalStorageService>().getString(
+        'cached_user_profile',
+      );
+      if (cachedProfileJson != null && cachedProfileJson.isNotEmpty) {
+        try {
+          final Map<String, dynamic> jsonMap = jsonDecode(cachedProfileJson);
+          final roleId = jsonMap['role_id'] as int?;
+          if (roleId == null) {
+            return '/choose-roles';
           }
-        }
-        return '/auth';
-      },
-      (userProfile) async {
-        debugPrint('Profile Result: Right (Success)');
-        final roleId = userProfile.roleId;
-        debugPrint(
-          'Fetched User Profile roleId: $roleId | Name: ${userProfile.fullName}',
-        );
-
-        if (roleId == null) {
-          debugPrint(
-            'Redirecting to /choose-roles because roleId is null in database!',
-          );
-          return '/choose-roles';
-        }
-
-        final isNewUserWithoutProfile =
-            (roleId == 2 || roleId == 3) &&
-            (userProfile.phoneNumber == null ||
-                userProfile.phoneNumber!.isEmpty) &&
-            (userProfile.address == null || userProfile.address!.isEmpty);
-
-        if (isNewUserWithoutProfile) {
-          debugPrint(
-            'Redirecting to /choose-roles because this is a new user without completed profile setup!',
-          );
-          return '/choose-roles';
-        }
-
-        if (roleId == 4) {
-          // contractor_vendor
-          final waitingRepo = sl<WaitingApprovalRepository>();
-          final verifResult = await waitingRepo.getVerificationStatus();
-          bool isApproved = false;
-          verifResult.fold(
-            (failure) => isApproved = false,
-            (status) => isApproved = status.status.toLowerCase() == 'approved',
-          );
-
-          if (!isApproved) {
-            final cachedProfileJson = sl<LocalStorageService>().getString(
-              'cached_user_profile',
-            );
-            if (cachedProfileJson != null) {
-              try {
-                final Map<String, dynamic> jsonMap = jsonDecode(
-                  cachedProfileJson,
-                );
-                jsonMap['status'] = 'pending_verification';
-                await sl<LocalStorageService>().setString(
-                  'cached_user_profile',
-                  jsonEncode(jsonMap),
-                );
-              } catch (_) {}
-            }
-            return '/verif-contractor';
-          } else {
-            final cachedProfileJson = sl<LocalStorageService>().getString(
-              'cached_user_profile',
-            );
-            if (cachedProfileJson != null) {
-              try {
-                final Map<String, dynamic> jsonMap = jsonDecode(
-                  cachedProfileJson,
-                );
-                jsonMap['status'] = 'active';
-                await sl<LocalStorageService>().setString(
-                  'cached_user_profile',
-                  jsonEncode(jsonMap),
-                );
-              } catch (_) {}
+          if (roleId == 4) {
+            if (jsonMap['status'] == 'pending_verification') {
+              return '/verif-contractor';
             }
             return '/contractor-dashboard';
+          } else if (roleId == 3) {
+            return '/architect-dashboard';
+          } else if (roleId == 2) {
+            return '/client-dashboard';
           }
-        } else if (roleId == 3) {
-          // architect
-          return '/architect-dashboard';
-        } else if (roleId == 2) {
-          // client
-          return '/client-dashboard';
-        } else {
-          return '/choose-roles';
-        }
-      },
-    );
+        } catch (_) {}
+      }
+      return '/auth';
+    }
   }
 
   static final GoRouter router = GoRouter(
     initialLocation: '/splash',
-    redirect: (context, state) {
+    redirect: (context, state) async {
       final location = state.uri.toString();
       debugPrint('=== GoRouter redirect triggered ===');
       debugPrint('Location: $location');
@@ -247,11 +219,15 @@ class AppRouter {
       final isOnboarding = location == '/onboarding';
       final isNoConnection = location == '/no-connection';
 
+      if (isSplash || isNoConnection) {
+        return null;
+      }
+
       final currentUser = Supabase.instance.client.auth.currentUser;
       debugPrint('Current Auth User in GoRouter: ${currentUser?.id}');
 
       if (currentUser == null) {
-        if (isSplash || isOnboarding || isNoConnection) {
+        if (isOnboarding) {
           return null;
         }
 
@@ -268,81 +244,94 @@ class AppRouter {
         }
         return null;
       } else {
-        if (isSplash || isOnboarding || location == '/auth') {
-          final cachedProfileJson = sl<LocalStorageService>().getString(
-            'cached_user_profile',
-          );
-          debugPrint('GoRouter checking cached profile: $cachedProfileJson');
-          if (cachedProfileJson != null) {
-            try {
-              final Map<String, dynamic> jsonMap = jsonDecode(
-                cachedProfileJson,
-              );
-              final roleId = jsonMap['role_id'] as int?;
-              debugPrint('GoRouter found cached roleId: $roleId');
+        // User is logged in. Query database for role and verification status.
+        int? roleId;
+        String? verifStatus;
+        bool isNewUserWithoutProfile = false;
 
-              if (roleId == null) {
-                debugPrint(
-                  'GoRouter redirecting to /choose-roles due to null cached roleId',
-                );
-                return '/choose-roles';
-              }
-
-              final phoneNumber = jsonMap['phone_number'] as String?;
-              final address = jsonMap['address'] as String?;
-
-              final isNewUserWithoutProfile =
-                  (roleId == 2 || roleId == 3) &&
-                  (phoneNumber == null || phoneNumber.isEmpty) &&
-                  (address == null || address.isEmpty);
-
-              if (isNewUserWithoutProfile) {
-                debugPrint(
-                  'GoRouter redirecting to /choose-roles because cached profile is incomplete',
-                );
-                return '/choose-roles';
-              }
-
-              if (roleId == 4) {
-                // contractor_vendor
-                if (jsonMap['status'] == 'pending_verification') {
-                  return '/verif-contractor';
-                } else {
-                  return '/contractor-dashboard';
-                }
-              } else if (roleId == 3) {
-                // architect
-                return '/architect-dashboard';
-              } else if (roleId == 2) {
-                // client
-                return '/client-dashboard';
-              }
-            } catch (e) {
-              debugPrint('GoRouter cache decode error: $e');
-            }
+        try {
+          final userRes = await Supabase.instance.client
+              .from('users')
+              .select('role_id, phone_number, address')
+              .eq('id', currentUser.id)
+              .maybeSingle();
+          if (userRes != null) {
+            roleId = userRes['role_id'] as int?;
+            final phoneNumber = userRes['phone_number'] as String?;
+            final address = userRes['address'] as String?;
+            isNewUserWithoutProfile = (roleId == 2 || roleId == 3) &&
+                (phoneNumber == null || phoneNumber.isEmpty || address == null || address.isEmpty);
           }
-          debugPrint('GoRouter returned null, proceeding to $location');
-          return null;
-        }
 
-        if (location == '/contractor-dashboard') {
+          if (roleId == 4) {
+            final verifRes = await Supabase.instance.client
+                .from('contractor_verifications')
+                .select('status')
+                .eq('professional_id', currentUser.id)
+                .maybeSingle();
+            verifStatus = verifRes?['status'] as String? ?? 'pending';
+          }
+        } catch (e) {
+          debugPrint('GoRouter DB redirect check error: $e');
+          // If query fails (offline, etc.), fallback to cached profile to prevent blocking offline app launch
           final cachedProfileJson = sl<LocalStorageService>().getString(
             'cached_user_profile',
           );
           if (cachedProfileJson != null) {
             try {
-              final Map<String, dynamic> jsonMap = jsonDecode(
-                cachedProfileJson,
-              );
-              final roleId = jsonMap['role_id'] as int?;
+              final Map<String, dynamic> jsonMap = jsonDecode(cachedProfileJson);
+              roleId ??= jsonMap['role_id'] as int?;
               if (roleId == 4) {
-                // contractor_vendor
-                if (jsonMap['status'] == 'pending_verification') {
-                  return '/verif-contractor';
-                }
+                verifStatus ??= (jsonMap['status'] == 'pending_verification' ? 'pending' : 'approved');
               }
             } catch (_) {}
           }
+        }
+
+        // 1. If role is null, they must choose roles
+        if (roleId == null) {
+          if (location != '/choose-roles' && !location.startsWith('/setup-profile')) {
+            return '/choose-roles';
+          }
+          return null;
+        }
+
+        // 2. If client/architect has incomplete profile
+        if (isNewUserWithoutProfile) {
+          if (location != '/choose-roles' && !location.startsWith('/setup-profile')) {
+            return '/choose-roles';
+          }
+          return null;
+        }
+
+        // 3. Contractor logic
+        if (roleId == 4) {
+          final isApproved = verifStatus?.toLowerCase() == 'approved';
+          if (!isApproved) {
+            // Contractor not approved: they are only allowed on verif, auth, splash, otp, choose-roles, setup-profile
+            final allowedRoutes = ['/verif-contractor', '/auth', '/splash', '/otp', '/choose-roles', '/setup-profile'];
+            final isAllowed = allowedRoutes.any((route) => location.startsWith(route));
+            if (!isAllowed) {
+              return '/verif-contractor';
+            }
+            return null;
+          } else {
+            // Contractor is approved: they shouldn't be on verification page
+            if (location == '/verif-contractor' || isSplash || isOnboarding || location == '/auth') {
+              return '/contractor-dashboard';
+            }
+            return null;
+          }
+        }
+
+        // 4. Client / Architect redirection from entry pages
+        if (isSplash || isOnboarding || location == '/auth') {
+          return roleId == 3 ? '/architect-dashboard' : '/client-dashboard';
+        }
+
+        // Clients/Architects should not be on verification page
+        if (location == '/verif-contractor') {
+          return roleId == 3 ? '/architect-dashboard' : '/client-dashboard';
         }
 
         return null;

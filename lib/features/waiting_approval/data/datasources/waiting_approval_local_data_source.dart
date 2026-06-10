@@ -14,21 +14,43 @@ class WaitingApprovalLocalDataSourceImpl implements WaitingApprovalLocalDataSour
       throw Exception('User not logged in');
     }
     
-    final response = await client
+    // Fetch user full_name from 'users' table
+    final userResponse = await client
         .from('users')
-        .select('status, full_name')
+        .select('full_name')
         .eq('id', currentUser.id)
         .maybeSingle();
         
-    if (response == null) {
-      throw Exception('User not found');
+    final companyName = userResponse?['full_name'] ?? 'Perusahaan Anda';
+
+    // Fetch verification status from 'contractor_verifications' table
+    final verifResponse = await client
+        .from('contractor_verifications')
+        .select('status, admin_notes, verified_at')
+        .eq('professional_id', currentUser.id)
+        .maybeSingle();
+
+    if (verifResponse == null) {
+      return VerificationStatus(
+        status: 'pending',
+        companyName: companyName,
+        remarks: 'Menunggu dokumen Anda divalidasi oleh Tim Admin kami.',
+        verifiedAt: null,
+      );
     }
-    
+
+    final status = verifResponse['status'] ?? 'pending';
+    final remarks = verifResponse['admin_notes'] ?? (status == 'rejected'
+        ? 'Dokumen verifikasi Anda ditolak oleh Admin. Silakan hubungi dukungan kami.'
+        : 'Menunggu dokumen Anda divalidasi oleh Tim Admin kami.');
+    final verifiedAtStr = verifResponse['verified_at'] as String?;
+    final verifiedAt = verifiedAtStr != null ? DateTime.tryParse(verifiedAtStr) : null;
+
     return VerificationStatus(
-      status: response['status'] ?? 'pending_verification',
-      companyName: response['full_name'] ?? 'Perusahaan Anda',
-      remarks: 'Menunggu dokumen Anda divalidasi oleh Tim Admin kami.',
-      verifiedAt: null,
+      status: status,
+      companyName: companyName,
+      remarks: remarks,
+      verifiedAt: verifiedAt,
     );
   }
 }

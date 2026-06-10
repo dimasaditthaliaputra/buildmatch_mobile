@@ -36,21 +36,16 @@ class ProgresLocalDataSourceImpl implements ContractorProgresLocalDataSource {
   @override
   Future<void> simpanProgres(ContractorProgresModel progres) async {
     try {
-      final adminClient = SupabaseClient(
-        SupabaseConstants.url,
-        SupabaseConstants.anonKey,
-      );
-      
       final currentUserId = client.auth.currentUser?.id;
       final jsonMap = progres.toJson();
       if (currentUserId != null) {
         jsonMap['reported_by'] = currentUserId;
       }
 
-      await adminClient.from('milestone_progresses').insert(jsonMap);
+      await client.from('milestone_progresses').insert(jsonMap);
       
       final isCompleted = progres.persentase >= 1.0;
-      await adminClient.from('milestones').update({
+      await client.from('milestones').update({
         'completion_percentage': progres.persentase,
         'status': isCompleted ? 'under_review' : 'in_progress',
         if (isCompleted) 'payment_status': 'MENUNGGU',
@@ -58,7 +53,7 @@ class ProgresLocalDataSourceImpl implements ContractorProgresLocalDataSource {
       }).eq('id', progres.milestone_id);
 
       if (isCompleted) {
-        final currentMilestone = await adminClient
+        final currentMilestone = await client
             .from('milestones')
             .select('project_id')
             .eq('id', progres.milestone_id)
@@ -67,7 +62,7 @@ class ProgresLocalDataSourceImpl implements ContractorProgresLocalDataSource {
         final projectId = currentMilestone['project_id'];
         
         if (projectId != null) {
-          final allMilestones = await adminClient
+          final allMilestones = await client
               .from('milestones')
               .select('id, status')
               .eq('project_id', projectId)
@@ -79,7 +74,7 @@ class ProgresLocalDataSourceImpl implements ContractorProgresLocalDataSource {
             final String nextStatus = nextMilestone['status']?.toString().toLowerCase() ?? '';
             
             if (nextStatus == 'pending' || nextStatus == 'belum mulai' || nextStatus == 'not started') {
-              await adminClient
+              await client
                   .from('milestones')
                   .update({'status': 'in_progress'})
                   .eq('id', nextMilestone['id']);

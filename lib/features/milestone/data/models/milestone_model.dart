@@ -14,6 +14,7 @@ class MilestoneModel extends MilestoneEntity {
     super.progressList,
     required super.completionPercentage,
     super.reportNote = '',
+    super.isDp = false,
     super.parentMilestoneId,
     super.revisionDescription,
     super.reportedBy,
@@ -70,24 +71,27 @@ class MilestoneModel extends MilestoneEntity {
     final paymentStatus = json['payment_status'] ?? json['paymentStatus'] ?? '';
     
     String resolvedStatus;
+    final normalizedRawStatus = _normalizeStatus(rawStatus);
+
     if (rawStatus.toString().toUpperCase() == 'REJECTED') {
       resolvedStatus = 'REJECTED';
     } else if (completionPct >= 1.0) {
-      if (paymentAmount > 0 && paymentStatus != 'LUNAS') {
-        resolvedStatus = 'MENUNGGU';
+      if (normalizedRawStatus == 'MENUNGGU') {
+        resolvedStatus = 'MENUNGGU'; // Client hasn't approved yet
+      } else if (paymentAmount > 0 && paymentStatus != 'LUNAS') {
+        resolvedStatus = 'MENUNGGU'; // Client approved, but payment is not LUNAS
       } else {
-        resolvedStatus = 'SELESAI';
+        resolvedStatus = 'SELESAI'; // Client approved and payment is LUNAS (or no payment)
       }
     } else if (completionPct > 0.0 && (rawStatus == 'pending' || rawStatus == 'belum mulai' || (isConstruction && (rawStatus == 'menunggu' || rawStatus == 'selesai')))) {
       resolvedStatus = 'MENUNGGU';
     } else if (isConstruction && completionPct == 0.0 && rawStatus != 'in_progress' && rawStatus != 'under_review') {
       resolvedStatus = 'BELUM MULAI';
     } else {
-      final normalized = _normalizeStatus(rawStatus);
-      if (normalized == 'SELESAI' && paymentAmount > 0 && paymentStatus != 'LUNAS') {
+      if (normalizedRawStatus == 'SELESAI' && paymentAmount > 0 && paymentStatus != 'LUNAS') {
         resolvedStatus = 'MENUNGGU';
       } else {
-        resolvedStatus = normalized;
+        resolvedStatus = normalizedRawStatus;
       }
     }
 
@@ -104,6 +108,7 @@ class MilestoneModel extends MilestoneEntity {
       progressList: parsedProgressList,
       completionPercentage: completionPct,
       reportNote: json['report_notes'] ?? json['reportNote'] ?? '',
+      isDp: json['is_dp'] ?? false,
       parentMilestoneId: json['parent_milestone_id'] as String?,
       revisionDescription: json['revision_description'] as String?,
       reportedBy: json['reported_by'] as String?,
@@ -126,6 +131,7 @@ class MilestoneModel extends MilestoneEntity {
       'progressList': progressList?.map((e) => (e as ProgressModel).toJson()).toList(),
       'completionPercentage': completionPercentage,
       'reportNote': reportNote,
+      'is_dp': isDp,
       'parent_milestone_id': parentMilestoneId,
       'revision_description': revisionDescription,
       'reported_by': reportedBy,

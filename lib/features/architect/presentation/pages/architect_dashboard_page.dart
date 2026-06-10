@@ -3,6 +3,9 @@ import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:buildmatch_mobile/features/notifications/presentation/bloc/notification_bloc.dart';
+import 'package:buildmatch_mobile/features/notifications/presentation/bloc/notification_state.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/screen_size.dart';
@@ -39,6 +42,7 @@ class _ArchitectDashboardPageState extends State<ArchitectDashboardPage> {
   final ScrollController _scrollController = ScrollController();
   final PageController _chartPageController = PageController(viewportFraction: 0.92);
   bool _hasUnreadNotification = true;
+  RealtimeChannel? _dashboardRealtimeChannel;
 
   @override
   void initState() {
@@ -46,12 +50,43 @@ class _ArchitectDashboardPageState extends State<ArchitectDashboardPage> {
     context.read<ArchitectDashboardBloc>().add(
       const LoadArchitectDashboard(architectId: 'current_user'),
     );
+    _setupRealtimeSubscription();
+  }
+
+  void _setupRealtimeSubscription() {
+    final supabase = Supabase.instance.client;
+    _dashboardRealtimeChannel = supabase.channel('architect_dashboard_realtime');
+    
+    _dashboardRealtimeChannel!.onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'projects',
+      callback: (payload) {
+        if (mounted) {
+          context.read<ArchitectDashboardBloc>().add(
+            const RefreshArchitectDashboard(architectId: 'current_user'),
+          );
+        }
+      },
+    ).onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'milestones',
+      callback: (payload) {
+        if (mounted) {
+          context.read<ArchitectDashboardBloc>().add(
+            const RefreshArchitectDashboard(architectId: 'current_user'),
+          );
+        }
+      },
+    ).subscribe();
   }
 
   @override
   void dispose() {
     _scrollController.dispose();
     _chartPageController.dispose();
+    _dashboardRealtimeChannel?.unsubscribe();
     super.dispose();
   }
 
@@ -239,16 +274,20 @@ class _ArchitectDashboardPageState extends State<ArchitectDashboardPage> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 8.0),
-                    child: DashboardHeaderWidget(
-                      architectName: dashboard.architectName,
-                      architectRole: dashboard.architecRole,
-                      avatarUrl: dashboard.avatarUrl,
-                      hasUnreadNotification: _hasUnreadNotification,
-                      onNotificationTap: () {
-                        setState(() {
-                          _hasUnreadNotification = false;
-                        });
-                        context.pushNamed('notifications');
+                    child: BlocBuilder<NotificationBloc, NotificationState>(
+                      builder: (context, state) {
+                        final hasUnread = state is NotificationLoaded
+                            ? state.hasUnread
+                            : false;
+                        return DashboardHeaderWidget(
+                          architectName: dashboard.architectName,
+                          architectRole: dashboard.architecRole,
+                          avatarUrl: dashboard.avatarUrl,
+                          hasUnreadNotification: hasUnread,
+                          onNotificationTap: () {
+                            context.pushNamed('notifications');
+                          },
+                        );
                       },
                     ),
                   ),

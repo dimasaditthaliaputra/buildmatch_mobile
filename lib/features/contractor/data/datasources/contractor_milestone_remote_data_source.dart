@@ -78,7 +78,7 @@ class ContractorMilestoneRemoteDataSourceImpl
       final List<Map<String, dynamic>> milestoneJsonList = milestones.map((m) {
         final isDp = m.title.toLowerCase().contains('dp') ||
             m.title.toLowerCase().contains('down payment') ||
-            m.tipe_milestone_contractor == MilestoneTipe.nonPembangunan;
+            m.title.toLowerCase().contains('uang muka');
 
         return {
           'id': m.id,

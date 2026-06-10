@@ -34,21 +34,32 @@ class ContractorProjectRequestModel extends ContractorProjectRequestEntity {
       description: json['description'] as String?,
     );
 
-    String fallbackImage = 'assets/images/build_request_residensial.jpg';
+    final String idStr = (json['id'] ?? '').toString();
+    String fallbackImage = 'https://images.unsplash.com/featured/?house,home&sig=$idStr';
     if (category == 'KOMERSIAL') {
-      fallbackImage = 'assets/images/build_request_komersial.jpg';
+      fallbackImage = 'https://images.unsplash.com/featured/?commercial,building&sig=$idStr';
     } else if (category == 'RESIDENSIAL') {
-      fallbackImage = 'assets/images/build_request_residensial.jpg';
+      fallbackImage = 'https://images.unsplash.com/featured/?house,home&sig=$idStr';
     }
 
-    final parsedImageUrl = (json['thumbnail_url'] as String?) ?? fallbackImage;
+    final rawThumbnail = json['thumbnail_url'] as String?;
+    final parsedImageUrl = (rawThumbnail != null && rawThumbnail.isNotEmpty)
+        ? rawThumbnail
+        : fallbackImage;
 
     final parsedLocation = json['location'] as String? ?? '';
+    String cleanedLoc = parsedLocation.trim();
+    if (cleanedLoc.contains(' (Lat:')) {
+      cleanedLoc = cleanedLoc.split(' (Lat:').first.trim();
+    } else if (cleanedLoc.contains('(Lat:')) {
+      cleanedLoc = cleanedLoc.split('(Lat:').first.trim();
+    }
+
     String parsedCity = '';
-    if (parsedLocation.contains(',')) {
-      parsedCity = parsedLocation.split(',').last.trim();
+    if (cleanedLoc.contains(',')) {
+      parsedCity = cleanedLoc.split(',').last.trim();
     } else {
-      parsedCity = parsedLocation.isNotEmpty ? parsedLocation : 'Jakarta';
+      parsedCity = cleanedLoc.isNotEmpty ? cleanedLoc : 'Jakarta';
     }
 
     bool parsedIsNew = false;

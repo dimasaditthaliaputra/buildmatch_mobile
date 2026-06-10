@@ -98,6 +98,8 @@ class ProjectListingCard extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         listing.location,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.bodySmall.copyWith(
                           color: AppColors.textDark,
                           fontWeight: FontWeight.w500,

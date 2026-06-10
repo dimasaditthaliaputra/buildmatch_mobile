@@ -291,7 +291,9 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: _buildAppBar(context),
-      body: BlocConsumer<ChatRoomBloc, ChatRoomState>(
+      body: SafeArea(
+        top: false,
+        child: BlocConsumer<ChatRoomBloc, ChatRoomState>(
         listenWhen: (prev, curr) {
           // Only scroll when a new message is added and we were at bottom
           if (prev is ChatRoomLoaded && curr is ChatRoomLoaded) {
@@ -406,7 +408,7 @@ class _RoomChatBodyState extends State<_RoomChatBody> {
           return const SizedBox();
         },
       ),
-    );
+    ),);
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {

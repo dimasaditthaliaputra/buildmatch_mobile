@@ -144,6 +144,13 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                 progressList: updatedProgressList,
                 completionPercentage: 1.0,
                 reportNote: m.reportNote,
+                isDp: m.isDp,
+                parentMilestoneId: m.parentMilestoneId,
+                revisionDescription: m.revisionDescription,
+                reportedBy: m.reportedBy,
+                latitude: m.latitude,
+                longitude: m.longitude,
+                uploadAddress: m.uploadAddress,
               );
             }).toList();
           } else {
@@ -164,16 +171,30 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                     progressList: m.progressList,
                     completionPercentage: m.completionPercentage,
                     reportNote: m.reportNote,
+                    isDp: m.isDp,
+                    parentMilestoneId: m.parentMilestoneId,
+                    revisionDescription: m.revisionDescription,
+                    reportedBy: m.reportedBy,
+                    latitude: m.latitude,
+                    longitude: m.longitude,
+                    uploadAddress: m.uploadAddress,
                   ),
                 );
               } else {
-                if (m.status == 'BELUM MULAI') {
+                String newStatus = m.status;
+                if (computedMilestones.isEmpty && m.isDp && (m.status == 'BELUM MULAI' || m.status == 'MENUNGGU')) {
+                  newStatus = 'UNDER REVIEW';
+                } else if (m.status == 'BELUM MULAI') {
+                  newStatus = 'MENUNGGU';
+                }
+
+                if (newStatus != m.status) {
                   computedMilestones.add(
                     MilestoneEntity(
                       id: m.id,
                       title: m.title,
                       description: m.description,
-                      status: 'MENUNGGU',
+                      status: newStatus,
                       isConstruction: m.isConstruction,
                       paymentAmount: m.paymentAmount,
                       paymentStatus: m.paymentStatus,
@@ -181,6 +202,13 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                       progressList: m.progressList,
                       completionPercentage: m.completionPercentage,
                       reportNote: m.reportNote,
+                      isDp: m.isDp,
+                      parentMilestoneId: m.parentMilestoneId,
+                      revisionDescription: m.revisionDescription,
+                      reportedBy: m.reportedBy,
+                      latitude: m.latitude,
+                      longitude: m.longitude,
+                      uploadAddress: m.uploadAddress,
                     ),
                   );
                 } else {
@@ -233,6 +261,7 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
             for (int i = 0; i < milestones.length; i++) {
               if (milestones[i].status == 'MENUNGGU' ||
                   milestones[i].status == 'IN PROGRESS' ||
+                  milestones[i].status == 'UNDER REVIEW' ||
                   milestones[i].status == 'REJECTED') {
                 activeMilestone = milestones[i];
                 activeIndex = i;
@@ -311,7 +340,10 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                             bool showGradientLine = false;
                             if (!isLast) {
                               final nextMilestone = milestones[index + 1];
-                              if (milestone.status == 'MENUNGGU' &&
+                              if ((milestone.status == 'MENUNGGU' ||
+                                      milestone.status == 'IN PROGRESS' ||
+                                      milestone.status == 'UNDER REVIEW' ||
+                                      milestone.status == 'REJECTED') &&
                                   nextMilestone.status == 'BELUM MULAI') {
                                 showGradientLine = true;
                               }
@@ -357,22 +389,15 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                                         percentage,
                                         locationMetadata,
                                       ) {
-                                        context
-                                            .read<MilestoneContractorBloc>()
-                                            .add(
-                                              SaveMilestoneProof(
-                                                milestoneId: milestone.id,
-                                                evidencePhotos:
-                                                    combinedEvidence,
-                                                reportNote: reportNote,
-                                                completionPercentage:
-                                                    percentage,
-                                                projectId: widget.project?.id,
-                                                latitude: locationMetadata?.latitude != null ? double.tryParse(locationMetadata!.latitude) : null,
-                                                longitude: locationMetadata?.longitude != null ? double.tryParse(locationMetadata!.longitude) : null,
-                                                uploadAddress: locationMetadata?.formattedAddress,
-                                              ),
-                                            );
+                                        if (widget.project?.id != null) {
+                                          context
+                                              .read<MilestoneContractorBloc>()
+                                              .add(
+                                                LoadMilestoneContractorData(
+                                                  projectId: widget.project!.id,
+                                                ),
+                                              );
+                                        }
                                       },
                                   onProgressRevisionCompleted:
                                       (revisionProgressId, parentProgressId) {

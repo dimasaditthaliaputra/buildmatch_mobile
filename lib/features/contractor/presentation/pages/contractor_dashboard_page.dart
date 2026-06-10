@@ -2,6 +2,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:buildmatch_mobile/features/notifications/presentation/bloc/notification_bloc.dart';
+import 'package:buildmatch_mobile/features/notifications/presentation/bloc/notification_state.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/screen_size.dart';
@@ -41,6 +44,7 @@ class _ContractorDashboardPageState extends State<ContractorDashboardPage> {
     viewportFraction: 0.92,
   );
   bool _hasUnreadNotification = true;
+  RealtimeChannel? _dashboardRealtimeChannel;
 
   @override
   void initState() {
@@ -48,12 +52,43 @@ class _ContractorDashboardPageState extends State<ContractorDashboardPage> {
     context.read<ContractorDashboardBloc>().add(
       const LoadContractorDashboard(contractorId: 'current_user'),
     );
+    _setupRealtimeSubscription();
+  }
+
+  void _setupRealtimeSubscription() {
+    final supabase = Supabase.instance.client;
+    _dashboardRealtimeChannel = supabase.channel('contractor_dashboard_realtime');
+    
+    _dashboardRealtimeChannel!.onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'projects',
+      callback: (payload) {
+        if (mounted) {
+          context.read<ContractorDashboardBloc>().add(
+            const RefreshContractorDashboard(contractorId: 'current_user'),
+          );
+        }
+      },
+    ).onPostgresChanges(
+      event: PostgresChangeEvent.all,
+      schema: 'public',
+      table: 'milestones',
+      callback: (payload) {
+        if (mounted) {
+          context.read<ContractorDashboardBloc>().add(
+            const RefreshContractorDashboard(contractorId: 'current_user'),
+          );
+        }
+      },
+    ).subscribe();
   }
 
   @override
   void dispose() {
     _scrollController.dispose();
     _chartPageController.dispose();
+    _dashboardRealtimeChannel?.unsubscribe();
     super.dispose();
   }
 
@@ -273,16 +308,20 @@ class _ContractorDashboardPageState extends State<ContractorDashboardPage> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 8.0),
-                    child: DashboardHeaderWidget(
-                      contractorName: dashboard.contractorName,
-                      contractorRole: dashboard.contractorRole,
-                      avatarUrl: dashboard.avatarUrl,
-                      hasUnreadNotification: _hasUnreadNotification,
-                      onNotificationTap: () {
-                        setState(() {
-                          _hasUnreadNotification = false;
-                        });
-                        context.pushNamed('notifications');
+                    child: BlocBuilder<NotificationBloc, NotificationState>(
+                      builder: (context, state) {
+                        final hasUnread = state is NotificationLoaded
+                            ? state.hasUnread
+                            : false;
+                        return DashboardHeaderWidget(
+                          contractorName: dashboard.contractorName,
+                          contractorRole: dashboard.contractorRole,
+                          avatarUrl: dashboard.avatarUrl,
+                          hasUnreadNotification: hasUnread,
+                          onNotificationTap: () {
+                            context.pushNamed('notifications');
+                          },
+                        );
                       },
                     ),
                   ),

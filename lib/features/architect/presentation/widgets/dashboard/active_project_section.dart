@@ -3,13 +3,11 @@ import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import 'package:buildmatch_mobile/core/utils/screen_size.dart';
 import '../../../domain/entities/architect_dashboard_entity.dart';
-
 import '../../../../../core/widgets/badge_widget.dart';
 import 'package:buildmatch_mobile/core/widgets/custom_progress_bar.dart';
 import 'package:buildmatch_mobile/core/widgets/section_header.dart';
 import '../../../../../core/widgets/global_card.dart';
 import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_list_entity.dart';
-
 import 'package:go_router/go_router.dart';
 
 class ActiveProjectSection extends StatelessWidget {
@@ -34,22 +32,77 @@ class ActiveProjectSection extends StatelessWidget {
             context.push('/architect-project-list');
           },
         ),
-
         const SizedBox(height: 16),
-
-        ListView.builder(
-          shrinkWrap: true,
-          padding: EdgeInsets.zero,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: projects.length,
-          itemBuilder: (context, index) {
-            return ActiveProjectCard(project: projects[index]);
-          },
-        ),
+        if (projects.isEmpty)
+          _buildEmptyState()
+        else
+          ListView.builder(
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: projects.length,
+            itemBuilder: (context, index) {
+              return ActiveProjectCard(project: projects[index]);
+            },
+          ),
       ],
     );
   }
-}
+
+  Widget _buildEmptyState() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: const BoxDecoration(
+              color: AppColors.primaryLightGrey,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.folder_off_outlined,
+              color: AppColors.primaryDarkGrey,
+              size: 22,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Tidak ada proyek yang berjalan',
+            style: AppTextStyles.bodyMedium.copyWith(
+              fontWeight: FontWeight.w600,
+              color: AppColors.textPrimary,
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Proyek aktif Anda akan muncul di sini.',
+            style: AppTextStyles.bodySmall.copyWith(
+              color: AppColors.textSecondary,
+              fontSize: 12,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+} // ✅ Closing brace ActiveProjectSection
 
 class ActiveProjectCard extends StatelessWidget {
   final ActiveProjectEntity project;
@@ -58,7 +111,7 @@ class ActiveProjectCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-        return GestureDetector(
+    return GestureDetector(
       onTap: () {
         context.pushNamed(
           'milestone-architect',
@@ -74,101 +127,97 @@ class ActiveProjectCard extends StatelessWidget {
           ),
         );
       },
-    child: GlobalCard(
-      padding: const EdgeInsets.all(16),
-      margin: const EdgeInsets.only(bottom: 4),
-      backgroundColor: AppColors.surface,
-      borderRadius: 16,
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withOpacity(0.03),
-          blurRadius: 10,
-          offset: const Offset(0, 4),
-        ),
-      ],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildImagePlaceholder(context),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      project.name,
-                      style: AppTextStyles.bodyMedium.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
-                        fontSize: 16,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      project.phase,
-                      style: AppTextStyles.bodySmall.copyWith(
-                        color: AppColors.textMid,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              BadgeWidget(
-                  text: 'AKtif', 
-                  textColor: AppColors.success, 
-                  backgroundColor: AppColors.success.withOpacity(0.12), 
-                  borderColor: AppColors.success.withOpacity(0.4)
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          Text(
-            '${(project.progressPercent * 100).toStringAsFixed(0)}%',
-            style: AppTextStyles.heading3.copyWith(
-              color: AppColors.primary,
-              fontWeight: FontWeight.w700,
-              fontSize: 24,
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          CustomProgressBar(percent: project.progressPercent),
-
-          const SizedBox(height: 12),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              if (project.startDate != null)
-                Text(
-                  project.startDate!,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              if (project.targetDate != null)
-                Text(
-                  project.targetDate!,
-                  style: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textSecondary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-            ],
+      child: GlobalCard(
+        padding: const EdgeInsets.all(16),
+        margin: const EdgeInsets.only(bottom: 4),
+        backgroundColor: AppColors.surface,
+        borderRadius: 16,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildImagePlaceholder(context),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        project.name,
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        project.phase,
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.textMid,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                BadgeWidget(
+                  text: 'Aktif',
+                  textColor: AppColors.success,
+                  backgroundColor: AppColors.success.withOpacity(0.12),
+                  borderColor: AppColors.success.withOpacity(0.4),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              '${(project.progressPercent * 100).toStringAsFixed(0)}%',
+              style: AppTextStyles.heading3.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+                fontSize: 24,
+              ),
+            ),
+            const SizedBox(height: 8),
+            CustomProgressBar(percent: project.progressPercent),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                if (project.startDate != null)
+                  Text(
+                    project.startDate!,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                if (project.targetDate != null)
+                  Text(
+                    project.targetDate!,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
     );
   }
 
@@ -195,7 +244,7 @@ class ActiveProjectCard extends StatelessWidget {
                       strokeWidth: 2,
                       value: loadingProgress.expectedTotalBytes != null
                           ? loadingProgress.cumulativeBytesLoaded /
-                                (loadingProgress.expectedTotalBytes ?? 1)
+                              (loadingProgress.expectedTotalBytes ?? 1)
                           : null,
                     ),
                   ),

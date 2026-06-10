@@ -22,12 +22,19 @@ class MilestoneProgressItemWidget extends StatefulWidget {
   final ProgressEntity progress;
   final String? projectLocation;
   final double incrementPercentage;
+  final Function(
+    List<String> photos,
+    String note,
+    double percentage,
+    LocationMetadata? location,
+  )? onSaveProof;
 
   const MilestoneProgressItemWidget({
     super.key,
     required this.progress,
     this.projectLocation,
     required this.incrementPercentage,
+    this.onSaveProof,
   });
 
   @override
@@ -101,11 +108,7 @@ class _MilestoneProgressItemWidgetState
           }
         }
         _uploadedFiles.add(
-          PlatformFile(
-            name: decodedName,
-            size: 0,
-            path: attachment,
-          ),
+          PlatformFile(name: decodedName, size: 0, path: attachment),
         );
       } else {
         _localPhotos.add(attachment);
@@ -499,10 +502,9 @@ class _MilestoneProgressItemWidgetState
 
                                           // Simpan ke database Supabase
                                           try {
-                                            final adminClient = SupabaseClient(
-                                              SupabaseConstants.url,
-                                              SupabaseConstants.anonKey,
-                                            );
+                                            final supabaseClient =
+                                                Supabase.instance.client;
+                                            // adminClient removed
                                             List<String> combinedEvidence =
                                                 List<String>.from(
                                                   updatedPhotos,
@@ -513,25 +515,45 @@ class _MilestoneProgressItemWidgetState
                                               );
                                             }
 
+
                                             final uploadedUrls = <String>[];
                                             for (var path in combinedEvidence) {
-                                              if (!path.startsWith('http://') && !path.startsWith('https://') && path.startsWith('/')) {
+                                              if (!path.startsWith('http://') &&
+                                                  !path.startsWith(
+                                                    'https://',
+                                                  ) &&
+                                                  path.startsWith('/')) {
                                                 final file = io.File(path);
                                                 if (file.existsSync()) {
-                                                  if (file.lengthSync() > 2 * 1024 * 1024) {
+                                                  if (file.lengthSync() >
+                                                      2 * 1024 * 1024) {
                                                     if (context.mounted) {
-                                                      ScaffoldMessenger.of(context).showSnackBar(
+                                                      ScaffoldMessenger.of(
+                                                        context,
+                                                      ).showSnackBar(
                                                         const SnackBar(
-                                                          content: Text('Gagal: Ukuran file/foto tidak boleh melebihi 2MB.'),
-                                                          backgroundColor: Colors.redAccent,
+                                                          content: Text(
+                                                            'Gagal: Ukuran file/foto tidak boleh melebihi 2MB.',
+                                                          ),
+                                                          backgroundColor:
+                                                              Colors.redAccent,
                                                         ),
                                                       );
                                                     }
                                                     return;
                                                   }
-                                                  final fileName = generateFormattedFileName(path);
-                                                  final storagePath = 'milestone_proofs/$fileName';
-                                                  await adminClient.storage.from('storage_public').upload(storagePath, file);
+                                                  final fileName =
+                                                      generateFormattedFileName(
+                                                        path,
+                                                      );
+                                                  final storagePath =
+                                                      'milestone_proofs/$fileName';
+                                                  await supabaseClient.storage
+                                                      .from('storage_public')
+                                                      .upload(
+                                                        storagePath,
+                                                        file,
+                                                      );
                                                   uploadedUrls.add(storagePath);
                                                 } else {
                                                   uploadedUrls.add(path);
@@ -541,26 +563,83 @@ class _MilestoneProgressItemWidgetState
                                               }
                                             }
 
-                                            final firstPhotoLocation = updatedLocations.values.firstOrNull;
+                                            final firstPhotoLocation =
+                                                updatedLocations
+                                                    .values
+                                                    .firstOrNull;
+                                            final currentUserId = supabaseClient
+                                                .auth
+                                                .currentUser
+                                                ?.id;
 
-                                            await adminClient
+                                            final result = await supabaseClient
                                                 .from('milestone_progresses')
                                                 .update({
                                                   'evidence_photos':
                                                       uploadedUrls,
                                                   'report_notes': note,
-                                                  'latitude': firstPhotoLocation?.latitude != null ? double.tryParse(firstPhotoLocation!.latitude) : null,
-                                                  'longitude': firstPhotoLocation?.longitude != null ? double.tryParse(firstPhotoLocation!.longitude) : null,
-                                                  'upload_address': firstPhotoLocation?.formattedAddress,
+                                                  'latitude':
+                                                      firstPhotoLocation
+                                                              ?.latitude !=
+                                                          null
+                                                      ? double.tryParse(
+                                                          firstPhotoLocation!
+                                                              .latitude,
+                                                        )
+                                                      : null,
+                                                  'longitude':
+                                                      firstPhotoLocation
+                                                              ?.longitude !=
+                                                          null
+                                                      ? double.tryParse(
+                                                          firstPhotoLocation!
+                                                              .longitude,
+                                                        )
+                                                      : null,
+                                                  'upload_address':
+                                                      firstPhotoLocation
+                                                          ?.formattedAddress,
+                                                  'status': 'under_review',
+                                                  'payment_status': 'MENUNGGU',
+                                                  if (currentUserId != null)
+                                                    'reported_by':
+                                                        currentUserId,
                                                   'updated_at': DateTime.now()
                                                       .toUtc()
                                                       .toIso8601String(),
                                                 })
-                                                .eq('id', widget.progress.id);
+                                                .eq('id', widget.progress.id)
+                                                .select();
+                                                
+                                            debugPrint('UPDATE RESULT: $result');
+                                            
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                const SnackBar(
+                                                  content: Text('Bukti progres berhasil disimpan!'),
+                                                  backgroundColor: Colors.green,
+                                                ),
+                                              );
+                                              // Call the callback to trigger bloc reload
+                                              widget.onSaveProof?.call(
+                                                uploadedUrls,
+                                                note,
+                                                widget.progress.percentage,
+                                                firstPhotoLocation,
+                                              );
+                                            }
                                           } catch (e) {
                                             debugPrint(
                                               'Gagal menyimpan bukti progres: $e',
                                             );
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                SnackBar(
+                                                  content: Text('Gagal menyimpan bukti progres: $e'),
+                                                  backgroundColor: Colors.redAccent,
+                                                ),
+                                              );
+                                            }
                                           }
                                         },
                                   ),
@@ -645,10 +724,12 @@ class _MilestoneProgressItemWidgetState
                               const SizedBox(width: 6),
                               BadgeWidget(
                                 text: widget.progress.paymentStatus,
-                                textColor: widget.progress.paymentStatus == 'LUNAS'
+                                textColor:
+                                    widget.progress.paymentStatus == 'LUNAS'
                                     ? AppColors.success
                                     : AppColors.textLight,
-                                backgroundColor: widget.progress.paymentStatus == 'LUNAS'
+                                backgroundColor:
+                                    widget.progress.paymentStatus == 'LUNAS'
                                     ? AppColors.successBackground
                                     : AppColors.primaryLight,
                                 borderColor: Colors.transparent,

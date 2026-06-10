@@ -57,6 +57,9 @@ class PortofolioRemoteDataSourceImpl implements PortofolioRemoteDataSource {
   @override
   Future<String> getUserRole(String userId) async {
     try {
+      if (userId == 'mock-user-123' || userId == '00000000-0000-0000-0000-000000000000') {
+        return 'arsitek';
+      }
       final response = await client
           .from('users')
           .select('*, roles(role_name)')

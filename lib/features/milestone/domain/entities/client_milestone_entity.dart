@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'progress_entity.dart';
 
 /// Status milestone sesuai enum di database:
 /// pending, in_progress, under_review, completed, rejected
@@ -19,6 +20,9 @@ class ClientMilestoneEntity extends Equatable {
   final String dueDate;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final double completionPercentage;
+  final bool isConstruction;
+  final List<ProgressEntity>? progressList;
 
   const ClientMilestoneEntity({
     required this.id,
@@ -37,6 +41,9 @@ class ClientMilestoneEntity extends Equatable {
     required this.dueDate,
     required this.createdAt,
     required this.updatedAt,
+    this.completionPercentage = 0.0,
+    this.isConstruction = false,
+    this.progressList,
   });
 
   bool get isCompleted => status == 'completed';
@@ -63,5 +70,8 @@ class ClientMilestoneEntity extends Equatable {
         dueDate,
         createdAt,
         updatedAt,
+        completionPercentage,
+        isConstruction,
+        progressList,
       ];
 }

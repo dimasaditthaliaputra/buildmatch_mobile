@@ -1,4 +1,5 @@
 import '../../domain/entities/client_milestone_entity.dart';
+import 'progress_model.dart';
 
 class ClientMilestoneModel extends ClientMilestoneEntity {
   const ClientMilestoneModel({
@@ -18,6 +19,9 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
     required super.dueDate,
     required super.createdAt,
     required super.updatedAt,
+    super.completionPercentage,
+    super.isConstruction,
+    super.progressList,
   });
 
   factory ClientMilestoneModel.fromJson(Map<String, dynamic> json) {
@@ -43,6 +47,39 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
           DateTime.now(),
       updatedAt: DateTime.tryParse(json['updated_at'] as String? ?? '') ??
           DateTime.now(),
+      completionPercentage: (json['completion_percentage'] as num?)?.toDouble() ?? 0.0,
+      isConstruction: (json['tipe_milestone_contractor'] as String? ?? '').toLowerCase() == 'pembangunan'
+          || (json['is_construction'] ?? json['isConstruction'] ?? false),
+      progressList: () {
+        List<ProgressModel>? result;
+        if ((json['milestone_progresses'] ?? json['progressList']) != null) {
+          result = (((json['milestone_progresses'] ?? json['progressList']) as List)
+              .map((e) => ProgressModel.fromJson(e as Map<String, dynamic>))
+              .toList()..sort((a, b) => a.percentage.compareTo(b.percentage)));
+        }
+        
+        final isCons = (json['tipe_milestone_contractor'] as String? ?? '').toLowerCase() == 'pembangunan'
+            || (json['is_construction'] ?? json['isConstruction'] ?? false);
+        final completionPct = (json['completion_percentage'] as num?)?.toDouble() ?? 0.0;
+        
+        if (isCons && (result == null || result.isEmpty) && completionPct > 0.0) {
+          result = [
+            ProgressModel(
+              id: json['id'] as String,
+              title: 'Progres Keseluruhan',
+              description: json['description'] as String? ?? '',
+              percentage: completionPct,
+              evidencePhotos: (json['attachment_urls'] as List<dynamic>?)
+                  ?.map((e) => e as String)
+                  .toList() ?? [],
+              paymentStatus: json['payment_status'] as String? ?? 'BELUM BAYAR',
+              paymentAmount: (json['amount_due'] as num?)?.toInt() ?? 0,
+              reportNote: json['report_notes'] as String? ?? '',
+            )
+          ];
+        }
+        return result;
+      }(),
     );
   }
 
@@ -64,6 +101,9 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
       'due_date': dueDate,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
+      'completion_percentage': completionPercentage,
+      'isConstruction': isConstruction,
+      'progressList': progressList?.map((e) => (e as ProgressModel).toJson()).toList(),
     };
   }
 }
