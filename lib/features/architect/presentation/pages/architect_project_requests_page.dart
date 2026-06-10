@@ -68,11 +68,14 @@ class _ArchitectProjectRequestsPageState
           context.push('/architect-dashboard');
         },
       ),
-      body: Column(
-        children: [
-          _buildSearchBar(context),
-          Expanded(child: _buildRequestList(context)),
-        ],
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            _buildSearchBar(context),
+            Expanded(child: _buildRequestList(context)),
+          ],
+        ),
       ),
     );
   }
@@ -149,7 +152,7 @@ class _ArchitectProjectRequestsPageState
               listPadH,
               listPadV,
               listPadH,
-              listPadV * 3 + context.bottomPadding,
+              listPadV * 3,
             ),
             itemCount: 3,
             itemBuilder: (context, index) {
@@ -241,7 +244,7 @@ class _ArchitectProjectRequestsPageState
                 listPadH,
                 listPadV,
                 listPadH,
-                listPadV * 3 + context.bottomPadding,
+                listPadV * 3,
               ),
               itemCount: state.filteredRequests.length,
               itemBuilder: (context, index) {

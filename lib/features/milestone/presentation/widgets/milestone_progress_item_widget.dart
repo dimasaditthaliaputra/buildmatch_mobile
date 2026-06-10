@@ -563,8 +563,14 @@ class _MilestoneProgressItemWidgetState
                                               }
                                             }
 
-                                            final firstPhotoLocation = updatedLocations.values.firstOrNull;
-                                            final currentUserId = supabaseClient.auth.currentUser?.id;
+                                            final firstPhotoLocation =
+                                                updatedLocations
+                                                    .values
+                                                    .firstOrNull;
+                                            final currentUserId = supabaseClient
+                                                .auth
+                                                .currentUser
+                                                ?.id;
 
                                             final result = await supabaseClient
                                                 .from('milestone_progresses')

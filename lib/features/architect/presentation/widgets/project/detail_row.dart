@@ -37,12 +37,16 @@ class DetailRow extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            value,
-            style: GoogleFonts.inter(
-              fontSize: fontSize,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textDark, 
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: GoogleFonts.inter(
+                fontSize: fontSize,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textDark, 
+              ),
             ),
           ),
         ],

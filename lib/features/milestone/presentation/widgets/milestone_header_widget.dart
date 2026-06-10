@@ -40,10 +40,25 @@ class MilestoneHeaderWidget extends StatelessWidget {
     // Logika pembagian data: Cek dari contractor project dulu, kalau null ambil dari architect project
     final String displayProjectName =
         project?.name ?? architectProject?.name ?? 'Modern Villa';
-    final String displayLocation =
+    final String rawLocation =
         project?.location ??
         architectProject?.location ??
         'Uluwatu, Bali - Luas 4.200 m²';
+
+    String displayLocation = rawLocation.trim();
+    // Strip coordinate suffixes like " (Lat: ..., Lng: ...)" or "(Lat: ..., Lng: ...)"
+    if (displayLocation.contains(' (Lat:')) {
+      displayLocation = displayLocation.split(' (Lat:').first.trim();
+    } else if (displayLocation.contains('(Lat:')) {
+      displayLocation = displayLocation.split('(Lat:').first.trim();
+    }
+    // Handle case where location is purely coordinate data (starts with Lat: or Lng:)
+    if (displayLocation.isEmpty ||
+        displayLocation.startsWith('Lat:') ||
+        displayLocation.startsWith('Lng:') ||
+        RegExp(r'^[-\d]').hasMatch(displayLocation)) {
+      displayLocation = 'Koordinat GPS tersimpan';
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -58,7 +73,7 @@ class MilestoneHeaderWidget extends StatelessWidget {
               BadgeWidget(
                 text: 'PROJEK AKTIF',
                 textColor: Colors.white,
-                backgroundColor: Colors.white.withOpacity(0.3),
+                backgroundColor: Colors.white.withValues(alpha: 0.3),
                 borderColor: Colors.transparent,
                 fontSize: 10,
                 padding: const EdgeInsets.symmetric(
@@ -73,17 +88,24 @@ class MilestoneHeaderWidget extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.location_on_outlined,
-                    color: Colors.white,
-                    size: 16,
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2.0),
+                    child: Icon(
+                      Icons.location_on_outlined,
+                      color: Colors.white,
+                      size: 16,
+                    ),
                   ),
                   const SizedBox(width: 4),
-                  Text(
-                    displayLocation,
-                    style: AppTextStyles.bodyMedium.copyWith(
-                      color: Colors.white,
+                  Expanded(
+                    child: Text(
+                      displayLocation,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: Colors.white,
+                        height: 1.4,
+                      ),
                     ),
                   ),
                 ],

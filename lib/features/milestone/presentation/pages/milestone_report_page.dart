@@ -582,84 +582,10 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
           const SizedBox(height: 4),
           Text(
             addressText,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
             style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary, height: 1.4),
           ),
-          if (hasCoordinates) ...[
-            const SizedBox(height: 12),
-            Text(
-              'Koordinat:',
-              style: AppTextStyles.labelSmall.copyWith(
-                fontWeight: FontWeight.bold,
-                color: AppColors.textSecondaryDark,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              '${m.latitude!}, ${m.longitude!}',
-              style: AppTextStyles.bodyMedium.copyWith(
-                fontFamily: 'Courier',
-                fontWeight: FontWeight.w600,
-                color: AppColors.primaryOrange,
-              ),
-            ),
-            const SizedBox(height: 16),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Fallback map representation or static map image
-                  Image.network(
-                    'https://static-maps.yandex.ru/1.x/?ll=${m.longitude!},${m.latitude!}&z=15&l=map&size=600,300&pt=${m.longitude!},${m.latitude!},pm2rdm',
-                    width: double.infinity,
-                    height: 180,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        width: double.infinity,
-                        height: 180,
-                        color: AppColors.primaryLightGrey,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(LucideIcons.map, size: 40, color: AppColors.gray),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Peta Lokasi',
-                              style: AppTextStyles.labelSmall.copyWith(color: AppColors.textSecondaryDark),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                  Positioned.fill(
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () => _openInGoogleMaps(m.latitude!, m.longitude!),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: () => _openInGoogleMaps(m.latitude!, m.longitude!),
-                icon: Icon(LucideIcons.externalLink, size: 16, color: AppColors.primary),
-                label: Text(
-                  'Buka di Google Maps',
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );

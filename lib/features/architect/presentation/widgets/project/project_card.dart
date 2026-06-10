@@ -81,11 +81,15 @@ class ProjectCard extends StatelessWidget {
 
                     const SizedBox(width: 4),
 
-                    Text(
-                      location,
-                      style: const TextStyle(
-                        color: Colors.orange,
-                        fontSize: 13,
+                    Expanded(
+                      child: Text(
+                        location,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.orange,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   ],
