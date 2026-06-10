@@ -336,22 +336,15 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                                         percentage,
                                         locationMetadata,
                                       ) {
-                                        context
-                                            .read<MilestoneArchitectBloc>()
-                                            .add(
-                                              SaveMilestoneProofArchitect(
-                                                milestoneId: milestone.id,
-                                                evidencePhotos:
-                                                    combinedEvidence,
-                                                reportNote: reportNote,
-                                                completionPercentage:
-                                                    percentage,
-                                                projectId: widget.project?.id,
-                                                latitude: locationMetadata?.latitude != null ? double.tryParse(locationMetadata!.latitude) : null,
-                                                longitude: locationMetadata?.longitude != null ? double.tryParse(locationMetadata!.longitude) : null,
-                                                uploadAddress: locationMetadata?.formattedAddress,
-                                              ),
-                                            );
+                                        if (widget.project?.id != null) {
+                                          context
+                                              .read<MilestoneArchitectBloc>()
+                                              .add(
+                                                LoadMilestoneArchitectData(
+                                                  projectId: widget.project!.id,
+                                                ),
+                                              );
+                                        }
                                       },
                                   onProgressRevisionCompleted:
                                       (revisionProgressId, parentProgressId) {

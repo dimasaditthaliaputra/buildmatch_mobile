@@ -38,7 +38,7 @@ class ProgressModel extends ProgressEntity {
       reportedBy: json['reported_by'] as String?,
       latitude: json['latitude'] != null ? (json['latitude'] as num).toDouble() : null,
       longitude: json['longitude'] != null ? (json['longitude'] as num).toDouble() : null,
-      uploadAddress: json['upload_address'] as String?,
+      uploadAddress: json['address'] as String? ?? json['upload_address'] as String?,
     );
   }
 

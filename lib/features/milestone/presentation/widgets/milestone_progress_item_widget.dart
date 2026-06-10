@@ -22,12 +22,19 @@ class MilestoneProgressItemWidget extends StatefulWidget {
   final ProgressEntity progress;
   final String? projectLocation;
   final double incrementPercentage;
+  final Function(
+    List<String> photos,
+    String note,
+    double percentage,
+    LocationMetadata? location,
+  )? onSaveProof;
 
   const MilestoneProgressItemWidget({
     super.key,
     required this.progress,
     this.projectLocation,
     required this.incrementPercentage,
+    this.onSaveProof,
   });
 
   @override
@@ -511,6 +518,7 @@ class _MilestoneProgressItemWidgetState
                                               );
                                             }
 
+
                                             final uploadedUrls = <String>[];
                                             for (var path in combinedEvidence) {
                                               if (!path.startsWith('http://') &&
@@ -561,7 +569,7 @@ class _MilestoneProgressItemWidgetState
                                             final firstPhotoLocation = updatedLocations.values.firstOrNull;
                                             final currentUserId = supabaseClient.auth.currentUser?.id;
 
-                                            await adminClient
+                                            final result = await adminClient
                                                 .from('milestone_progresses')
                                                 .update({
                                                   'evidence_photos':
@@ -597,11 +605,38 @@ class _MilestoneProgressItemWidgetState
                                                       .toUtc()
                                                       .toIso8601String(),
                                                 })
-                                                .eq('id', widget.progress.id);
+                                                .eq('id', widget.progress.id)
+                                                .select();
+                                                
+                                            debugPrint('UPDATE RESULT: $result');
+                                            
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                const SnackBar(
+                                                  content: Text('Bukti progres berhasil disimpan!'),
+                                                  backgroundColor: Colors.green,
+                                                ),
+                                              );
+                                              // Call the callback to trigger bloc reload
+                                              widget.onSaveProof?.call(
+                                                uploadedUrls,
+                                                note,
+                                                widget.progress.percentage,
+                                                firstPhotoLocation,
+                                              );
+                                            }
                                           } catch (e) {
                                             debugPrint(
                                               'Gagal menyimpan bukti progres: $e',
                                             );
+                                            if (context.mounted) {
+                                              ScaffoldMessenger.of(context).showSnackBar(
+                                                SnackBar(
+                                                  content: Text('Gagal menyimpan bukti progres: $e'),
+                                                  backgroundColor: Colors.redAccent,
+                                                ),
+                                              );
+                                            }
                                           }
                                         },
                                   ),
