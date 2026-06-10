@@ -24,6 +24,7 @@ import '../../../../core/widgets/global_skeleton.dart';
 import '../../../../core/widgets/badge_widget.dart';
 import '../../../../core/widgets/main_button.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../core/widgets/custom_progress_bar.dart';
 import '../../domain/entities/client_milestone_entity.dart';
 import '../../domain/entities/milestone_entity.dart';
 import '../../../client/project/domain/entities/client_project_detail_entity.dart';
@@ -2074,6 +2075,29 @@ class _ClientMilestoneCard extends StatelessWidget {
                     ),
                     if (milestone.progressList != null &&
                         milestone.progressList!.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      CustomProgressBar(
+                        percent: milestone.isCompleted
+                            ? 1.0
+                            : milestone.completionPercentage,
+                        height: 5,
+                        borderRadius: 8,
+                        backgroundColor: AppColors.surfaceSoft,
+                        progressColor: milestone.isCompleted
+                            ? AppColors.success
+                            : AppColors.primary,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        milestone.isCompleted
+                            ? '100% · Selesai'
+                            : '${(milestone.completionPercentage * 100).toStringAsFixed(0)}% · Sedang dikerjakan',
+                        style: AppTextStyles.labelSmall.copyWith(
+                          color: AppColors.textDark,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 11,
+                        ),
+                      ),
                       const SizedBox(height: 12),
                       const Divider(
                         height: 1,

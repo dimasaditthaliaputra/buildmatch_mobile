@@ -33,11 +33,15 @@ class ContractorProgresModel extends ContractorProgressEntity {
   });
 
   factory ContractorProgresModel.fromJson(Map<String, dynamic> json) {
+    double pct = (json['persentase'] as num? ?? json['percentage'] as num? ?? 0.0).toDouble();
+    if (pct > 1.0) {
+      pct = pct / 100.0;
+    }
     return ContractorProgresModel(
       milestone_id: json['milestone_id'] as String? ?? '',
       jenis_pekerjaan_id: json['jenis_pekerjaan_id'] as String? ?? '',
       jenis_pekerjaan_nama: json['jenis_pekerjaan_nama'] as String? ?? json['title'] as String? ?? '',
-      persentase: (json['persentase'] as num? ?? json['percentage'] as num? ?? 0.0).toDouble(),
+      persentase: pct,
       is_dari_sistem: json['is_dari_sistem'] as bool? ?? false,
     );
   }

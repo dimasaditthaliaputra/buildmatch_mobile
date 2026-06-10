@@ -26,6 +26,39 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
   });
 
   factory ClientMilestoneModel.fromJson(Map<String, dynamic> json) {
+    final isCons =
+        (json['tipe_milestone_contractor'] as String? ?? '').toLowerCase() ==
+            'pembangunan' ||
+        (json['is_construction'] ?? json['isConstruction'] ?? false);
+
+    double completionPct =
+        (json['completion_percentage'] as num?)?.toDouble() ?? 0.0;
+
+    // Normalize if database stores values on a 0-100 scale (e.g., 100.0 instead of 1.0)
+    if (completionPct > 1.0) {
+      completionPct = completionPct / 100.0;
+    }
+
+    if (isCons) {
+      List<ProgressModel>? progresses;
+      if ((json['milestone_progresses'] ?? json['progressList']) != null) {
+        progresses =
+            (((json['milestone_progresses'] ?? json['progressList']) as List)
+                .map((e) => ProgressModel.fromJson(e as Map<String, dynamic>))
+                .toList()
+              ..sort((a, b) => a.percentage.compareTo(b.percentage)));
+      }
+      if (progresses != null && progresses.isNotEmpty) {
+        completionPct = progresses.last.percentage;
+      } else {
+        completionPct = 0.0;
+      }
+    }
+
+    if (completionPct > 1.0) {
+      completionPct = completionPct / 100.0;
+    }
+
     return ClientMilestoneModel(
       id: json['id'] as String,
       projectId: json['project_id'] as String,
@@ -34,10 +67,21 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
       description: json['description'] as String? ?? '',
       isDownPayment: json['is_dp'] as bool? ?? false,
       amountDue: (json['amount_due'] as num?)?.toDouble() ?? 0.0,
-      status: json['status'] as String? ?? 'pending',
+      status: () {
+        String rawStatus = json['status'] as String? ?? 'pending';
+        if (isCons) {
+          if (completionPct < 1.0 &&
+              (rawStatus.toLowerCase() == 'completed' ||
+                  rawStatus.toLowerCase() == 'selesai')) {
+            return 'in_progress';
+          }
+        }
+        return rawStatus;
+      }(),
       paymentStatus: json['payment_status'] as String? ?? '',
       reportNotes: json['report_notes'] as String?,
-      attachmentUrls: (json['attachment_urls'] as List<dynamic>?)
+      attachmentUrls:
+          (json['attachment_urls'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
           [],
@@ -45,39 +89,53 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
       longitude: (json['longitude'] as num?)?.toDouble(),
       uploadAddress: json['upload_address'] as String?,
       dueDate: json['due_date'] as String? ?? '',
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? '') ??
+      createdAt:
+          DateTime.tryParse(json['created_at'] as String? ?? '') ??
           DateTime.now(),
-      updatedAt: DateTime.tryParse(json['updated_at'] as String? ?? '') ??
+      updatedAt:
+          DateTime.tryParse(json['updated_at'] as String? ?? '') ??
           DateTime.now(),
-      completionPercentage: (json['completion_percentage'] as num?)?.toDouble() ?? 0.0,
-      isConstruction: (json['tipe_milestone_contractor'] as String? ?? '').toLowerCase() == 'pembangunan'
-          || (json['is_construction'] ?? json['isConstruction'] ?? false),
+      completionPercentage: completionPct,
+      isConstruction: isCons,
       progressList: () {
         List<ProgressModel>? result;
         if ((json['milestone_progresses'] ?? json['progressList']) != null) {
-          result = (((json['milestone_progresses'] ?? json['progressList']) as List)
-              .map((e) => ProgressModel.fromJson(e as Map<String, dynamic>))
-              .toList()..sort((a, b) => a.percentage.compareTo(b.percentage)));
+          result =
+              (((json['milestone_progresses'] ?? json['progressList']) as List)
+                  .map((e) => ProgressModel.fromJson(e as Map<String, dynamic>))
+                  .toList()
+                ..sort((a, b) => a.percentage.compareTo(b.percentage)));
         }
-        
-        final isCons = (json['tipe_milestone_contractor'] as String? ?? '').toLowerCase() == 'pembangunan'
-            || (json['is_construction'] ?? json['isConstruction'] ?? false);
-        final completionPct = (json['completion_percentage'] as num?)?.toDouble() ?? 0.0;
-        
-        if (isCons && (result == null || result.isEmpty) && completionPct > 0.0) {
+
+        final isCons =
+            (json['tipe_milestone_contractor'] as String? ?? '')
+                    .toLowerCase() ==
+                'pembangunan' ||
+            (json['is_construction'] ?? json['isConstruction'] ?? false);
+        double completionPct =
+            (json['completion_percentage'] as num?)?.toDouble() ?? 0.0;
+        if (completionPct > 1.0) {
+          completionPct = completionPct / 100.0;
+        }
+
+        if (isCons &&
+            (result == null || result.isEmpty) &&
+            completionPct > 0.0) {
           result = [
             ProgressModel(
               id: json['id'] as String,
               title: 'Progres Keseluruhan',
               description: json['description'] as String? ?? '',
               percentage: completionPct,
-              evidencePhotos: (json['attachment_urls'] as List<dynamic>?)
-                  ?.map((e) => e as String)
-                  .toList() ?? [],
+              evidencePhotos:
+                  (json['attachment_urls'] as List<dynamic>?)
+                      ?.map((e) => e as String)
+                      .toList() ??
+                  [],
               paymentStatus: json['payment_status'] as String? ?? 'BELUM BAYAR',
               paymentAmount: (json['amount_due'] as num?)?.toInt() ?? 0,
               reportNote: json['report_notes'] as String? ?? '',
-            )
+            ),
           ];
         }
         return result;
@@ -106,7 +164,9 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
       'updated_at': updatedAt.toIso8601String(),
       'completion_percentage': completionPercentage,
       'isConstruction': isConstruction,
-      'progressList': progressList?.map((e) => (e as ProgressModel).toJson()).toList(),
+      'progressList': progressList
+          ?.map((e) => (e as ProgressModel).toJson())
+          .toList(),
     };
   }
 }
