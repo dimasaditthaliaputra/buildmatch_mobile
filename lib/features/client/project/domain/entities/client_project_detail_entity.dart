@@ -3,6 +3,7 @@ class ClientProjectDetailEntity {
   final String title;
   final String category;
   final String city;
+  final String location;
   final String buildingArea;
   final String buildingHeight;
   final String startDate;
@@ -31,6 +32,7 @@ class ClientProjectDetailEntity {
     required this.title,
     required this.category,
     required this.city,
+    required this.location,
     required this.buildingArea,
     required this.buildingHeight,
     required this.startDate,

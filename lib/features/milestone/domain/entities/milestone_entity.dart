@@ -20,6 +20,7 @@ class MilestoneEntity extends Equatable {
   final double? latitude;
   final double? longitude;
   final String? uploadAddress;
+  final bool isDownPayment;
 
   const MilestoneEntity({
     required this.id,
@@ -40,6 +41,7 @@ class MilestoneEntity extends Equatable {
     this.latitude,
     this.longitude,
     this.uploadAddress,
+    this.isDownPayment = false,
   });
 
   @override
@@ -62,5 +64,6 @@ class MilestoneEntity extends Equatable {
         latitude,
         longitude,
         uploadAddress,
+        isDownPayment,
       ];
 }

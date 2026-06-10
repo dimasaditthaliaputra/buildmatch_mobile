@@ -1,8 +1,15 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -10,6 +17,10 @@ import '../../../../core/widgets/global_app_bar.dart';
 import '../../../../core/widgets/badge_widget.dart';
 import '../../../../core/widgets/global_text_field.dart';
 import '../../../../core/widgets/file_upload_widget.dart';
+import '../../../../core/widgets/global_card.dart';
+import '../../../../core/widgets/main_button.dart';
+import '../../../../core/utils/date_formatter.dart';
+import '../../../../core/utils/screen_size.dart';
 import '../../domain/entities/milestone_entity.dart';
 import '../widgets/photo_with_location_overlay_widget.dart';
 
@@ -22,6 +33,7 @@ class MilestoneProofPage extends StatefulWidget {
   final List<PlatformFile> initialUploadedFiles;
   final bool? isReadOnly;
   final bool isFromProgress;
+  final bool isDownPayment;
   final Function(
     List<String> photos,
     Map<String, LocationMetadata> locations,
@@ -30,6 +42,8 @@ class MilestoneProofPage extends StatefulWidget {
     double completionPercentage,
   )
   onSave;
+  final Function(String reason)? onReject;
+  final DateTime? uploadDate;
 
   const MilestoneProofPage({
     super.key,
@@ -41,7 +55,10 @@ class MilestoneProofPage extends StatefulWidget {
     required this.initialUploadedFiles,
     this.isReadOnly,
     this.isFromProgress = false,
+    this.isDownPayment = false,
     required this.onSave,
+    this.onReject,
+    this.uploadDate,
   });
 
   @override
@@ -66,9 +83,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
     );
     _uploadedFiles = List<PlatformFile>.from(widget.initialUploadedFiles);
     _isReadOnly = widget.isReadOnly ?? widget.milestone.status == 'SELESAI';
-    // Restore existing completion percentage, force 1.0 if not construction
     _completionPercentage = widget.milestone.completionPercentage;
-
     _noteController = TextEditingController(text: widget.initialReportNote);
   }
 
@@ -114,7 +129,6 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
         negara: 'Indonesia',
       );
     } else {
-      // Default: Malang
       return const LocationMetadata(
         latitude: '-7.942426',
         longitude: '112.615632',
@@ -271,10 +285,10 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text('Foto bukti berhasil ditambahkan!'),
             backgroundColor: AppColors.success,
-            duration: const Duration(seconds: 2),
+            duration: Duration(seconds: 2),
           ),
         );
       }
@@ -302,19 +316,25 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
           backgroundColor: Colors.black,
           child: Stack(
             children: [
-              // Photo viewer
               Center(
                 child: InteractiveViewer(
-                  child: PhotoWithLocationOverlayWidget(
-                    photoPath: photo,
-                    location:
-                        location ??
-                        _getCoordinatesForLocation(widget.projectLocation),
-                    isThumbnail: false,
+                  child: AspectRatioImage(
+                    url: photo,
+                    builder: (context, ratio) {
+                      return AspectRatio(
+                        aspectRatio: ratio,
+                        child: PhotoWithLocationOverlayWidget(
+                          photoPath: photo,
+                          location:
+                              location ??
+                              _getCoordinatesForLocation(widget.projectLocation),
+                          isThumbnail: false,
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
-              // Top Bar with Close button
               SafeArea(
                 child: Align(
                   alignment: Alignment.topLeft,
@@ -331,7 +351,6 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                   ),
                 ),
               ),
-              // Bottom Bar with Delete button
               if (!photo.startsWith('assets/') && !_isReadOnly)
                 SafeArea(
                   child: Align(
@@ -385,40 +404,287 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
   }
 
   void _onSavePressed() {
-    widget.onSave(
-      _localPhotos,
-      _photoLocations,
-      _noteController.text.trim(),
-      _uploadedFiles,
-      _completionPercentage,
+    if (_isReadOnly) {
+      Navigator.of(context).pop();
+      widget.onSave(
+        _localPhotos,
+        _photoLocations,
+        _noteController.text.trim(),
+        _uploadedFiles,
+        _completionPercentage,
+      );
+    } else {
+      widget.onSave(
+        _localPhotos,
+        _photoLocations,
+        _noteController.text.trim(),
+        _uploadedFiles,
+        _completionPercentage,
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Laporan berhasil disimpan!'),
+          backgroundColor: AppColors.success,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _onRejectPressed() {
+    if (widget.onReject == null) return;
+    final textController = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Text(
+            'Alasan Penolakan',
+            style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.bold),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Harap masukkan alasan penolakan milestone ini.',
+                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: textController,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: 'Contoh: Bukti foto buram atau pekerjaan belum sesuai...',
+                  hintStyle: AppTextStyles.bodySmall.copyWith(color: AppColors.textLight),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: const BorderSide(color: AppColors.primaryLightGrey),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: const BorderSide(color: AppColors.primary),
+                  ),
+                ),
+                style: AppTextStyles.bodyMedium,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(
+                'Batal',
+                style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+              ),
+            ),
+            MainButton(
+              text: 'Kirim',
+              backgroundColor: AppColors.error,
+              borderRadius: 8,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              onPressed: () {
+                final reason = textController.text.trim();
+                if (reason.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Alasan penolakan wajib diisi'),
+                      backgroundColor: AppColors.error,
+                    ),
+                  );
+                  return;
+                }
+                Navigator.pop(context);
+                widget.onReject?.call(reason);
+                Navigator.of(this.context).pop();
+              },
+            ),
+          ],
+        );
+      },
     );
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Laporan berhasil disimpan!'),
-        backgroundColor: AppColors.success,
-        duration: Duration(seconds: 2),
+  }
+
+  Future<void> _launchURL(String urlString) async {
+    final Uri url = Uri.parse(urlString);
+    if (await canLaunchUrl(url)) {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } else {
+      debugPrint('Could not launch $urlString');
+    }
+  }
+
+  Widget _buildDocumentItem(PlatformFile file) {
+    final extension = file.name.split('.').last.toUpperCase();
+    final sizeText = file.size > 0 ? '${(file.size / (1024 * 1024)).toStringAsFixed(1)} MB' : '';
+    final subtitle = sizeText.isNotEmpty ? '$extension • $sizeText' : extension;
+
+    return GlobalCard(
+      width: null,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      backgroundColor: AppColors.surface,
+      borderColor: AppColors.primaryLightGrey,
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.primaryLightGrey.withOpacity(0.3),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(
+              Icons.insert_drive_file,
+              color: AppColors.primary,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  file.name,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (file.path != null && file.path!.startsWith('http')) ...[
+            OutlinedButton(
+              onPressed: () => _launchURL(file.path!),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                side: const BorderSide(color: AppColors.primary),
+              ),
+              child: Text(
+                'Lihat',
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            ElevatedButton(
+              onPressed: () => _launchURL(file.path!),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                elevation: 0,
+              ),
+              child: Text(
+                'Download',
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
-    Navigator.of(context).pop();
+  }
+
+  Widget _buildSecondaryButton({
+    required String text,
+    required VoidCallback? onPressed,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        color: AppColors.surfaceCream,
+        border: Border.all(color: AppColors.primary, width: 1.5),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  text,
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = widget.milestone.status == 'SELESAI'
-        ? AppColors.success
-        : widget.milestone.status == 'MENUNGGU'
-        ? AppColors.textOrangeSecondary
-        : AppColors.textLight;
+    final isSelesai = widget.milestone.status == 'SELESAI';
+    final isMenunggu = widget.milestone.status == 'MENUNGGU';
+    final isRejected = widget.milestone.status == 'REJECTED';
 
-    final statusBgColor = widget.milestone.status == 'SELESAI'
+    final Color statusColor = isSelesai
+        ? AppColors.success
+        : isMenunggu
+            ? AppColors.textOrangeSecondary
+            : isRejected
+                ? AppColors.error
+                : AppColors.textLight;
+
+    final Color statusBgColor = isSelesai
         ? AppColors.successBackground
-        : widget.milestone.status == 'MENUNGGU'
-        ? AppColors.surfaceCream
-        : AppColors.primaryUltraGrey;
+        : isMenunggu
+            ? AppColors.surfaceCream
+            : isRejected
+                ? AppColors.error.withOpacity(0.1)
+                : AppColors.primaryUltraGrey;
+
+    final String label = isSelesai
+        ? 'SELESAI'
+        : isMenunggu
+            ? 'MENUNGGU REVIEW'
+            : isRejected
+                ? 'DITOLAK'
+                : 'PENDING';
+
+    final double? lat = widget.milestone.latitude ?? (double.tryParse(_photoLocations.values.firstOrNull?.latitude ?? ''));
+    final double? lng = widget.milestone.longitude ?? (double.tryParse(_photoLocations.values.firstOrNull?.longitude ?? ''));
+    final String? address = widget.milestone.uploadAddress ?? _photoLocations.values.firstOrNull?.jalan;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: GlobalAppBar(
+      appBar: const GlobalAppBar(
         title: 'Bukti Milestone',
         centerTitle: false,
         showBackButton: true,
@@ -429,20 +695,19 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Milestone Info Card
-            Container(
-              width: double.infinity,
+            // Premium Header Card using GlobalCard
+            GlobalCard(
+              width: null,
+              margin: const EdgeInsets.only(bottom: 20),
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.primaryLightGrey),
-              ),
+              backgroundColor: AppColors.surface,
+              borderColor: AppColors.primaryLightGrey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: Text(
@@ -455,7 +720,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                       ),
                       const SizedBox(width: 8),
                       BadgeWidget(
-                        text: widget.milestone.status,
+                        text: label,
                         textColor: statusColor,
                         backgroundColor: statusBgColor,
                         borderColor: Colors.transparent,
@@ -474,10 +739,27 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                       color: AppColors.textSecondaryDark,
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      const Icon(
+                        LucideIcons.calendar,
+                        size: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Tanggal Upload: ${DateFormatter.formatDate(widget.uploadDate ?? DateTime.now())}',
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 20),
 
             if (!_isReadOnly && !widget.isFromProgress) ...[
               // === PERSENTASE PENGERJAAN ===
@@ -558,7 +840,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                             (_completionPercentage >= 1.0
                                     ? AppColors.success
                                     : AppColors.primary)
-                                .withValues(alpha: 0.15),
+                                .withOpacity(0.15),
                       ),
                       child: Slider(
                         value: _completionPercentage,
@@ -619,7 +901,6 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                   ],
                 ),
               ),
-              // Notifikasi pembayaran saat 100%
               if (_completionPercentage >= 1.0) ...[
                 const SizedBox(height: 12),
                 Container(
@@ -628,7 +909,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                     color: AppColors.successBackground,
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: AppColors.success.withValues(alpha: 0.4),
+                      color: AppColors.success.withOpacity(0.4),
                     ),
                   ),
                   child: Row(
@@ -652,112 +933,219 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                   ),
                 ),
               ],
+              const SizedBox(height: 24),
             ],
-            const SizedBox(height: 24),
 
-            // Section Title: Bukti Foto
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Bukti Foto',
-                  style: AppTextStyles.bodyMedium.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                if (!_isReadOnly)
-                  Text(
-                    '${_localPhotos.length} Foto',
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.textSecondaryDark,
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Photos Wrap / Grid
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                ..._localPhotos.map((photo) {
-                  final LocationMetadata? location = _photoLocations[photo];
-                  return PhotoWithLocationOverlayWidget(
-                    photoPath: photo,
-                    location: location,
-                    width: 76,
-                    height: 76,
-                    isThumbnail: true,
-                    onTap: () => _showPhotoDetailDialog(photo, location),
-                  );
-                }),
-                if (!_isReadOnly)
-                  GestureDetector(
-                    onTap: _isLocating ? null : _onUploadPressed,
-                    child: Container(
-                      width: 76,
-                      height: 76,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: AppColors.primaryLightGrey,
-                          style: BorderStyle.solid,
-                        ),
-                      ),
-                      child: _isLocating
-                          ? const Center(
-                              child: SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    AppColors.primary,
-                                  ),
-                                ),
-                              ),
-                            )
-                          : Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(
-                                  Icons.camera_alt_outlined,
-                                  color: AppColors.primary,
-                                  size: 24,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'KAMERA',
-                                  style: AppTextStyles.labelSmall.copyWith(
-                                    fontSize: 9,
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                    ),
-                  ),
-              ],
-            ),
-            if (_isReadOnly && _localPhotos.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8.0),
-                child: Text(
-                  'Tidak ada bukti foto untuk milestone ini.',
-                  style: AppTextStyles.caption.copyWith(
-                    fontStyle: FontStyle.italic,
-                  ),
+            if (!widget.isDownPayment) ...[
+              // === BUKTI FOTO ===
+              Text(
+                'Bukti Foto',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: AppColors.textPrimary,
                 ),
               ),
-            const SizedBox(height: 24),
+              const SizedBox(height: 12),
 
-            if (_isReadOnly && _uploadedFiles.isEmpty) ...[
+              if (_localPhotos.isEmpty && _isReadOnly)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 24.0),
+                  child: Text(
+                    'Tidak ada bukti foto untuk milestone ini.',
+                    style: AppTextStyles.caption.copyWith(
+                      fontStyle: FontStyle.italic,
+                    ),
+                  ),
+                )
+              else ...[
+                if (_isReadOnly) ...[
+                  // Dynamic Photo Display for Read Only Mode
+                  if (_localPhotos.length == 1) ...[
+                    AspectRatioImage(
+                      url: _localPhotos.first,
+                      builder: (context, ratio) {
+                        return GestureDetector(
+                          onTap: () => _showPhotoDetailDialog(
+                            _localPhotos.first,
+                            _photoLocations[_localPhotos.first],
+                          ),
+                          child: Container(
+                            margin: EdgeInsets.only(bottom: context.heightPct(0.02)),
+                            width: double.infinity,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: AppColors.primaryLightGrey),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: AspectRatio(
+                              aspectRatio: ratio,
+                              child: PhotoWithLocationOverlayWidget(
+                                photoPath: _localPhotos.first,
+                                location: _photoLocations[_localPhotos.first],
+                                isThumbnail: false,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ] else ...[
+                    // Gallery chunked row layout to preserve individual aspect ratios
+                    ...(() {
+                      final List<List<String>> pairs = [];
+                      for (int i = 0; i < _localPhotos.length; i += 2) {
+                        pairs.add(
+                          _localPhotos.sublist(
+                            i,
+                            i + 2 > _localPhotos.length ? _localPhotos.length : i + 2,
+                          ),
+                        );
+                      }
+
+                      return pairs.map((pair) {
+                        return Padding(
+                          padding: EdgeInsets.only(bottom: context.heightPct(0.015)),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: AspectRatioImage(
+                                  url: pair[0],
+                                  builder: (context, ratio) {
+                                    return GestureDetector(
+                                      onTap: () => _showPhotoDetailDialog(
+                                        pair[0],
+                                        _photoLocations[pair[0]],
+                                      ),
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(color: AppColors.primaryLightGrey),
+                                        ),
+                                        clipBehavior: Clip.antiAlias,
+                                        child: AspectRatio(
+                                          aspectRatio: ratio,
+                                          child: PhotoWithLocationOverlayWidget(
+                                            photoPath: pair[0],
+                                            location: _photoLocations[pair[0]],
+                                            isThumbnail: false,
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                              SizedBox(width: context.widthPct(0.03)),
+                              Expanded(
+                                child: pair.length > 1
+                                    ? AspectRatioImage(
+                                        url: pair[1],
+                                        builder: (context, ratio) {
+                                          return GestureDetector(
+                                            onTap: () => _showPhotoDetailDialog(
+                                              pair[1],
+                                              _photoLocations[pair[1]],
+                                            ),
+                                            child: Container(
+                                              decoration: BoxDecoration(
+                                                borderRadius: BorderRadius.circular(12),
+                                                border: Border.all(color: AppColors.primaryLightGrey),
+                                              ),
+                                              clipBehavior: Clip.antiAlias,
+                                              child: AspectRatio(
+                                                aspectRatio: ratio,
+                                                child: PhotoWithLocationOverlayWidget(
+                                                  photoPath: pair[1],
+                                                  location: _photoLocations[pair[1]],
+                                                  isThumbnail: false,
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      )
+                                    : const SizedBox.shrink(),
+                              ),
+                            ],
+                          ),
+                        );
+                      });
+                    })(),
+                  ],
+                ] else ...[
+                  // Edit mode Wrap logic
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      ..._localPhotos.map((photo) {
+                        final LocationMetadata? location = _photoLocations[photo];
+                        return PhotoWithLocationOverlayWidget(
+                          photoPath: photo,
+                          location: location,
+                          width: 76,
+                          height: 76,
+                          isThumbnail: true,
+                          onTap: () => _showPhotoDetailDialog(photo, location),
+                        );
+                      }),
+                      GestureDetector(
+                        onTap: _isLocating ? null : _onUploadPressed,
+                        child: Container(
+                          width: 76,
+                          height: 76,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: AppColors.primaryLightGrey,
+                              style: BorderStyle.solid,
+                            ),
+                          ),
+                          child: _isLocating
+                              ? const Center(
+                                  child: SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        AppColors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.camera_alt_outlined,
+                                      color: AppColors.primary,
+                                      size: 24,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'KAMERA',
+                                      style: AppTextStyles.labelSmall.copyWith(
+                                        fontSize: 9,
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ],
+
+              // === DOKUMEN PENDUKUNG ===
               Text(
                 'Dokumen Pendukung',
                 style: AppTextStyles.bodyMedium.copyWith(
@@ -766,67 +1154,77 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                   color: AppColors.textPrimary,
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.only(top: 8.0),
-                child: Text(
-                  'Tidak ada dokumen pendukung.',
-                  style: AppTextStyles.caption.copyWith(
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              ),
-            ] else if (_uploadedFiles.isNotEmpty) ...[
-              for (int i = 0; i < _uploadedFiles.length; i++)
-                FileUploadWidget(
-                  label: i == 0 ? 'Dokumen Pendukung' : '',
-                  fileName: _uploadedFiles[i].name,
-                  isReadOnly: _isReadOnly,
-                  onFileChanged: (fileName) {
-                    if (fileName == null) {
-                      setState(() {
-                        _uploadedFiles.removeAt(i);
-                      });
-                    }
-                  },
-                ),
-              if (!_isReadOnly)
-                FileUploadWidget(
-                  label: '',
-                  fileName: null,
-                  isReadOnly: _isReadOnly,
-                  onFileChanged: (fileName) {
-                    if (fileName != null) {
-                      setState(() {
-                        _uploadedFiles.add(
-                          PlatformFile(
-                            name: fileName,
-                            size: 1258291,
-                            path: null,
-                          ),
-                        );
-                      });
-                    }
-                  },
-                ),
-            ] else ...[
-              FileUploadWidget(
-                label: 'Dokumen Pendukung',
-                fileName: null,
-                isReadOnly: _isReadOnly,
-                onFileChanged: (fileName) {
-                  if (fileName != null) {
-                    setState(() {
-                      _uploadedFiles.add(
-                        PlatformFile(name: fileName, size: 1258291, path: null),
-                      );
-                    });
-                  }
-                },
-              ),
-            ],
-            const SizedBox(height: 24),
+              const SizedBox(height: 12),
 
-            // Section Title: Catatan Laporan
+              if (_isReadOnly) ...[
+                if (_uploadedFiles.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 24.0),
+                    child: Text(
+                      'Tidak ada dokumen pendukung.',
+                      style: AppTextStyles.caption.copyWith(
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  )
+                else ...[
+                  ..._uploadedFiles.map((file) => _buildDocumentItem(file)),
+                  const SizedBox(height: 24),
+                ],
+              ] else ...[
+                if (_uploadedFiles.isNotEmpty) ...[
+                  for (int i = 0; i < _uploadedFiles.length; i++)
+                    FileUploadWidget(
+                      label: i == 0 ? 'Dokumen Pendukung' : '',
+                      fileName: _uploadedFiles[i].name,
+                      isReadOnly: _isReadOnly,
+                      onFileChanged: (fileName) {
+                        if (fileName == null) {
+                          setState(() {
+                            _uploadedFiles.removeAt(i);
+                          });
+                        }
+                      },
+                    ),
+                  FileUploadWidget(
+                    label: '',
+                    fileName: null,
+                    isReadOnly: _isReadOnly,
+                    onFileChanged: (fileName) {
+                      if (fileName != null) {
+                        setState(() {
+                          _uploadedFiles.add(
+                            PlatformFile(
+                              name: fileName,
+                              size: 1258291,
+                              path: null,
+                            ),
+                          );
+                        });
+                      }
+                    },
+                  ),
+                ] else ...[
+                  FileUploadWidget(
+                    label: 'Dokumen Pendukung',
+                    fileName: null,
+                    isReadOnly: _isReadOnly,
+                    onFileChanged: (fileName) {
+                      if (fileName != null) {
+                        setState(() {
+                          _uploadedFiles.add(
+                            PlatformFile(name: fileName, size: 1258291, path: null),
+                          );
+                        });
+                      }
+                    },
+                  ),
+                ],
+                const SizedBox(height: 24),
+              ],
+            ],
+
+            // === CATATAN LAPORAN ===
             Text(
               'Catatan Laporan',
               style: AppTextStyles.bodyMedium.copyWith(
@@ -837,89 +1235,266 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
             ),
             const SizedBox(height: 12),
 
-            // TextFormField
-            GlobalTextField(
-              controller: _noteController,
-              hintText: _isReadOnly
-                  ? 'Tidak ada catatan laporan.'
-                  : 'Tuliskan catatan kemajuan progres pekerjaan atau kendala di sini...',
-              maxLines: 4,
-              enabled: !_isReadOnly,
-              fillColor: _isReadOnly
-                  ? AppColors.primaryLightGrey.withValues(alpha: 0.2)
-                  : AppColors.primaryLightGrey.withValues(alpha: 0.4),
-              keyboardType: TextInputType.multiline,
-            ),
-            const SizedBox(height: 40),
-          ],
-        ),
-      ),
-      bottomNavigationBar:
-          (!_isReadOnly ||
-              (_isReadOnly &&
-                  (widget.milestone.status == 'MENUNGGU' ||
-                      widget.milestone.status == 'under_review')))
-          ? SafeArea(
-              child: Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, -5),
+            if (_isReadOnly)
+              GlobalCard(
+                width: null,
+                margin: const EdgeInsets.only(bottom: 24),
+                padding: const EdgeInsets.all(16),
+                borderColor: AppColors.primaryLightGrey,
+                backgroundColor: AppColors.surface,
+                child: Text(
+                  _noteController.text.trim().isNotEmpty
+                      ? _noteController.text.trim()
+                      : 'Tidak ada catatan laporan.',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.textPrimary,
+                    height: 1.5,
+                  ),
+                ),
+              )
+            else ...[
+              GlobalTextField(
+                controller: _noteController,
+                hintText: 'Tuliskan catatan kemajuan progres pekerjaan atau kendala di sini...',
+                maxLines: 4,
+                enabled: true,
+                fillColor: AppColors.primaryLightGrey.withOpacity(0.4),
+                keyboardType: TextInputType.multiline,
+              ),
+              const SizedBox(height: 24),
+            ],
+
+            // === LOKASI PENGERJAAN ===
+            if (lat != null && lng != null) ...[
+              Text(
+                'Lokasi Pengerjaan',
+                style: AppTextStyles.bodyMedium.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              GlobalCard(
+                width: null,
+                margin: const EdgeInsets.only(bottom: 40),
+                padding: const EdgeInsets.all(16),
+                borderColor: AppColors.primaryLightGrey,
+                backgroundColor: AppColors.surface,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.location_on,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                address ?? 'Koordinat Terdeteksi',
+                                style: AppTextStyles.bodyMedium.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Lat: ${lat.toStringAsFixed(6)}, Lng: ${lng.toStringAsFixed(6)}',
+                                style: AppTextStyles.caption.copyWith(
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      height: 150,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.primaryLightGrey),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: FlutterMap(
+                        options: MapOptions(
+                          initialCenter: LatLng(lat, lng),
+                          initialZoom: 15.0,
+                          interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+                        ),
+                        children: [
+                          TileLayer(
+                            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                            userAgentPackageName: 'com.buildmatch.app',
+                          ),
+                          MarkerLayer(
+                            markers: [
+                              Marker(
+                                point: LatLng(lat, lng),
+                                width: 40,
+                                height: 40,
+                                child: const Icon(
+                                  Icons.location_pin,
+                                  color: AppColors.primary,
+                                  size: 32,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
-                child: !_isReadOnly
-                    ? SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: ElevatedButton(
-                          onPressed: _onSavePressed,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            elevation: 2,
-                          ),
-                          child: Text(
-                            'Simpan Laporan',
-                            style: AppTextStyles.button.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      )
-                    : SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: ElevatedButton(
-                          onPressed: _onSavePressed,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.success,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            elevation: 2,
-                          ),
-                          child: Text(
-                            'Setujui',
-                            style: AppTextStyles.button.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
               ),
+            ],
+          ],
+        ),
+      ),
+      bottomNavigationBar: (!_isReadOnly ||
+              (_isReadOnly &&
+                  (widget.milestone.status == 'MENUNGGU' ||
+                      widget.milestone.status == 'under_review')))
+          ? Container(
+              padding: EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 16,
+                bottom: 16 + MediaQuery.of(context).padding.bottom,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, -5),
+                  ),
+                ],
+              ),
+              child: !_isReadOnly
+                  ? MainButton(
+                      text: 'Simpan Laporan',
+                      backgroundColor: AppColors.primary,
+                      borderRadius: 8,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      onPressed: _onSavePressed,
+                    )
+                  : (widget.onReject != null
+                      ? Row(
+                          children: [
+                            Expanded(
+                              child: _buildSecondaryButton(
+                                text: 'Tolak',
+                                onPressed: _onRejectPressed,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: MainButton(
+                                text: 'Setujui',
+                                backgroundColor: AppColors.primary,
+                                borderRadius: 8,
+                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                onPressed: _onSavePressed,
+                              ),
+                            ),
+                          ],
+                        )
+                      : MainButton(
+                          text: 'Setujui',
+                          backgroundColor: AppColors.primary,
+                          borderRadius: 8,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          onPressed: _onSavePressed,
+                        )),
             )
           : null,
     );
+  }
+}
+
+class AspectRatioImage extends StatefulWidget {
+  final String url;
+  final Widget Function(BuildContext context, double aspectRatio) builder;
+
+  const AspectRatioImage({super.key, required this.url, required this.builder});
+
+  @override
+  State<AspectRatioImage> createState() => _AspectRatioImageState();
+}
+
+class _AspectRatioImageState extends State<AspectRatioImage> {
+  double _aspectRatio = 16 / 9; // default fallback
+
+  @override
+  void initState() {
+    super.initState();
+    _resolveAspectRatio();
+  }
+
+  void _resolveAspectRatio() {
+    try {
+      ImageProvider provider;
+      final bool isAsset = widget.url.startsWith('assets/');
+      final bool isNetwork = widget.url.startsWith('http://') || widget.url.startsWith('https://');
+      
+      String finalPath = widget.url;
+      bool finalIsNetwork = isNetwork;
+      
+      if (!isAsset && !isNetwork && !widget.url.startsWith('/')) {
+        try {
+          finalPath = Supabase.instance.client.storage.from('storage_public').getPublicUrl(widget.url);
+          finalIsNetwork = true;
+        } catch (e) {
+          debugPrint('Error getting public URL in AspectRatioImage: $e');
+        }
+      }
+
+      if (isAsset) {
+        provider = AssetImage(finalPath);
+      } else if (finalIsNetwork) {
+        provider = NetworkImage(finalPath);
+      } else {
+        provider = FileImage(File(finalPath));
+      }
+
+      provider.resolve(const ImageConfiguration()).addListener(
+        ImageStreamListener(
+          (ImageInfo info, bool _) {
+            if (mounted) {
+              setState(() {
+                _aspectRatio = info.image.width / info.image.height;
+              });
+            }
+          },
+          onError: (exception, stackTrace) {
+            debugPrint('Error loading image size: $exception');
+          },
+        ),
+      );
+    } catch (e) {
+      debugPrint('Error in _resolveAspectRatio: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return widget.builder(context, _aspectRatio);
   }
 }

@@ -144,13 +144,58 @@ class ClientProjectDetailPage extends StatelessWidget {
       create: (_) =>
           sl<ClientProjectDetailBloc>()
             ..add(LoadClientProjectDetail(projectId)),
-      child: const _ProjectDetailView(),
+      child: _ProjectDetailView(projectId: projectId),
     );
   }
 }
 
-class _ProjectDetailView extends StatelessWidget {
-  const _ProjectDetailView();
+class _ProjectDetailView extends StatefulWidget {
+  final String projectId;
+  const _ProjectDetailView({required this.projectId});
+
+  @override
+  State<_ProjectDetailView> createState() => _ProjectDetailViewState();
+}
+
+class _ProjectDetailViewState extends State<_ProjectDetailView> {
+  RealtimeChannel? _projectSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _setupRealtimeSubscription();
+  }
+
+  void _setupRealtimeSubscription() {
+    final supabase = Supabase.instance.client;
+    _projectSubscription = supabase
+        .channel('public:projects:id=${widget.projectId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'projects',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'id',
+            value: widget.projectId,
+          ),
+          callback: (payload) {
+            debugPrint('Realtime project update received: ${payload.toString()}');
+            if (mounted) {
+              context.read<ClientProjectDetailBloc>().add(LoadClientProjectDetail(widget.projectId));
+            }
+          },
+        );
+    _projectSubscription?.subscribe();
+  }
+
+  @override
+  void dispose() {
+    if (_projectSubscription != null) {
+      Supabase.instance.client.removeChannel(_projectSubscription!);
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -811,23 +856,38 @@ class _ProjectDetailContent extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: context.heightPct(0.01)),
-                  Row(
-                    children: [
-                      Icon(
-                        LucideIcons.mapPin,
-                        size: context.widthPct(0.04).clamp(14.0, 18.0),
-                        color: AppColors.textLight,
-                      ),
-                      SizedBox(width: context.widthPct(0.01)),
-                      Text(
-                        project.city,
-                        style: GoogleFonts.inter(
-                          fontSize: subFontSize,
+                  GestureDetector(
+                    onTap: () => _openMaps(context, project.location),
+                    behavior: HitTestBehavior.opaque,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          LucideIcons.mapPin,
+                          size: context.widthPct(0.04).clamp(14.0, 18.0),
                           color: AppColors.textLight,
-                          fontWeight: FontWeight.w500,
                         ),
-                      ),
-                    ],
+                        SizedBox(width: context.widthPct(0.015)),
+                        Expanded(
+                          child: Text(
+                            project.location,
+                            style: GoogleFonts.inter(
+                              fontSize: subFontSize,
+                              color: AppColors.textLight,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        SizedBox(width: context.widthPct(0.015)),
+                        Icon(
+                          LucideIcons.chevronRight,
+                          size: context.widthPct(0.04).clamp(14.0, 18.0),
+                          color: AppColors.textLight,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -938,7 +998,6 @@ class _ProjectDetailContent extends StatelessWidget {
           ),
           SizedBox(height: context.heightPct(0.016)),
           _DetailRow(label: 'Judul Projek', value: shortTitle),
-          _DetailRow(label: 'Lokasi Proyek', value: project.city),
           _DetailRow(label: 'Luas Bangunan', value: project.buildingArea),
           _DetailRow(label: 'Tinggi Bangunan', value: project.buildingHeight),
           _DetailRow(label: 'Target Mulai', value: project.startDate),
@@ -1296,6 +1355,29 @@ class _ProjectDetailContent extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _openMaps(BuildContext context, String query) async {
+    final googleMapsUrl = Uri.parse("https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(query)}");
+    final appleMapsUrl = Uri.parse("https://maps.apple.com/?q=${Uri.encodeComponent(query)}");
+
+    try {
+      if (Platform.isIOS) {
+        if (await canLaunchUrl(appleMapsUrl)) {
+          await launchUrl(appleMapsUrl, mode: LaunchMode.externalApplication);
+          return;
+        }
+      }
+      if (await canLaunchUrl(googleMapsUrl)) {
+        await launchUrl(googleMapsUrl, mode: LaunchMode.externalApplication);
+      } else {
+        throw 'Tidak dapat membuka aplikasi peta.';
+      }
+    } catch (e) {
+      if (context.mounted) {
+        SnackbarUtils.showError('Gagal membuka peta: $e');
+      }
+    }
   }
 
   String? _getStoragePath(String url) {

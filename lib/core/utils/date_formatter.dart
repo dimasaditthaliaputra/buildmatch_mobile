@@ -3,11 +3,11 @@ import 'package:intl/intl.dart';
 class DateFormatter {
   DateFormatter._();
   static String formatDate(DateTime date) {
-    return DateFormat('dd MMM yyyy').format(date);
+    return DateFormat('d MMMM yyyy', 'id').format(date);
   }
 
   static String formatDateTime(DateTime date) {
-    return DateFormat('dd MMM yyyy, HH:mm').format(date);
+    return DateFormat('d MMMM yyyy, HH:mm', 'id').format(date);
   }
   
   static String timeAgo(DateTime date) {

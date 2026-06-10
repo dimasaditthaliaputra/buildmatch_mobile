@@ -69,12 +69,48 @@ class _ProjectDetailView extends StatefulWidget {
 }
 
 class _ProjectDetailViewState extends State<_ProjectDetailView> {
+  RealtimeChannel? _projectSubscription;
+
   @override
   void initState() {
     super.initState();
     context.read<ContractorProjectDetailBloc>().add(
       LoadContractorProjectDetail(widget.projectId),
     );
+    _setupRealtimeSubscription();
+  }
+
+  void _setupRealtimeSubscription() {
+    final supabase = Supabase.instance.client;
+    _projectSubscription = supabase
+        .channel('public:projects:id=${widget.projectId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'projects',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'id',
+            value: widget.projectId,
+          ),
+          callback: (payload) {
+            debugPrint('Realtime contractor project update received: ${payload.toString()}');
+            if (mounted) {
+              context.read<ContractorProjectDetailBloc>().add(
+                LoadContractorProjectDetail(widget.projectId),
+              );
+            }
+          },
+        );
+    _projectSubscription?.subscribe();
+  }
+
+  @override
+  void dispose() {
+    if (_projectSubscription != null) {
+      Supabase.instance.client.removeChannel(_projectSubscription!);
+    }
+    super.dispose();
   }
 
   @override

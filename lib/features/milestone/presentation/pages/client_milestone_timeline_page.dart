@@ -17,7 +17,10 @@ import '../../../../core/widgets/global_card.dart';
 import '../../../../core/widgets/main_button.dart';
 import '../../domain/entities/client_milestone_entity.dart';
 import '../../domain/entities/milestone_entity.dart';
+import '../../domain/entities/progress_entity.dart';
+import '../../data/models/client_milestone_model.dart';
 import 'milestone_proof_page.dart';
+import 'milestone_payment_page.dart';
 
 /// Halaman Timeline lengkap semua milestone klien.
 /// Menerima data milestones via GoRouter extra parameter.
@@ -26,6 +29,8 @@ class ClientMilestoneTimelinePage extends StatefulWidget {
   final String projectName;
   final String projectLocation;
   final List<ClientMilestoneEntity> milestones;
+  final String professionalName;
+  final String professionalAvatar;
 
   const ClientMilestoneTimelinePage({
     super.key,
@@ -33,6 +38,8 @@ class ClientMilestoneTimelinePage extends StatefulWidget {
     required this.projectName,
     required this.projectLocation,
     required this.milestones,
+    this.professionalName = '',
+    this.professionalAvatar = '',
   });
 
   @override
@@ -44,11 +51,75 @@ class _ClientMilestoneTimelinePageState
     extends State<ClientMilestoneTimelinePage> {
   late List<ClientMilestoneEntity> _milestones;
   bool _isLoading = false;
+  RealtimeChannel? _milestonesSubscription;
 
   @override
   void initState() {
     super.initState();
     _milestones = List.from(widget.milestones);
+    _setupRealtimeSubscription();
+  }
+
+  void _setupRealtimeSubscription() {
+    final supabase = Supabase.instance.client;
+    _milestonesSubscription = supabase
+        .channel('public:milestones:project_id=${widget.projectId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'milestones',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'project_id',
+            value: widget.projectId,
+          ),
+          callback: (payload) {
+            debugPrint('Realtime milestone update received: ${payload.toString()}');
+            if (mounted) {
+              _refreshMilestones();
+            }
+          },
+        );
+    _milestonesSubscription?.subscribe();
+  }
+
+  @override
+  void dispose() {
+    if (_milestonesSubscription != null) {
+      Supabase.instance.client.removeChannel(_milestonesSubscription!);
+    }
+    super.dispose();
+  }
+
+  Future<void> _refreshMilestones() async {
+    try {
+      final supabase = Supabase.instance.client;
+      final response = await supabase
+          .from('milestones')
+          .select('*, milestone_progresses(*)')
+          .eq('project_id', widget.projectId)
+          .order('due_date', ascending: true);
+
+      final updatedList = (response as List)
+          .map((e) => ClientMilestoneModel.fromJson(e))
+          .toList();
+
+      if (mounted) {
+        setState(() {
+          _milestones = updatedList;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error refreshing milestones: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal memperbarui timeline: ${e.toString()}'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _approveMilestone(ClientMilestoneEntity m) async {
@@ -162,6 +233,92 @@ class _ClientMilestoneTimelinePageState
     }
   }
 
+  Future<void> _rejectMilestone(ClientMilestoneEntity m, String reason) async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final supabase = Supabase.instance.client;
+      await supabase
+          .from('milestones')
+          .update({
+            'status': 'rejected',
+            'revision_description': reason,
+          })
+          .eq('id', m.id);
+
+      await _refreshMilestones();
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Milestone berhasil ditolak'),
+            backgroundColor: AppColors.success,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal menolak milestone: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  void _navigateToPaymentPage(ClientMilestoneEntity m, int phaseNumber) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MilestonePaymentPage(
+          milestone: m,
+          projectName: widget.projectName,
+          professionalName: widget.professionalName,
+          professionalAvatar: widget.professionalAvatar,
+          phaseNumber: phaseNumber,
+        ),
+      ),
+    ).then((value) {
+      if (value == true) {
+        _refreshMilestones();
+      }
+    });
+  }
+
+  void _navigateToPaymentPageForProgress(
+    ClientMilestoneEntity m,
+    ProgressEntity p,
+    int phaseNumber,
+  ) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MilestonePaymentPage(
+          milestone: m,
+          progress: p,
+          projectName: widget.projectName,
+          professionalName: widget.professionalName,
+          professionalAvatar: widget.professionalAvatar,
+          phaseNumber: phaseNumber,
+        ),
+      ),
+    ).then((value) {
+      if (value == true) {
+        _refreshMilestones();
+      }
+    });
+  }
+
   void _navigateToProofPage(ClientMilestoneEntity m) {
     final milestoneEntity = MilestoneEntity(
       id: m.id,
@@ -176,6 +333,7 @@ class _ClientMilestoneTimelinePageState
       evidencePhotos: m.attachmentUrls,
       completionPercentage: m.isCompleted ? 1.0 : 0.75,
       reportNote: m.reportNotes ?? '',
+      isDownPayment: m.isDownPayment,
     );
 
     final List<String> photos = [];
@@ -204,6 +362,8 @@ class _ClientMilestoneTimelinePageState
           initialReportNote: m.reportNotes ?? '',
           initialUploadedFiles: docs,
           isReadOnly: true,
+          isDownPayment: m.isDownPayment,
+          uploadDate: m.updatedAt,
           onSave:
               (
                 photos,
@@ -212,8 +372,12 @@ class _ClientMilestoneTimelinePageState
                 files,
                 completionPercentage,
               ) async {
-                await _approveMilestone(m);
+                final phaseNumber = _milestones.indexWhere((element) => element.id == m.id) + 1;
+                _navigateToPaymentPage(m, phaseNumber);
               },
+          onReject: (reason) async {
+            await _rejectMilestone(m, reason);
+          },
         ),
       ),
     );
@@ -258,65 +422,72 @@ class _ClientMilestoneTimelinePageState
         top: false,
         child: Stack(
           children: [
-          SingleChildScrollView(
-            child: Stack(
-              children: [
-                // Header orange block
-                Container(
-                  height: 180,
-                  decoration: const BoxDecoration(color: AppColors.primary),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: 16),
-                      _buildHeaderInfo(),
-                      const SizedBox(height: 16),
-                      _buildStatusCard(
-                        activeMilestone?.completionPercentage ?? 0.0,
-                        completed,
-                        total,
-                        activeMilestone,
-                        activeIndex,
-                      ),
-                      const SizedBox(height: 24),
+            RefreshIndicator(
+              color: AppColors.primary,
+              backgroundColor: AppColors.surface,
+              onRefresh: _refreshMilestones,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Stack(
+                  children: [
+                    // Header orange block
+                    Container(
+                      height: 180,
+                      decoration: const BoxDecoration(color: AppColors.primary),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 16),
+                          _buildHeaderInfo(),
+                          const SizedBox(height: 16),
+                          _buildStatusCard(
+                            activeMilestone?.completionPercentage ?? 0.0,
+                            completed,
+                            total,
+                            activeMilestone,
+                            activeIndex,
+                          ),
+                          const SizedBox(height: 24),
 
-                      // ── TIMELINE LABEL ──────────────────────────────────────────
-                      Text(
-                        'Seluruh Fase Proyek',
-                        style: AppTextStyles.heading3.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
+                          // ── TIMELINE LABEL ──────────────────────────────────────────
+                          Text(
+                            'Seluruh Fase Proyek',
+                            style: AppTextStyles.heading3.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '$completed dari $total fase telah selesai',
+                            style: AppTextStyles.bodySmall.copyWith(
+                              color: AppColors.textSecondaryDark,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          // Full timeline list
+                          _buildFullTimeline(context),
+                          const SizedBox(height: 24),
+                        ],
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '$completed dari $total fase telah selesai',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: AppColors.textSecondaryDark,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      // Full timeline list
-                      _buildFullTimeline(context),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          if (_isLoading)
-            const Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
               ),
             ),
-        ],
+            if (_isLoading)
+              const Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                ),
+              ),
+          ],
+        ),
       ),
-    ),);
+    );
   }
 
   Widget _buildHeaderInfo() {
@@ -495,16 +666,23 @@ class _ClientMilestoneTimelinePageState
           isLast: isLast,
           isLocked: isLocked,
           showGradientLine: showGradient,
-          onApprove: () => _navigateToProofPage(m),
+          onApprove: () {
+            if (m.isDownPayment) {
+              _navigateToPaymentPage(m, i + 1);
+            } else {
+              _navigateToProofPage(m);
+            }
+          },
+          onReject: null,
+          onPay: () => _navigateToPaymentPage(m, i + 1),
+          onApproveProgress: (progress) {
+            _navigateToPaymentPageForProgress(m, progress, i + 1);
+          },
         );
       }),
     );
   }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// TIMELINE ITEM (full detail version)
-// ─────────────────────────────────────────────────────────────────────────────
 
 class _TimelineItem extends StatelessWidget {
   final ClientMilestoneEntity milestone;
@@ -513,6 +691,9 @@ class _TimelineItem extends StatelessWidget {
   final bool isLocked;
   final bool showGradientLine;
   final VoidCallback? onApprove;
+  final VoidCallback? onReject;
+  final VoidCallback? onPay;
+  final Function(ProgressEntity)? onApproveProgress;
 
   const _TimelineItem({
     required this.milestone,
@@ -521,6 +702,9 @@ class _TimelineItem extends StatelessWidget {
     this.isLocked = false,
     this.showGradientLine = false,
     this.onApprove,
+    this.onReject,
+    this.onPay,
+    this.onApproveProgress,
   });
 
   @override
@@ -742,31 +926,6 @@ class _TimelineItem extends StatelessWidget {
                                         .clamp(12, 14),
                                   ),
                                 ),
-                                if (milestone.isCompleted)
-                                  TextButton(
-                                    onPressed: () {
-                                      context.pushNamed(
-                                        'client-milestone-report',
-                                        extra: milestone,
-                                      );
-                                    },
-                                    style: TextButton.styleFrom(
-                                      minimumSize: Size.zero,
-                                      padding: EdgeInsets.zero,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    child: Text(
-                                      'Detail Laporan',
-                                      style: AppTextStyles.bodyMedium.copyWith(
-                                        color: AppColors.primary,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: context
-                                            .widthPct(0.05)
-                                            .clamp(12, 14),
-                                      ),
-                                    ),
-                                  ),
                               ],
                             ),
                             const SizedBox(height: 8),
@@ -991,18 +1150,7 @@ class _TimelineItem extends StatelessWidget {
                                         fileIconColor = Colors.amber;
                                       }
 
-                                      String formattedDate = '';
-                                      try {
-                                        formattedDate = DateFormat(
-                                          'd MMMM yyyy',
-                                          'id',
-                                        ).format(milestone.updatedAt.toLocal());
-                                      } catch (_) {
-                                        formattedDate =
-                                            DateFormatter.formatDate(
-                                              milestone.updatedAt.toLocal(),
-                                            );
-                                      }
+                                      String formattedDate = DateFormatter.formatDate(milestone.updatedAt.toLocal());
 
                                       return Container(
                                         margin: const EdgeInsets.only(
@@ -1102,7 +1250,7 @@ class _TimelineItem extends StatelessWidget {
                               ),
                               const SizedBox(width: 4),
                               Text(
-                                'Target: ${milestone.dueDate}',
+                                'Target: ${DateFormatter.formatString(milestone.dueDate)}',
                                 style: AppTextStyles.caption.copyWith(
                                   color: AppColors.textSecondaryDark,
                                   fontSize: 11,
@@ -1139,7 +1287,9 @@ class _TimelineItem extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'Persetujuan Milestone',
+                            milestone.isDownPayment
+                                ? 'Pembayaran Uang Muka'
+                                : 'Persetujuan Milestone',
                             style: AppTextStyles.bodySmall.copyWith(
                               fontWeight: FontWeight.bold,
                               color: const Color(0xFFD48806),
@@ -1149,28 +1299,34 @@ class _TimelineItem extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Mitra telah mengirimkan bukti penyelesaian milestone ini. Harap tinjau laporan dan foto bukti sebelum menyetujui.',
+                        milestone.isDownPayment
+                            ? 'Mitra telah mengajukan tagihan Uang Muka (DP). Silakan lakukan pembayaran untuk memulai proyek.'
+                            : 'Mitra telah mengirimkan bukti penyelesaian milestone ini. Harap tinjau laporan dan foto bukti sebelum menyetujui.',
                         style: AppTextStyles.caption.copyWith(
                           color: AppColors.textDark,
                           fontSize: 11,
                         ),
                       ),
                       const SizedBox(height: 10),
-                      MainButton(
-                        text: 'TINJAU & SETUJUI',
-                        fontSize: 12,
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        onPressed: onApprove,
-                      ),
+                      if (milestone.isDownPayment)
+                        MainButton(
+                          text: 'Bayar Sekarang',
+                          fontSize: 12,
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          onPressed: onPay,
+                        ),
                     ],
                   ),
                 ),
-              ] else if ((milestone.isCompleted ||
-                  milestone.isInProgress ||
-                  milestone.isRejected) && !milestone.isConstruction) ...[
+              ],
+              if ((milestone.isCompleted ||
+                  milestone.isUnderReview ||
+                  milestone.isRejected) &&
+                  !milestone.isConstruction &&
+                  !milestone.isDownPayment) ...[
                 const SizedBox(height: 8),
                 MainButton(
-                  text: 'LIHAT BUKTI PROGRES',
+                  text: 'Lihat Bukti',
                   fontSize: 12,
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   backgroundColor: AppColors.surfaceCream,
@@ -1186,6 +1342,77 @@ class _TimelineItem extends StatelessWidget {
   }
 
   Widget _buildPaymentStrip() {
+    final bool isPaid = milestone.isCompleted || milestone.paymentStatus.toUpperCase() == 'LUNAS';
+
+    if (isPaid) {
+      return Container(
+        width: double.infinity,
+        color: AppColors.successBackground,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: AppColors.success,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: const Icon(
+                LucideIcons.shieldCheck,
+                color: Colors.white,
+                size: 16,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Pembayaran Terkonfirmasi',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.success,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Text(
+                    _formatCurrency(milestone.amountDue),
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      color: AppColors.success,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(
+                        LucideIcons.checkCircle2,
+                        color: AppColors.success,
+                        size: 12,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          'Dana berhasil diterima sistem escrow BuildMatch',
+                          style: AppTextStyles.labelSmall.copyWith(
+                            color: AppColors.success,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Container(
       width: double.infinity,
       color: AppColors.surfaceCream,
@@ -1226,13 +1453,9 @@ class _TimelineItem extends StatelessWidget {
             ),
           ),
           BadgeWidget(
-            text: milestone.isCompleted ? 'Lunas' : 'Menunggu',
-            textColor: milestone.isCompleted
-                ? AppColors.success
-                : AppColors.primary,
-            backgroundColor: milestone.isCompleted
-                ? AppColors.successBackground
-                : AppColors.surfaceSoft,
+            text: 'Menunggu',
+            textColor: AppColors.primary,
+            backgroundColor: AppColors.surfaceSoft,
             borderColor: Colors.transparent,
             fontSize: 10,
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -1406,7 +1629,7 @@ class _TimelineItem extends StatelessWidget {
                       MaterialPageRoute(
                         builder: (context) => MilestoneProofPage(
                           milestone: milestoneFromProgress,
-                          projectLocation: '', // Need to pass project location
+                          projectLocation: milestone.uploadAddress ?? '',
                           initialLocalPhotos: photos,
                           initialPhotoLocations: const {},
                           initialReportNote: progress.reportNote,
@@ -1414,29 +1637,9 @@ class _TimelineItem extends StatelessWidget {
                           isReadOnly: true,
                           isFromProgress: true,
                           onSave: (photos, locs, note, files, pct) async {
-                             try {
-                               final supabase = Supabase.instance.client;
-                               final isDummy = progress.title == 'Progres Keseluruhan';
-                               if (isDummy) {
-                                 await supabase.from('milestones').update({
-                                   'payment_status': 'LUNAS',
-                                 }).eq('id', progress.id);
-                               } else {
-                                 await supabase.from('milestone_progresses').update({
-                                   'payment_status': 'LUNAS',
-                                 }).eq('id', progress.id);
-                               }
-                               
-                               if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Progres berhasil disetujui'), backgroundColor: AppColors.success));
-                                  // Can refresh here if needed
-                                  Navigator.pop(context);
-                               }
-                             } catch (e) {
-                               if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal menyetujui progres: $e'), backgroundColor: AppColors.error));
-                               }
-                             }
+                            if (onApproveProgress != null) {
+                              onApproveProgress!(progress);
+                            }
                           },
                         ),
                       ),

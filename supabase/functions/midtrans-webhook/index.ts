@@ -68,29 +68,131 @@ serve(async (req) => {
       dbStatus = 'pending'
     }
 
-    // 1. Cari & Update record di tabel transactions
-    const { data: updatedTx, error: txError } = await supabaseClient
+    // Cari transaction terlebih dahulu untuk memeriksa status sebelumnya (idempotensi)
+    const { data: existingTx, error: findError } = await supabaseClient
       .from('transactions')
-      .update({
-        status: dbStatus,
-        payment_method: payload.payment_type,
-        updated_at: new Date().toISOString()
-      })
+      .select('status, milestone_id, project_id, id, net_amount')
       .eq('external_id', orderId)
-      .select()
       .maybeSingle()
 
-    if (txError) throw txError
+    if (findError) throw findError
 
-    // 2. Jika transaksi sukses, update juga status pembayaran milestone terkait
-    if (dbStatus === 'success' && updatedTx?.milestone_id) {
-      await supabaseClient
-        .from('milestones')
+    if (existingTx) {
+      // 1. Update status pada tabel transactions
+      const { data: updatedTx, error: txError } = await supabaseClient
+        .from('transactions')
         .update({
-          payment_status: 'LUNAS',
-          status: 'in_progress' // Mengubah status menjadi AKTIF agar kontraktor bisa mulai bekerja
+          status: dbStatus,
+          payment_method: payload.payment_type,
+          updated_at: new Date().toISOString()
         })
-        .eq('id', updatedTx.milestone_id)
+        .eq('id', existingTx.id)
+        .select()
+        .single()
+
+      if (txError) throw txError
+
+      // 2. Hanya jalankan alur update pasca-pembayaran jika transaksi baru saja berhasil (transisi status)
+      if (existingTx.status !== 'success' && dbStatus === 'success' && updatedTx.milestone_id) {
+        // a. Tandai milestone saat ini sebagai COMPLETED dan LUNAS
+        await supabaseClient
+          .from('milestones')
+          .update({
+            payment_status: 'LUNAS',
+            status: 'completed',
+            completion_percentage: 100.0,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', updatedTx.milestone_id)
+
+        // b. Aktifkan fase berikutnya (milestone berikutnya secara kronologis)
+        const projectId = updatedTx.project_id
+        const { data: milestones, error: msError } = await supabaseClient
+          .from('milestones')
+          .select('id, status, due_date')
+          .eq('project_id', projectId)
+          .order('due_date', { ascending: true })
+
+        if (!msError && milestones) {
+          const currentIndex = milestones.findIndex(m => m.id === updatedTx.milestone_id)
+          if (currentIndex !== -1 && currentIndex + 1 < milestones.length) {
+            const nextMilestone = milestones[currentIndex + 1]
+            if (nextMilestone.status === 'pending') {
+              await supabaseClient
+                .from('milestones')
+                .update({
+                  status: 'in_progress',
+                  updated_at: new Date().toISOString()
+                })
+                .eq('id', nextMilestone.id)
+            }
+          }
+        }
+
+        // c. Buat record payout di tabel payouts (dana ditahan / pending di escrow)
+        const { data: project, error: projError } = await supabaseClient
+          .from('projects')
+          .select('contractor_id, architect_id')
+          .eq('id', projectId)
+          .single()
+
+        if (!projError && project) {
+          const recipientId = project.contractor_id || project.architect_id
+          if (recipientId) {
+            // Periksa dulu apakah payout sudah dibuat untuk milestone ini (atau project DP jika milestone_id null)
+            let hasExistingPayout = false
+            if (updatedTx.milestone_id) {
+              const { data: milestoneTransactions } = await supabaseClient
+                .from('transactions')
+                .select('id')
+                .eq('milestone_id', updatedTx.milestone_id)
+
+              const txIds = milestoneTransactions?.map(t => t.id) || []
+              if (txIds.length > 0) {
+                const { data: existingPayout } = await supabaseClient
+                  .from('payouts')
+                  .select('id')
+                  .in('transaction_id', txIds)
+                  .maybeSingle()
+                if (existingPayout) {
+                  hasExistingPayout = true
+                }
+              }
+            } else {
+              const { data: dpTransactions } = await supabaseClient
+                .from('transactions')
+                .select('id')
+                .eq('project_id', projectId)
+                .eq('type', 'dp')
+
+              const txIds = dpTransactions?.map(t => t.id) || []
+              if (txIds.length > 0) {
+                const { data: existingPayout } = await supabaseClient
+                  .from('payouts')
+                  .select('id')
+                  .in('transaction_id', txIds)
+                  .maybeSingle()
+                if (existingPayout) {
+                  hasExistingPayout = true
+                }
+              }
+            }
+
+            if (!hasExistingPayout) {
+              await supabaseClient
+                .from('payouts')
+                .insert({
+                  transaction_id: updatedTx.id,
+                  recipient_id: recipientId,
+                  amount: updatedTx.net_amount,
+                  status: 'pending',
+                  created_at: new Date().toISOString(),
+                  updated_at: new Date().toISOString()
+                })
+            }
+          }
+        }
+      }
     }
 
     return new Response(JSON.stringify({ status: 'success', dbStatus }), {

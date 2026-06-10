@@ -482,6 +482,8 @@ class AppRouter {
             projectName: extra['projectName'] as String? ?? '',
             projectLocation: extra['projectLocation'] as String? ?? '',
             milestones: milestones,
+            professionalName: extra['professionalName'] as String? ?? '',
+            professionalAvatar: extra['professionalAvatar'] as String? ?? '',
           );
         },
       ),

@@ -11,6 +11,7 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
     required super.isDownPayment,
     required super.amountDue,
     required super.status,
+    super.paymentStatus,
     super.reportNotes,
     required super.attachmentUrls,
     super.latitude,
@@ -34,6 +35,7 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
       isDownPayment: json['is_dp'] as bool? ?? false,
       amountDue: (json['amount_due'] as num?)?.toDouble() ?? 0.0,
       status: json['status'] as String? ?? 'pending',
+      paymentStatus: json['payment_status'] as String? ?? '',
       reportNotes: json['report_notes'] as String?,
       attachmentUrls: (json['attachment_urls'] as List<dynamic>?)
               ?.map((e) => e as String)
@@ -93,6 +95,7 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
       'is_dp': isDownPayment,
       'amount_due': amountDue,
       'status': status,
+      'payment_status': paymentStatus,
       'report_notes': reportNotes,
       'attachment_urls': attachmentUrls,
       'latitude': latitude,

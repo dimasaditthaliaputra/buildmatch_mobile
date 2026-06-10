@@ -80,7 +80,7 @@ flutter:
 
 flutter_native_splash:
   color: "#F5F5F5"
-  image: assets/icons/buildmatch.png
+  # image: assets/icons/buildmatch.png
   android: true
   ios: true
 

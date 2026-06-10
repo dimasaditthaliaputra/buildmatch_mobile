@@ -23,6 +23,7 @@ import '../../../../core/widgets/global_card.dart';
 import '../../../../core/widgets/global_skeleton.dart';
 import '../../../../core/widgets/badge_widget.dart';
 import '../../../../core/widgets/main_button.dart';
+import '../../../../core/utils/date_formatter.dart';
 import '../../domain/entities/client_milestone_entity.dart';
 import '../../domain/entities/milestone_entity.dart';
 import '../../../client/project/domain/entities/client_project_detail_entity.dart';
@@ -31,6 +32,7 @@ import '../bloc/client_milestone_bloc.dart';
 import '../bloc/client_milestone_event.dart';
 import '../bloc/client_milestone_state.dart';
 import 'milestone_proof_page.dart';
+import 'milestone_payment_page.dart';
 
 /// Entry point with BlocProvider
 class ClientMilestonePageProvider extends StatelessWidget {
@@ -77,6 +79,47 @@ class ClientMilestonePage extends StatefulWidget {
 }
 
 class _ClientMilestonePageState extends State<ClientMilestonePage> {
+  RealtimeChannel? _milestoneSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _setupRealtimeSubscription();
+  }
+
+  void _setupRealtimeSubscription() {
+    final supabase = Supabase.instance.client;
+    _milestoneSubscription = supabase
+        .channel('public:milestones:project_id=${widget.projectId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'milestones',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'project_id',
+            value: widget.projectId,
+          ),
+          callback: (payload) {
+            debugPrint('Realtime milestone update received: ${payload.toString()}');
+            if (mounted) {
+              context.read<ClientMilestoneBloc>().add(
+                LoadClientMilestones(projectId: widget.projectId),
+              );
+            }
+          },
+        );
+    _milestoneSubscription?.subscribe();
+  }
+
+  @override
+  void dispose() {
+    if (_milestoneSubscription != null) {
+      Supabase.instance.client.removeChannel(_milestoneSubscription!);
+    }
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ClientMilestoneBloc, ClientMilestoneState>(
@@ -378,52 +421,68 @@ class _ClientMilestoneContent extends StatelessWidget {
       ),
       body: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          child: Stack(
-          children: [
-            // Header orange block
-            Container(
-              height: 180,
-              decoration: const BoxDecoration(color: AppColors.primary),
-            ),
-            // Scrollable Content Column
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 16),
-                  _buildHeaderInfo(),
-                  const SizedBox(height: 16),
-                  _buildStatusCard(
-                    activeMilestone?.completionPercentage ?? 0.0,
-                    completed,
-                    total,
-                    activeMilestone,
-                    activeIndex,
+        child: RefreshIndicator(
+          color: AppColors.primary,
+          backgroundColor: AppColors.surface,
+          onRefresh: () async {
+            context.read<ClientMilestoneBloc>().add(
+                  LoadClientMilestones(projectId: projectId),
+                );
+            await context.read<ClientMilestoneBloc>().stream.firstWhere(
+                  (state) =>
+                      state is ClientMilestoneLoaded ||
+                      state is ClientMilestoneError,
+                );
+          },
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Stack(
+              children: [
+                // Header orange block
+                Container(
+                  height: 180,
+                  decoration: const BoxDecoration(color: AppColors.primary),
+                ),
+                // Scrollable Content Column
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 16),
+                      _buildHeaderInfo(),
+                      const SizedBox(height: 16),
+                      _buildStatusCard(
+                        activeMilestone?.completionPercentage ?? 0.0,
+                        completed,
+                        total,
+                        activeMilestone,
+                        activeIndex,
+                      ),
+                      const SizedBox(height: 20),
+                      _buildQuickStats(),
+                      const SizedBox(height: 24),
+                      _buildStakeholdersHeader(),
+                      const SizedBox(height: 12),
+                      _buildStakeholdersList(),
+                      const SizedBox(height: 24),
+                      _buildTimelineHeader(context),
+                      const SizedBox(height: 12),
+                      _buildTimelinePreview(context),
+                      const SizedBox(height: 24),
+                      _buildDocumentsHeader(context, allFiles),
+                      const SizedBox(height: 12),
+                      _buildDocumentsList(context, allFiles),
+                      const SizedBox(height: 32),
+                    ],
                   ),
-                  const SizedBox(height: 20),
-                  _buildQuickStats(),
-                  const SizedBox(height: 24),
-                  _buildStakeholdersHeader(),
-                  const SizedBox(height: 12),
-                  _buildStakeholdersList(),
-                  const SizedBox(height: 24),
-                  _buildTimelineHeader(context),
-                  const SizedBox(height: 12),
-                  _buildTimelinePreview(context),
-                  const SizedBox(height: 24),
-                  _buildDocumentsHeader(context, allFiles),
-                  const SizedBox(height: 12),
-                  _buildDocumentsList(context, allFiles),
-                  const SizedBox(height: 32),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
-    ),);
+    );
   }
 
   Widget _buildHeaderInfo() {
@@ -829,6 +888,16 @@ class _ClientMilestoneContent extends StatelessWidget {
         if (milestones.isNotEmpty)
           GestureDetector(
             onTap: () {
+              final hasContractor = projectDetail.contractor != null &&
+                  projectDetail.contractor!.id.isNotEmpty &&
+                  projectDetail.contractor!.name != 'Belum Ditentukan';
+              final professionalName = hasContractor
+                  ? projectDetail.contractor!.name
+                  : (projectDetail.architect?.name ?? '');
+              final professionalAvatar = hasContractor
+                  ? projectDetail.contractor!.avatarUrl
+                  : (projectDetail.architect?.avatarUrl ?? '');
+
               context.pushNamed(
                 'client-milestone-timeline',
                 extra: {
@@ -836,6 +905,8 @@ class _ClientMilestoneContent extends StatelessWidget {
                   'projectName': projectDetail.title,
                   'projectLocation': projectDetail.city,
                   'milestones': milestones,
+                  'professionalName': professionalName,
+                  'professionalAvatar': professionalAvatar,
                 },
               );
             },
@@ -901,10 +972,83 @@ class _ClientMilestoneContent extends StatelessWidget {
           projectId: projectId,
           projectLocation: projectDetail.city,
           isLocked: isLocked,
-          onApprove: () => _navigateToProofPage(context, m),
+          onApprove: () {
+            if (m.isDownPayment) {
+              _navigateToPaymentPage(context, m, i + 1);
+            } else {
+              _navigateToProofPage(context, m);
+            }
+          },
+          onApproveProgress: (progress) {
+            _navigateToPaymentPageForProgress(context, m, progress, i + 1);
+          },
         );
       }),
     );
+  }
+
+  void _navigateToPaymentPage(BuildContext context, ClientMilestoneEntity m, int phaseNumber) {
+    final hasContractor = projectDetail.contractor != null &&
+        projectDetail.contractor!.id.isNotEmpty &&
+        projectDetail.contractor!.name != 'Belum Ditentukan';
+    final professionalName = hasContractor
+        ? projectDetail.contractor!.name
+        : (projectDetail.architect?.name ?? '');
+    final professionalAvatar = hasContractor
+        ? projectDetail.contractor!.avatarUrl
+        : (projectDetail.architect?.avatarUrl ?? '');
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MilestonePaymentPage(
+          milestone: m,
+          projectName: projectDetail.title,
+          professionalName: professionalName,
+          professionalAvatar: professionalAvatar,
+          phaseNumber: phaseNumber,
+        ),
+      ),
+    ).then((value) {
+      if (value == true) {
+        context.read<ClientMilestoneBloc>().add(LoadClientMilestones(projectId: projectId));
+      }
+    });
+  }
+
+  void _navigateToPaymentPageForProgress(
+    BuildContext context,
+    ClientMilestoneEntity m,
+    dynamic p,
+    int phaseNumber,
+  ) {
+    final hasContractor = projectDetail.contractor != null &&
+        projectDetail.contractor!.id.isNotEmpty &&
+        projectDetail.contractor!.name != 'Belum Ditentukan';
+    final professionalName = hasContractor
+        ? projectDetail.contractor!.name
+        : (projectDetail.architect?.name ?? '');
+    final professionalAvatar = hasContractor
+        ? projectDetail.contractor!.avatarUrl
+        : (projectDetail.architect?.avatarUrl ?? '');
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => MilestonePaymentPage(
+          milestone: m,
+          progress: p,
+          projectName: projectDetail.title,
+          professionalName: professionalName,
+          professionalAvatar: professionalAvatar,
+          phaseNumber: phaseNumber,
+        ),
+      ),
+    ).then((value) {
+      if (value == true) {
+        context.read<ClientMilestoneBloc>().add(LoadClientMilestones(projectId: projectId));
+      }
+    });
   }
 
   void _navigateToProofPage(BuildContext context, ClientMilestoneEntity m) {
@@ -921,6 +1065,7 @@ class _ClientMilestoneContent extends StatelessWidget {
       evidencePhotos: m.attachmentUrls,
       completionPercentage: m.isCompleted ? 1.0 : 0.75,
       reportNote: m.reportNotes ?? '',
+      isDownPayment: m.isDownPayment,
     );
 
     final List<String> photos = [];
@@ -949,6 +1094,8 @@ class _ClientMilestoneContent extends StatelessWidget {
           initialReportNote: m.reportNotes ?? '',
           initialUploadedFiles: docs,
           isReadOnly: true,
+          isDownPayment: m.isDownPayment,
+          uploadDate: m.updatedAt,
           onSave:
               (
                 photos,
@@ -957,84 +1104,42 @@ class _ClientMilestoneContent extends StatelessWidget {
                 files,
                 completionPercentage,
               ) async {
-                try {
-                  final supabase = Supabase.instance.client;
-                  await supabase
-                      .from('milestones')
-                      .update({
-                        'status': 'completed',
-                        'payment_status': 'LUNAS',
-                        'report_notes': reportNote.isNotEmpty
-                            ? reportNote
-                            : null,
-                      })
-                      .eq('id', m.id);
-
-                  // Unlock the next milestone
-                  final projectId = m.projectId;
-                  final allMilestones = await supabase
-                      .from('milestones')
-                      .select('id, status')
-                      .eq('project_id', projectId)
-                      .order('due_date', ascending: true);
-
-                  int currentIndex = (allMilestones as List).indexWhere(
-                    (mil) => mil['id'] == m.id,
-                  );
-                  if (currentIndex != -1 &&
-                      currentIndex < allMilestones.length - 1) {
-                    final nextMilestone = allMilestones[currentIndex + 1];
-                    final String nextStatus =
-                        nextMilestone['status']?.toString().toLowerCase() ?? '';
-
-                    if (nextStatus == 'pending' ||
-                        nextStatus == 'belum mulai' ||
-                        nextStatus == 'not started') {
-                      await supabase
-                          .from('milestones')
-                          .update({'status': 'in_progress'})
-                          .eq('id', nextMilestone['id']);
-                    }
-                  }
-
-                  // Check if all milestones are completed to update the project status
-                  bool allDone = true;
-                  for (var mil in allMilestones) {
-                    final mId = mil['id'];
-                    if (mId == m.id) {
-                      // Current one is now completed
-                    } else {
-                      final status =
-                          mil['status']?.toString().toLowerCase() ?? '';
-                      if (status != 'completed' && status != 'selesai') {
-                        allDone = false;
-                      }
-                    }
-                  }
-
-                  if (allDone) {
-                    await supabase
-                        .from('projects')
-                        .update({'status': 'completed'})
-                        .eq('id', projectId);
-                  }
-
-                  if (context.mounted) {
-                    context.read<ClientMilestoneBloc>().add(
-                      LoadClientMilestones(projectId: projectId),
-                    );
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Gagal menyetujui milestone: $e'),
-                        backgroundColor: AppColors.error,
-                      ),
-                    );
-                  }
-                }
+                final phaseNumber = milestones.indexWhere((element) => element.id == m.id) + 1;
+                _navigateToPaymentPage(context, m, phaseNumber);
               },
+          onReject: (reason) async {
+            try {
+              final supabase = Supabase.instance.client;
+              await supabase
+                  .from('milestones')
+                  .update({
+                    'status': 'rejected',
+                    'revision_description': reason,
+                  })
+                  .eq('id', m.id);
+
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Milestone berhasil ditolak'),
+                    backgroundColor: AppColors.success,
+                  ),
+                );
+                context.read<ClientMilestoneBloc>().add(
+                  LoadClientMilestones(projectId: projectId),
+                );
+              }
+            } catch (e) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Gagal menolak milestone: $e'),
+                    backgroundColor: AppColors.error,
+                  ),
+                );
+              }
+            }
+          },
         ),
       ),
     );
@@ -1754,6 +1859,7 @@ class _ClientMilestoneCard extends StatelessWidget {
   final String projectId;
   final String projectLocation;
   final VoidCallback? onApprove;
+  final Function(dynamic)? onApproveProgress;
 
   const _ClientMilestoneCard({
     required this.milestone,
@@ -1763,6 +1869,7 @@ class _ClientMilestoneCard extends StatelessWidget {
     required this.projectLocation,
     this.isLocked = false,
     this.onApprove,
+    this.onApproveProgress,
   });
 
   @override
@@ -1927,7 +2034,7 @@ class _ClientMilestoneCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          'Target: ${milestone.dueDate}',
+                          'Target: ${DateFormatter.formatString(milestone.dueDate)}',
                           style: AppTextStyles.caption.copyWith(
                             color: AppColors.textSecondaryDark,
                             fontSize: 11,
@@ -1958,6 +2065,7 @@ class _ClientMilestoneCard extends StatelessWidget {
                         }).toList();
                       })(),
                     ],
+
                   ],
                 ),
               ),
@@ -2066,30 +2174,10 @@ class _ClientMilestoneCard extends StatelessWidget {
                           initialUploadedFiles: docs,
                           isReadOnly: true,
                           isFromProgress: true,
-                          onSave: (photos, locs, note, files, pct) async {
-                             try {
-                               final supabase = Supabase.instance.client;
-                               final isDummy = progress.title == 'Progres Keseluruhan';
-                               if (isDummy) {
-                                 await supabase.from('milestones').update({
-                                   'payment_status': 'LUNAS',
-                                 }).eq('id', progress.id);
-                               } else {
-                                 await supabase.from('milestone_progresses').update({
-                                   'payment_status': 'LUNAS',
-                                 }).eq('id', progress.id);
-                               }
-                               
-                               if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Progres berhasil disetujui'), backgroundColor: AppColors.success));
-                                  context.read<ClientMilestoneBloc>().add(LoadClientMilestones(projectId: projectId));
-                                  Navigator.pop(context);
-                               }
-                             } catch (e) {
-                               if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal menyetujui progres: $e'), backgroundColor: AppColors.error));
-                               }
-                             }
+                                                    onSave: (photos, locs, note, files, pct) async {
+                            if (onApproveProgress != null) {
+                              onApproveProgress!(progress);
+                            }
                           },
                         ),
                       ),

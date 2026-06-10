@@ -9,6 +9,7 @@ class PaymentRemoteDataSource {
   /// Meminta token pembayaran Midtrans Snap dan URL redirect
   Future<Map<String, dynamic>> initiatePayment({
     required String milestoneId,
+    String? progressId,
     required String projectId,
     required String senderId,
     required double amount,
@@ -26,6 +27,7 @@ class PaymentRemoteDataSource {
       },
       body: jsonEncode({
         'milestone_id': milestoneId,
+        'progress_id': progressId,
         'project_id': projectId,
         'sender_id': senderId,
         'amount': amount,

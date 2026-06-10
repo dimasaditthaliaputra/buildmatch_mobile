@@ -22,6 +22,7 @@ class ClientMilestoneEntity extends Equatable {
   final DateTime updatedAt;
   final double completionPercentage;
   final bool isConstruction;
+  final String paymentStatus;
   final List<ProgressEntity>? progressList;
 
   const ClientMilestoneEntity({
@@ -33,6 +34,7 @@ class ClientMilestoneEntity extends Equatable {
     required this.isDownPayment,
     required this.amountDue,
     required this.status,
+    this.paymentStatus = '',
     this.reportNotes,
     required this.attachmentUrls,
     this.latitude,
@@ -62,6 +64,7 @@ class ClientMilestoneEntity extends Equatable {
         isDownPayment,
         amountDue,
         status,
+        paymentStatus,
         reportNotes,
         attachmentUrls,
         latitude,

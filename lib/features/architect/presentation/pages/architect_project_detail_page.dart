@@ -9,6 +9,8 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 
 import '../../../../../config/injection_container.dart';
 import '../../../../../core/theme/app_colors.dart';
@@ -147,13 +149,65 @@ class ArchitectProjectDetailPage extends StatelessWidget {
       create: (_) =>
           sl<ArchitectProjectDetailBloc>()
             ..add(LoadArchitectProjectDetail(projectId)),
-      child: const _ProjectDetailView(),
+      child: _ArchitectProjectDetailPage(projectId: projectId, isFromRequest: isFromRequest),
     );
   }
 }
 
-class _ProjectDetailView extends StatelessWidget {
-  const _ProjectDetailView();
+class _ArchitectProjectDetailPage extends StatefulWidget {
+  final String projectId;
+  final bool isFromRequest;
+
+  const _ArchitectProjectDetailPage({
+    required this.projectId,
+    required this.isFromRequest,
+  });
+
+  @override
+  State<_ArchitectProjectDetailPage> createState() => _ArchitectProjectDetailPageState();
+}
+
+class _ArchitectProjectDetailPageState extends State<_ArchitectProjectDetailPage> {
+  RealtimeChannel? _projectSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _setupRealtimeSubscription();
+  }
+
+  void _setupRealtimeSubscription() {
+    final supabase = Supabase.instance.client;
+    _projectSubscription = supabase
+        .channel('public:projects:id=${widget.projectId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'projects',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'id',
+            value: widget.projectId,
+          ),
+          callback: (payload) {
+            debugPrint('Realtime architect project update received: ${payload.toString()}');
+            if (mounted) {
+              context.read<ArchitectProjectDetailBloc>().add(
+                LoadArchitectProjectDetail(widget.projectId),
+              );
+            }
+          },
+        );
+    _projectSubscription?.subscribe();
+  }
+
+  @override
+  void dispose() {
+    if (_projectSubscription != null) {
+      Supabase.instance.client.removeChannel(_projectSubscription!);
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -170,7 +224,10 @@ class _ProjectDetailView extends StatelessWidget {
           );
         }
 
-        return _ProjectDetailContent(project: state.project!);
+        return _ArchitectProjectDetailContent(
+          project: state.project!,
+          isFromRequest: widget.isFromRequest,
+        );
       },
     );
   }
