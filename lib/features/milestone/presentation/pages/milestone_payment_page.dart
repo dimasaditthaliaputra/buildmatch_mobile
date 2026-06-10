@@ -37,9 +37,31 @@ class MilestonePaymentPage extends StatefulWidget {
   State<MilestonePaymentPage> createState() => _MilestonePaymentPageState();
 }
 
-class _MilestonePaymentPageState extends State<MilestonePaymentPage> {
+class _MilestonePaymentPageState extends State<MilestonePaymentPage> with WidgetsBindingObserver {
   bool _isLoading = false;
   final PaymentRemoteDataSource _paymentDS = PaymentRemoteDataSource();
+  bool _isPaymentLaunched = false;
+  Uri? _lastPaymentUri;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _isPaymentLaunched) {
+      _isPaymentLaunched = false;
+      _verifyPaymentStatus();
+    }
+  }
 
   Future<void> _processPayment() async {
     final currentUser = Supabase.instance.client.auth.currentUser;
@@ -68,6 +90,7 @@ class _MilestonePaymentPageState extends State<MilestonePaymentPage> {
       final redirectUrl = result['redirect_url'];
       if (redirectUrl != null) {
         final uri = Uri.parse(redirectUrl);
+        _lastPaymentUri = uri;
 
         bool launched = false;
         try {
@@ -87,9 +110,12 @@ class _MilestonePaymentPageState extends State<MilestonePaymentPage> {
           );
         }
 
-        // Tunggu dan verifikasi status pembayaran setelah kembali
+        // Simpan status bahwa pembayaran sudah dimulai
         if (mounted) {
-          _verifyPaymentStatus();
+          setState(() {
+            _isPaymentLaunched = true;
+            _isLoading = false;
+          });
         }
       } else {
         throw Exception('Gagal mendapatkan tautan pembayaran.');

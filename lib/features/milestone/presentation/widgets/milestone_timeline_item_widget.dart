@@ -326,8 +326,9 @@ class _MilestoneTimelineItemWidgetState
 
     final double displayPercent =
         (widget.milestone.status == 'SELESAI' ||
-                widget.milestone.paymentStatus == 'MENUNGGU PEMBAYARAN' ||
-                widget.milestone.paymentStatus == 'MENUNGGU')
+                (!widget.milestone.isConstruction && 
+                 (widget.milestone.paymentStatus == 'MENUNGGU PEMBAYARAN' ||
+                  widget.milestone.paymentStatus == 'MENUNGGU')))
             ? 1.0
             : effectivePercent;
 

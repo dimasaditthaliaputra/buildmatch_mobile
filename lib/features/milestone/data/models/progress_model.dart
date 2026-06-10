@@ -20,11 +20,15 @@ class ProgressModel extends ProgressEntity {
   });
 
   factory ProgressModel.fromJson(Map<String, dynamic> json) {
+    double pct = (json['percentage'] ?? 0.0).toDouble();
+    if (pct > 1.0) {
+      pct = pct / 100.0;
+    }
     return ProgressModel(
       id: json['id'] ?? '',
       title: json['title'] ?? '',
       description: json['description'] ?? '',
-      percentage: (json['percentage'] ?? 0.0).toDouble(),
+      percentage: pct,
       evidencePhotos: List<String>.from(
         json['evidence_photos'] ?? json['evidencePhotos'] ?? [],
       ),

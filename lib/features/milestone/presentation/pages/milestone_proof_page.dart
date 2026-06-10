@@ -1167,7 +1167,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                 if (_uploadedFiles.isNotEmpty) ...[
                   for (int i = 0; i < _uploadedFiles.length; i++)
                     FileUploadWidget(
-                      label: i == 0 ? 'Dokumen Pendukung' : '',
+                      label: '',
                       fileName: _uploadedFiles[i].name,
                       isReadOnly: _isReadOnly,
                       onFileChanged: (fileName) {
@@ -1198,7 +1198,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                   ),
                 ] else ...[
                   FileUploadWidget(
-                    label: 'Dokumen Pendukung',
+                    label: '',
                     fileName: null,
                     isReadOnly: _isReadOnly,
                     onFileChanged: (fileName) {

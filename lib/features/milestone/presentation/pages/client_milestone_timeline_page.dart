@@ -830,6 +830,29 @@ class _TimelineItem extends StatelessWidget {
                           if (milestone.progressList != null &&
                               milestone.progressList!.isNotEmpty) ...[
                             const SizedBox(height: 12),
+                            CustomProgressBar(
+                              percent: milestone.isCompleted
+                                  ? 1.0
+                                  : milestone.completionPercentage,
+                              height: 5,
+                              borderRadius: 8,
+                              backgroundColor: AppColors.surfaceSoft,
+                              progressColor: milestone.isCompleted
+                                  ? AppColors.success
+                                  : AppColors.primary,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              milestone.isCompleted
+                                  ? '100% · Selesai'
+                                  : '${(milestone.completionPercentage * 100).toStringAsFixed(0)}% · Sedang dikerjakan',
+                              style: AppTextStyles.labelSmall.copyWith(
+                                color: AppColors.textDark,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 11,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
                             const Divider(
                               height: 1,
                               color: AppColors.primaryLightGrey,
@@ -1378,6 +1401,147 @@ class _TimelineItem extends StatelessWidget {
         milestone.isCompleted ||
         milestone.paymentStatus.toUpperCase() == 'LUNAS';
 
+    // Calculate progress payment values dynamically for construction milestones
+    int totalPaid = 0;
+    final int totalAmount = milestone.amountDue.toInt();
+
+    if (milestone.isConstruction && milestone.progressList != null) {
+      totalPaid = milestone.progressList!
+          .where((p) => p.parentProgressId == null && p.paymentStatus.toUpperCase() == 'LUNAS')
+          .fold(0, (sum, p) => sum + p.paymentAmount);
+    } else {
+      totalPaid = isPaid ? totalAmount : 0;
+    }
+
+    final int remaining = totalAmount - totalPaid;
+
+    if (milestone.isConstruction) {
+      if (totalPaid > 0) {
+        final bool isFullyPaid = totalPaid >= totalAmount;
+        return Container(
+          width: double.infinity,
+          color: AppColors.successBackground,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppColors.success,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Icon(
+                  LucideIcons.shieldCheck,
+                  color: Colors.white,
+                  size: 16,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Pembayaran Terkonfirmasi',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.success,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      _formatCurrency(totalPaid.toDouble()),
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                        color: AppColors.success,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(
+                          LucideIcons.checkCircle2,
+                          color: AppColors.success,
+                          size: 12,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            isFullyPaid
+                                ? 'Seluruh dana milestone berhasil diterima sistem escrow BuildMatch'
+                                : 'Dana progres terbayar berhasil diterima sistem escrow BuildMatch (Sisa: ${_formatCurrency(remaining.toDouble())})',
+                            style: AppTextStyles.labelSmall.copyWith(
+                              color: AppColors.success,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      } else {
+        // If not paid at all yet
+        return Container(
+          width: double.infinity,
+          color: AppColors.surfaceCream,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Icon(
+                  LucideIcons.banknote,
+                  color: Colors.white,
+                  size: 16,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Termin Pembayaran per Progres',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.primaryDark,
+                      ),
+                    ),
+                    Text(
+                      _formatCurrency(milestone.amountDue),
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              BadgeWidget(
+                text: 'Belum Bayar',
+                textColor: AppColors.primary,
+                backgroundColor: AppColors.surfaceSoft,
+                borderColor: Colors.transparent,
+                fontSize: 10,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              ),
+            ],
+          ),
+        );
+      }
+    }
+
+    // Default for non-construction milestones (stays binary like before)
     if (isPaid) {
       return Container(
         width: double.infinity,
