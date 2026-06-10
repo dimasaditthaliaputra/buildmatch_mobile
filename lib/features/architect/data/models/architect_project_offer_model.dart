@@ -15,13 +15,13 @@ class ArchitectProjectOfferModel extends ArchitectProjectOfferEntity {
 
   factory ArchitectProjectOfferModel.fromJson(Map<String, dynamic> json) {
     return ArchitectProjectOfferModel(
-      id: json['id'] as String? ?? '',
-      projectId: json['project_id'] as String? ?? '',
-      architectId: json['professional_id'] as String? ?? '',
-      budgetMin: num.tryParse(json['budget_min']?.toString() ?? '0')?.toInt() ?? 0,
-      budgetMax: num.tryParse(json['budget_max']?.toString() ?? '0')?.toInt() ?? 0,
-      pesan: json['cover_letter'] as String? ?? '',
-      estimasiWaktu: DateTime.now().add(Duration(days: json['estimated_duration_days'] as int? ?? 0)),
+      id: json['id'] as String,
+      projectId: json['project_id'] as String,
+      architectId: json['professional_id'] as String? ?? json['architect_id'] as String? ?? '',
+      budgetMin: (json['budget_min'] as num?)?.toInt() ?? 0,
+      budgetMax: (json['budget_max'] as num?)?.toInt() ?? 0,
+      pesan: json['cover_letter'] as String? ?? json['pesan'] as String? ?? '',
+      estimasiWaktu: json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now(),
       status: _statusFromString(json['status'] as String? ?? 'pending'),
       createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now(),
     );
@@ -34,20 +34,16 @@ class ArchitectProjectOfferModel extends ArchitectProjectOfferEntity {
       'budget_min': budgetMin,
       'budget_max': budgetMax,
       'cover_letter': pesan,
-      'estimated_duration_days': estimasiWaktu.difference(DateTime.now()).inDays.abs(),
-      'status': status == PenawaranStatus.diterima ? 'accepted' : (status == PenawaranStatus.ditolak ? 'rejected' : 'pending'),
+      'status': status.name,
     };
   }
 
   static PenawaranStatus _statusFromString(String status) {
     switch (status) {
-      case 'accepted':
       case 'diterima':
         return PenawaranStatus.diterima;
-      case 'rejected':
       case 'ditolak':
         return PenawaranStatus.ditolak;
-      case 'pending':
       case 'menunggu':
       default:
         return PenawaranStatus.menunggu;

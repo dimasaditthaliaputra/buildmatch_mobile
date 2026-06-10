@@ -18,6 +18,7 @@ import '../../../../core/widgets/global_skeleton.dart';
 import '../../../../core/widgets/search_bar_widget.dart';
 
 
+
 class ArchitectProjectRequestsPageProvider extends StatelessWidget {
   const ArchitectProjectRequestsPageProvider({super.key});
 
@@ -257,15 +258,15 @@ class _ArchitectProjectRequestsPageState
                   child: ProjectCard(
                     imageUrl: request.imageUrl,
                     onTap: () =>
-                        context.push('/architect-project-detail/${request.id}', extra: true),
+                        context.push('/proyek-detail/${request.id}', extra: true),
                     infoItems: [
                       AppCardInfo(
                         label: 'Rentang Harga',
-                        value: '${request.priceMin} - ${request.priceMax}',
+                        value: '${request.budgetMin} - ${request.budgetMax}',
                       ),
                       AppCardInfo(
                         label: 'Luas Bangunan',
-                        value: request.buildingArea,
+                        value: request.buildingAreaM2,
                       ),
                     ],
                     child: Column(

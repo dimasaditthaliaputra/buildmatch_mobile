@@ -1,35 +1,29 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../domain/entities/Architect_project_detail_entity.dart';
-import '../../domain/entities/architect_project_entity.dart';
+import '../../domain/entities/architect_project_detail_entity.dart';
 
 class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
   const ArchitectProjectDetailModel({
     required super.id,
     required super.title,
     required super.category,
-    required super.location,
     required super.city,
-    required super.rentPriceMin,
-    required super.rentPriceMax,
     required super.buildingArea,
-    required super.imageUrl,
-    super.isNew,
-    super.status,
-    super.projectLatitude,
-    super.projectLongitude,
     required super.buildingHeight,
     required super.startDate,
     required super.endDate,
     required super.budgetMin,
     required super.budgetMax,
     required super.description,
+    required super.imageUrl,
     super.files,
-    super.bidCount,
-    super.avgBid,
-    super.avgWorkDays,
-    required super.client,
-    super.totalNilaiKontrak,
-    super.hasSubmittedBid,
+    required super.mitra,
+    required super.status,
+    super.clientName,
+    super.clientAvatarUrl,
+    super.architect,
+    super.progressPercent,
+    super.completedMilestones,
+    super.totalMilestones,
+    super.timelineStatus,
   });
 
   factory ArchitectProjectDetailModel.fromJson(Map<String, dynamic> json) {
@@ -90,16 +84,8 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
       fallbackImage = 'assets/images/desain_request_residensial.jpg';
     }
 
-    final thumbnailUrl =
-        json['thumbnail_url'] as String? ?? fallbackImage;
-
-    bool isNew = false;
-    if (json['created_at'] != null) {
-      try {
-        final createdAt = DateTime.parse(json['created_at'] as String);
-        isNew = DateTime.now().difference(createdAt).inDays < 3;
-      } catch (_) {}
-    }
+    final rawImage = json['image_url'] as String? ?? '';
+    final imageUrl = rawImage.isNotEmpty ? rawImage : fallbackImage;
 
     final status = _parseStatus(json['status'] as String?);
 
@@ -121,7 +107,7 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
 
     // Parsing Files
     final rawFiles = json['reference_file_urls'] as List?;
-    final List<ProjectFile> files = [];
+    final List<ArchitectProjectFile> files = [];
     if (rawFiles != null) {
       for (final rawFile in rawFiles) {
         if (rawFile is String && rawFile.isNotEmpty) {
@@ -134,110 +120,67 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
               ? extParts.last.toUpperCase()
               : 'PDF';
           files.add(
-            ProjectFile(name: name, type: type, size: '1.5 MB', url: rawFile),
+            ArchitectProjectFile(
+              name: name,
+              type: type,
+              size: '1.5 MB',
+              url: rawFile,
+            ),
           );
         }
       }
     }
 
+    // Client Parsing
     final clientMap = json['client'] as Map<String, dynamic>?;
-    final clientName =
-        clientMap?['full_name'] as String? ??
+    final clientName = clientMap?['full_name'] as String? ??
         clientMap?['username'] as String? ??
         'Klien';
-    final clientLocation = clientMap?['address'] as String? ?? 'Jakarta';
+    final clientAvatarUrl = clientMap?['avatar_url'] as String? ?? '';
 
-    String cleanedClientLoc = clientLocation.trim();
-    if (cleanedClientLoc.contains(' (Lat:')) {
-      cleanedClientLoc = cleanedClientLoc.split(' (Lat:').first.trim();
-    } else if (cleanedClientLoc.contains('(Lat:')) {
-      cleanedClientLoc = cleanedClientLoc.split('(Lat:').first.trim();
-    }
-
-    String clientCity = cleanedClientLoc;
-    if (cleanedClientLoc.contains(',')) {
-      clientCity = cleanedClientLoc.split(',').last.trim();
-    }
-
-    final clientIsVerified = clientMap?['status'] == 'active';
-    final clientId = clientMap?['id']?.toString() ?? '';
-    final client = ProjectClient(
-      id: clientId,
-      name: clientName,
-      avatarColor: 'orange',
-      isVerified: clientIsVerified,
-      location: clientCity,
-      avatarUrl: clientMap?['avatar_url'] as String?,
+    // Mitra Parsing
+    final mitraMap = json['mitra'] as Map<String, dynamic>?;
+    final mitra = ArchitectProjectMitra(
+      id: mitraMap?['id']?.toString() ?? '0',
+      name: mitraMap?['name']?.toString() ?? 'Mitra Belum Ditentukan',
+      role: mitraMap?['role']?.toString() ?? 'Arsitek',
+      isVerified: mitraMap?['is_verified'] == true,
+      location: mitraMap?['location']?.toString() ?? 'Jakarta',
+      avatarUrl: mitraMap?['avatar_url']?.toString() ?? '',
     );
 
-    final bids = json['project_bids'] as List? ?? [];
-    final bidCount = bids.length;
-
-    double totalBudget = 0;
-    double totalDays = 0;
-    int budgetCount = 0;
-    int daysCount = 0;
-
-    for (final bid in bids) {
-      if (bid is Map<String, dynamic>) {
-        final budgetMinBid = num.tryParse(bid['budget_min']?.toString() ?? '');
-        final budgetMaxBid = num.tryParse(bid['budget_max']?.toString() ?? '');
-        final budget = budgetMinBid ?? budgetMaxBid;
-        if (budget != null) {
-          totalBudget += budget;
-          budgetCount++;
-        }
-        final days = num.tryParse(
-          bid['estimated_duration_days']?.toString() ?? '',
-        );
-        if (days != null) {
-          totalDays += days;
-          daysCount++;
-        }
-      }
-    }
-
-    final avgBid = budgetCount > 0
-        ? _formatBudget(totalBudget / budgetCount, includePrefix: false)
-        : '-';
-
-    final avgWorkDays = daysCount > 0
-        ? '${(totalDays / daysCount).round()} Hari'
-        : '-';
-
-    final totalNilaiKontrak = double.tryParse(json['total_nilai_kontrak']?.toString() ?? json['deal_price']?.toString() ?? '0') ?? 0.0;
-    final String? currentUserId = Supabase.instance.client.auth.currentUser?.id;
-    final bool hasSubmittedBid = currentUserId != null && bids.any((bid) =>
-        bid is Map<String, dynamic> &&
-        bid['professional_id']?.toString() == currentUserId);
+    // Insight & Progress Parsing
+    final progressPercent =
+        double.tryParse(json['progress_percent']?.toString() ?? '0') ?? 0.0;
+    final completedMilestones =
+        int.tryParse(json['completed_milestones']?.toString() ?? '0') ?? 0;
+    final totalMilestones =
+        int.tryParse(json['total_milestones']?.toString() ?? '0') ?? 0;
+    final timelineStatus =
+        json['timeline_status']?.toString() ?? 'On Track';
 
     return ArchitectProjectDetailModel(
       id: (json['id'] ?? '').toString(),
       title: title,
       category: category,
-      location: cleanedLoc,
       city: city,
-      projectLatitude: latitude,
-      projectLongitude: longitude,
-      rentPriceMin: budgetMinStr,
-      rentPriceMax: budgetMaxStr,
       buildingArea: buildingAreaStr,
-      imageUrl: thumbnailUrl,
-      isNew: isNew,
-      status: status,
       buildingHeight: buildingHeight,
       startDate: startDate,
       endDate: endDate,
       budgetMin: budgetMinStr,
       budgetMax: budgetMaxStr,
       description: desc,
+      imageUrl: imageUrl,
       files: files,
-      bidCount: bidCount,
-      avgBid: avgBid,
-      avgWorkDays: avgWorkDays,
-      client: client,
-      totalNilaiKontrak: totalNilaiKontrak,
-      hasSubmittedBid: hasSubmittedBid,
+      mitra: mitra,
+      status: status,
+      clientName: clientName,
+      clientAvatarUrl: clientAvatarUrl,
+      progressPercent: progressPercent,
+      completedMilestones: completedMilestones,
+      totalMilestones: totalMilestones,
+      timelineStatus: timelineStatus,
     );
   }
 
@@ -254,22 +197,9 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
 
     final String searchStr = '${title ?? ''} ${description ?? ''}'.toLowerCase();
     final commercialKeywords = [
-      'komersial',
-      'commercial',
-      'kantor',
-      'office',
-      'ruko',
-      'toko',
-      'shop',
-      'kafe',
-      'cafe',
-      'hub',
-      'mall',
-      'gudang',
-      'warehouse',
-      'hotel',
-      'restoran',
-      'restaurant',
+      'komersial', 'commercial', 'kantor', 'office', 'ruko', 'toko',
+      'shop', 'kafe', 'cafe', 'hub', 'mall', 'gudang', 'warehouse',
+      'hotel', 'restoran', 'restaurant',
     ];
 
     for (final keyword in commercialKeywords) {
@@ -281,17 +211,16 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
     return 'RESIDENSIAL';
   }
 
-  static ProjectStatus _parseStatus(String? statusString) {
-    if (statusString == null) return ProjectStatus.offering;
-
+  static String _parseStatus(String? statusString) {
+    if (statusString == null) return 'Offering';
     switch (statusString.toLowerCase()) {
       case 'ongoing':
       case 'in_progress':
-        return ProjectStatus.ongoing;
+        return 'Ongoing';
       case 'offering':
       case 'open_bidding':
       default:
-        return ProjectStatus.offering;
+        return 'Offering';
     }
   }
 
@@ -319,18 +248,8 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
     try {
       final date = DateTime.parse(dateStr);
       final months = [
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'Mei',
-        'Jun',
-        'Jul',
-        'Agt',
-        'Sep',
-        'Okt',
-        'Nov',
-        'Des',
+        'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+        'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des',
       ];
       return '${months[date.month - 1]} ${date.year}';
     } catch (_) {

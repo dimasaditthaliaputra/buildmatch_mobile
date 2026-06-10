@@ -49,10 +49,9 @@ class ArchitectProjectOfferState extends Equatable {
     final minOk = budgetMin != null && budgetMin! > 0;
     final maxOk = budgetMax != null && budgetMax! > 0;
     final rangeOk = minOk && maxOk && budgetMax! >= budgetMin!;
-    final pesanOk = pesan.trim().length >= 10;
     final tanggalOk = estimasiWaktu != null;
 
-    return rangeOk && pesanOk && tanggalOk;
+    return rangeOk && tanggalOk;
   }
 
   bool get isLoading => submitStatus == ProjectOfferSubmitStatus.loading;

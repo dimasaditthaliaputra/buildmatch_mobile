@@ -1,8 +1,7 @@
-import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_offer_entity.dart';
 import 'package:dartz/dartz.dart';
 
 import '../../../../core/error/failures.dart';
-
+import '../entities/architect_project_offer_entity.dart';
 
 abstract class ArchitectProjectOfferRepository {
   Future<Either<Failure, ArchitectProjectOfferEntity>> ajukanPenawaran({

@@ -1,163 +1,184 @@
 import 'package:flutter/material.dart';
+import 'package:buildmatch_mobile/core/theme/app_colors.dart';
+import 'package:buildmatch_mobile/core/theme/app_text_styles.dart';
+
+class AppCardInfo {
+  final String label;
+  final String value;
+
+  const AppCardInfo({
+    required this.label,
+    required this.value,
+  });
+}
 
 class ProjectCard extends StatelessWidget {
-  final String image;
-  final String category;
-  final String location;
-  final String title;
-  final String price;
-  final String area;
+  final String thumbnailUrl; // 🔄 Diubah dari imageUrl agar sesuai konsep thumbnail list
+  final List<AppCardInfo> infoItems;
+  final Widget child;
+  final VoidCallback? onTap;
 
   const ProjectCard({
     super.key,
-    required this.image,
-    required this.category,
-    required this.location,
-    required this.title,
-    required this.price,
-    required this.area,
+    required this.thumbnailUrl, // 🔄 Diubah dari imageUrl
+    required this.infoItems,
+    required this.child,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ── THUMBNAIL ──────────────────────────────────────────────
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(24),
+              ),
+              child: _buildThumbnail(),
+            ),
+
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ── SLOT UNTUK CONTENT (category, location, title) ──
+                  child,
+
+                  // ── INFO BOX (Rentang Harga, Luas Bangunan) ─────────
+                  Row(
+                    children: infoItems
+                        .map(
+                          (info) => Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.only(
+                                right: info == infoItems.last ? 0 : 12,
+                              ),
+                              child: _InfoBox(
+                                title: info.label,
+                                value: info.value,
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // ── BUTTON ──────────────────────────────────────────
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton(
+                      onPressed: onTap,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: Text(
+                        'Lihat Detail',
+                        style: AppTextStyles.bodyMedium.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    );
+  }
 
-          /// IMAGE
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(24),
-            ),
-            child: Image.network(
-              image,
-              height: 180,
-              width: double.infinity,
-              fit: BoxFit.cover,
-            ),
-          ),
+  Widget _buildThumbnail() {
+    // Jika thumbnailUrl kosong atau adalah asset path → pakai asset
+    if (thumbnailUrl.isEmpty || thumbnailUrl.startsWith('assets/')) {
+      return Image.asset(
+        thumbnailUrl.isNotEmpty
+            ? thumbnailUrl
+            : 'assets/images/desain_request.jpg',
+        height: 180,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) {
+          debugPrint('❌ GAGAL MEMUAT ASSET LOKAL: $thumbnailUrl | Error: $error');
+          return _placeholderImage();
+        },
+      );
+    }
 
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+    // Jika thumbnailUrl adalah URL network → pakai Image.network dengan fallback + log error
+    return Image.network(
+      thumbnailUrl,
+      height: 180,
+      width: double.infinity,
+      fit: BoxFit.cover,
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) return child;
+        return _loadingPlaceholder();
+      },
+      errorBuilder: (context, error, stackTrace) {
+        // 👇 LOGGING DIAGNOSTIK UNTUK MELACAK MASALAH SUPABASE / UI-AVATARS
+        debugPrint('==================================================');
+        debugPrint('❌ KARTU GAGAL MEMUAT GAMBAR INTERNET!');
+        debugPrint('🔗 URL TARGET: $thumbnailUrl');
+        debugPrint('💡 ALASAN ERROR: $error');
+        debugPrint('==================================================');
+        
+        return _placeholderImage(); // Menampilkan ikon kamera coret silang daripada layar merah
+      },
+    );
+  }
 
-                /// CATEGORY & LOCATION
-                Row(
-                  children: [
+  Widget _loadingPlaceholder() {
+    return Container(
+      height: 180,
+      width: double.infinity,
+      color: const Color(0xFFFFF1E8),
+      child: const Center(
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          color: AppColors.primary,
+        ),
+      ),
+    );
+  }
 
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF1E8),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        category,
-                        style: const TextStyle(
-                          color: Colors.orange,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(width: 12),
-
-                    const Icon(
-                      Icons.location_on_outlined,
-                      size: 18,
-                      color: Colors.orange,
-                    ),
-
-                    const SizedBox(width: 4),
-
-                    Expanded(
-                      child: Text(
-                        location,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.orange,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-
-                /// TITLE
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-
-                const SizedBox(height: 20),
-
-                /// INFO BOX
-                Row(
-                  children: [
-
-                    Expanded(
-                      child: _InfoBox(
-                        title: "Rentang Harga",
-                        value: price,
-                      ),
-                    ),
-
-                    const SizedBox(width: 12),
-
-                    Expanded(
-                      child: _InfoBox(
-                        title: "Luas Bangunan",
-                        value: area,
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 20),
-
-                /// BUTTON
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed: () {},
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.orange,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                    ),
-                    child: const Text(
-                      "Lihat Detail",
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+  Widget _placeholderImage() {
+    return Container(
+      height: 180,
+      width: double.infinity,
+      color: const Color(0xFFFFF1E8),
+      child: const Center(
+        child: Icon(
+          Icons.image_not_supported_outlined,
+          size: 48,
+          color: AppColors.primary,
+        ),
       ),
     );
   }
@@ -179,29 +200,25 @@ class _InfoBox extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFFFF6F0),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.orange.shade100,
-        ),
+        border: Border.all(color: Colors.orange.shade100),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           Text(
             title,
             style: const TextStyle(
               fontWeight: FontWeight.bold,
-              color: Colors.orange,
+              color: AppColors.primary,
               fontSize: 12,
             ),
           ),
-
           const SizedBox(height: 8),
-
           Text(
             value,
             style: const TextStyle(
               fontWeight: FontWeight.w600,
+              fontSize: 13,
             ),
           ),
         ],

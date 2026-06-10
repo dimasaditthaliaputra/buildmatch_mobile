@@ -8,7 +8,7 @@ class GetArchitectProjectRequests {
 
   GetArchitectProjectRequests(this.repository);
 
-  Future<Either<Failure, List<ArchitectProjectRequestEntity>>> execute() async {
+  Future<Either<Failure, List<ArchitectProjectRequestEntity>>> execute() {
     return repository.getArchitectProjectRequests();
   }
 }
