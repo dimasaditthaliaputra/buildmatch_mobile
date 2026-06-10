@@ -226,6 +226,7 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
             for (int i = 0; i < milestones.length; i++) {
               if (milestones[i].status == 'MENUNGGU' ||
                   milestones[i].status == 'IN PROGRESS' ||
+                  milestones[i].status == 'UNDER REVIEW' ||
                   milestones[i].status == 'REJECTED') {
                 activeMilestone = milestones[i];
                 activeIndex = i;
@@ -297,7 +298,9 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                             if (!isLast) {
                               final nextMilestone = milestones[index + 1];
                               if ((milestone.status == 'MENUNGGU' ||
-                                      milestone.status == 'IN PROGRESS') &&
+                                      milestone.status == 'IN PROGRESS' ||
+                                      milestone.status == 'UNDER REVIEW' ||
+                                      milestone.status == 'REJECTED') &&
                                   nextMilestone.status == 'BELUM MULAI') {
                                 showGradientLine = true;
                               }
