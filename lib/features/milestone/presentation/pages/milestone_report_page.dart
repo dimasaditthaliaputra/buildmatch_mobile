@@ -1,3 +1,4 @@
+import '../../../../core/utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -16,13 +17,11 @@ import '../../data/models/client_milestone_model.dart';
 class ClientMilestoneReportPage extends StatefulWidget {
   final ClientMilestoneEntity milestone;
 
-  const ClientMilestoneReportPage({
-    super.key,
-    required this.milestone,
-  });
+  const ClientMilestoneReportPage({super.key, required this.milestone});
 
   @override
-  State<ClientMilestoneReportPage> createState() => _ClientMilestoneReportPageState();
+  State<ClientMilestoneReportPage> createState() =>
+      _ClientMilestoneReportPageState();
 }
 
 class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
@@ -70,30 +69,21 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Tidak dapat membuka lampiran.'),
-              backgroundColor: AppColors.error,
-            ),
-          );
+          SnackbarUtils.showError('Tidak dapat membuka lampiran.');
         }
       }
     }
   }
 
   Future<void> _openInGoogleMaps(double lat, double lng) async {
-    final googleMapsUrl = 'https://www.google.com/maps/search/?api=1&query=$lat,$lng';
+    final googleMapsUrl =
+        'https://www.google.com/maps/search/?api=1&query=$lat,$lng';
     final uri = Uri.parse(googleMapsUrl);
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Tidak dapat membuka Google Maps.'),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        SnackbarUtils.showError('Tidak dapat membuka Google Maps.');
       }
     }
   }
@@ -123,21 +113,21 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                LucideIcons.alertCircle,
-                size: 64,
-                color: AppColors.error,
-              ),
+              Icon(LucideIcons.alertCircle, size: 64, color: AppColors.error),
               const SizedBox(height: 16),
               Text(
                 'Terjadi Kesalahan',
-                style: AppTextStyles.heading3.copyWith(fontWeight: FontWeight.bold),
+                style: AppTextStyles.heading3.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
                 _errorMessage!,
                 textAlign: TextAlign.center,
-                style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondaryDark),
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textSecondaryDark,
+                ),
               ),
               const SizedBox(height: 24),
               ElevatedButton(
@@ -157,9 +147,11 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
     final m = _milestoneDetails ?? widget.milestone;
 
     // Check if the report detail is completely empty
-    final bool isNotesEmpty = m.reportNotes == null || m.reportNotes!.trim().isEmpty;
+    final bool isNotesEmpty =
+        m.reportNotes == null || m.reportNotes!.trim().isEmpty;
     final bool isAttachmentsEmpty = m.attachmentUrls.isEmpty;
-    final bool isLocationEmpty = m.uploadAddress == null || m.uploadAddress!.trim().isEmpty;
+    final bool isLocationEmpty =
+        m.uploadAddress == null || m.uploadAddress!.trim().isEmpty;
     final bool isCoordinatesEmpty = m.latitude == null || m.longitude == null;
 
     final imageExtensions = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
@@ -173,7 +165,10 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
       return !imageExtensions.contains(ext);
     }).toList();
 
-    if (isNotesEmpty && isAttachmentsEmpty && isLocationEmpty && isCoordinatesEmpty) {
+    if (isNotesEmpty &&
+        isAttachmentsEmpty &&
+        isLocationEmpty &&
+        isCoordinatesEmpty) {
       return const GlobalEmptyState(
         title: 'Belum Ada Detail Laporan',
         message: 'Laporan milestone ini belum diisi atau tidak memiliki data.',
@@ -217,7 +212,10 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
   Widget _buildMilestoneHeaderCard(ClientMilestoneEntity m) {
     String formattedDate = '';
     try {
-      formattedDate = DateFormat('d MMMM yyyy, HH:mm', 'id').format(m.updatedAt.toLocal());
+      formattedDate = DateFormat(
+        'd MMMM yyyy, HH:mm',
+        'id',
+      ).format(m.updatedAt.toLocal());
     } catch (_) {
       formattedDate = m.updatedAt.toLocal().toString();
     }
@@ -233,7 +231,10 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.successBackground,
                   borderRadius: BorderRadius.circular(20),
@@ -248,7 +249,9 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
               ),
               Text(
                 formattedDate,
-                style: AppTextStyles.caption.copyWith(color: AppColors.textSecondaryDark),
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.textSecondaryDark,
+                ),
               ),
             ],
           ),
@@ -263,7 +266,9 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
           const SizedBox(height: 6),
           Text(
             m.description,
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondaryDark),
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.textSecondaryDark,
+            ),
           ),
         ],
       ),
@@ -280,7 +285,11 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
         children: [
           Row(
             children: [
-              Icon(LucideIcons.clipboardList, size: 20, color: AppColors.primary),
+              Icon(
+                LucideIcons.clipboardList,
+                size: 20,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 8),
               Text(
                 'Catatan Laporan',
@@ -313,7 +322,10 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
     );
   }
 
-  Widget _buildEvidencePhotosCard(ClientMilestoneEntity m, List<String> imageUrls) {
+  Widget _buildEvidencePhotosCard(
+    ClientMilestoneEntity m,
+    List<String> imageUrls,
+  ) {
     return GlobalCard(
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.all(16),
@@ -363,14 +375,19 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              AppColors.primary,
+                            ),
                           ),
                         ),
                       );
                     },
                     errorBuilder: (context, error, stackTrace) => Container(
                       color: AppColors.primaryLightGrey,
-                      child: const Icon(LucideIcons.imageOff, color: AppColors.gray),
+                      child: const Icon(
+                        LucideIcons.imageOff,
+                        color: AppColors.gray,
+                      ),
                     ),
                   ),
                 ),
@@ -399,7 +416,11 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
                     height: MediaQuery.of(dialogContext).size.height,
                     fit: BoxFit.contain,
                     errorBuilder: (context, error, stackTrace) => const Center(
-                      child: Icon(LucideIcons.imageOff, color: Colors.white, size: 48),
+                      child: Icon(
+                        LucideIcons.imageOff,
+                        color: Colors.white,
+                        size: 48,
+                      ),
                     ),
                   ),
                 ),
@@ -410,7 +431,11 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
                   child: Padding(
                     padding: const EdgeInsets.all(8.0),
                     child: IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white, size: 28),
+                      icon: const Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 28,
+                      ),
                       onPressed: () => Navigator.of(dialogContext).pop(),
                     ),
                   ),
@@ -423,7 +448,10 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
     );
   }
 
-  Widget _buildSupportingFilesCard(ClientMilestoneEntity m, List<String> documentUrls) {
+  Widget _buildSupportingFilesCard(
+    ClientMilestoneEntity m,
+    List<String> documentUrls,
+  ) {
     return GlobalCard(
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.all(16),
@@ -458,12 +486,15 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
                   : url.split('/').last;
               final decodedName = Uri.decodeComponent(name);
               final extParts = decodedName.split('.');
-              final ext = extParts.length > 1 ? extParts.last.toLowerCase() : '';
+              final ext = extParts.length > 1
+                  ? extParts.last.toLowerCase()
+                  : '';
 
               String displayName = decodedName;
               if (!displayName.startsWith('build_match_')) {
                 final underscoreIndex = displayName.indexOf('_');
-                if (underscoreIndex != -1 && underscoreIndex < displayName.length - 1) {
+                if (underscoreIndex != -1 &&
+                    underscoreIndex < displayName.length - 1) {
                   displayName = displayName.substring(underscoreIndex + 1);
                 }
               }
@@ -489,7 +520,10 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
                 onTap: () => _openAttachment(url),
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.background,
                     borderRadius: BorderRadius.circular(8),
@@ -549,7 +583,8 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
 
   Widget _buildLocationCard(ClientMilestoneEntity m) {
     final bool hasCoordinates = m.latitude != null && m.longitude != null;
-    final String addressText = m.uploadAddress ?? 'Lokasi tidak terdeteksi secara detail.';
+    final String addressText =
+        m.uploadAddress ?? 'Lokasi tidak terdeteksi secara detail.';
 
     return GlobalCard(
       margin: EdgeInsets.zero,
@@ -584,7 +619,10 @@ class _ClientMilestoneReportPageState extends State<ClientMilestoneReportPage> {
             addressText,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textPrimary, height: 1.4),
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.textPrimary,
+              height: 1.4,
+            ),
           ),
         ],
       ),

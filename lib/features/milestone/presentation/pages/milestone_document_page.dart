@@ -1,3 +1,4 @@
+import '../../../../core/utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -18,7 +19,8 @@ class MilestoneDocumentPage extends StatefulWidget {
 
 class _MilestoneDocumentPageState extends State<MilestoneDocumentPage> {
   final TextEditingController _searchController = TextEditingController();
-  final MilestoneDocumentRemoteDataSource _dataSource = MilestoneDocumentRemoteDataSourceImpl();
+  final MilestoneDocumentRemoteDataSource _dataSource =
+      MilestoneDocumentRemoteDataSourceImpl();
 
   List<Map<String, dynamic>> _allDocuments = [];
   bool _isLoading = true;
@@ -53,8 +55,12 @@ class _MilestoneDocumentPageState extends State<MilestoneDocumentPage> {
   @override
   Widget build(BuildContext context) {
     final filteredDocuments = _allDocuments.where((doc) {
-      final titleMatch = doc['title'].toString().toLowerCase().contains(_searchQuery.toLowerCase());
-      final categoryMatch = doc['category'].toString().toLowerCase().contains(_searchQuery.toLowerCase());
+      final titleMatch = doc['title'].toString().toLowerCase().contains(
+        _searchQuery.toLowerCase(),
+      );
+      final categoryMatch = doc['category'].toString().toLowerCase().contains(
+        _searchQuery.toLowerCase(),
+      );
       return titleMatch || categoryMatch;
     }).toList();
 
@@ -70,7 +76,10 @@ class _MilestoneDocumentPageState extends State<MilestoneDocumentPage> {
               children: [
                 Container(
                   color: AppColors.surface,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
                   child: GlobalSkeleton(
                     child: Container(
                       height: 48,
@@ -83,7 +92,10 @@ class _MilestoneDocumentPageState extends State<MilestoneDocumentPage> {
                 ),
                 Expanded(
                   child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 16,
+                    ),
                     itemCount: 5,
                     itemBuilder: (context, index) {
                       return Padding(
@@ -100,7 +112,10 @@ class _MilestoneDocumentPageState extends State<MilestoneDocumentPage> {
                 // Search Section
                 Container(
                   color: AppColors.surface,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
                   child: TextField(
                     controller: _searchController,
                     onChanged: (value) {
@@ -110,10 +125,16 @@ class _MilestoneDocumentPageState extends State<MilestoneDocumentPage> {
                     },
                     decoration: InputDecoration(
                       hintText: 'Cari dokumen...',
-                      prefixIcon: const Icon(Icons.search, color: AppColors.textSecondary),
+                      prefixIcon: const Icon(
+                        Icons.search,
+                        color: AppColors.textSecondary,
+                      ),
                       suffixIcon: _searchQuery.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(Icons.clear, color: AppColors.textSecondary),
+                              icon: const Icon(
+                                Icons.clear,
+                                color: AppColors.textSecondary,
+                              ),
                               onPressed: () {
                                 _searchController.clear();
                                 setState(() {
@@ -123,7 +144,9 @@ class _MilestoneDocumentPageState extends State<MilestoneDocumentPage> {
                             )
                           : null,
                       filled: true,
-                      fillColor: AppColors.primaryLightGrey.withValues(alpha: 0.4),
+                      fillColor: AppColors.primaryLightGrey.withValues(
+                        alpha: 0.4,
+                      ),
                       contentPadding: const EdgeInsets.symmetric(vertical: 12),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -138,7 +161,10 @@ class _MilestoneDocumentPageState extends State<MilestoneDocumentPage> {
                   child: filteredDocuments.isEmpty
                       ? _buildEmptyState()
                       : ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 16,
+                          ),
                           itemCount: filteredDocuments.length,
                           itemBuilder: (context, index) {
                             final doc = filteredDocuments[index];
@@ -175,7 +201,10 @@ class _MilestoneDocumentPageState extends State<MilestoneDocumentPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.primaryLight.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(4),
@@ -208,15 +237,13 @@ class _MilestoneDocumentPageState extends State<MilestoneDocumentPage> {
             ),
           ),
           IconButton(
-            icon: const Icon(LucideIcons.download, color: AppColors.primaryBlack, size: 24),
+            icon: const Icon(
+              LucideIcons.download,
+              color: AppColors.primaryBlack,
+              size: 24,
+            ),
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Mengunduh ${doc['title']}...'),
-                  behavior: SnackBarBehavior.floating,
-                  backgroundColor: AppColors.success,
-                ),
-              );
+              SnackbarUtils.showInfo('Mengunduh ${doc['title']}...');
             },
           ),
         ],

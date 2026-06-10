@@ -1,3 +1,4 @@
+import '../../../../core/utils/snackbar_utils.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -222,12 +223,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
       final size = await image.length();
       if (size > 2 * 1024 * 1024) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Ukuran foto melebihi batas 2MB.'),
-              backgroundColor: AppColors.error,
-            ),
-          );
+          SnackbarUtils.showError('Ukuran foto melebihi batas 2MB.');
         }
         return;
       }
@@ -238,25 +234,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
         _isLocating = true;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Row(
-            children: [
-              SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2,
-                ),
-              ),
-              SizedBox(width: 12),
-              Text('Memperoleh lokasi GPS...'),
-            ],
-          ),
-          duration: Duration(milliseconds: 1500),
-        ),
-      );
+      SnackbarUtils.showInfo('Memperoleh lokasi GPS...');
 
       LocationMetadata coords;
       try {
@@ -265,14 +243,8 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
         final fallback = _getCoordinatesForLocation(widget.projectLocation);
         coords = fallback;
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Gagal mengambil GPS ($e). Menggunakan lokasi default proyek.',
-              ),
-              backgroundColor: Colors.orangeAccent,
-              duration: const Duration(seconds: 3),
-            ),
+          SnackbarUtils.showError(
+            'Gagal mengambil GPS. Menggunakan lokasi default proyek.',
           );
         }
       }
@@ -284,25 +256,14 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
           _isLocating = false;
         });
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Foto bukti berhasil ditambahkan!'),
-            backgroundColor: AppColors.success,
-            duration: Duration(seconds: 2),
-          ),
-        );
+        SnackbarUtils.showSuccess('Foto bukti berhasil ditambahkan!');
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _isLocating = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal mengambil foto: $e'),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        SnackbarUtils.showError('Gagal mengambil foto.');
       }
     }
   }
@@ -327,7 +288,9 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                           photoPath: photo,
                           location:
                               location ??
-                              _getCoordinatesForLocation(widget.projectLocation),
+                              _getCoordinatesForLocation(
+                                widget.projectLocation,
+                              ),
                           isThumbnail: false,
                         ),
                       );
@@ -364,11 +327,8 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                             _localPhotos.remove(photo);
                             _photoLocations.remove(photo);
                           });
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Foto bukti berhasil dihapus'),
-                              duration: Duration(seconds: 2),
-                            ),
+                          SnackbarUtils.showSuccess(
+                            'Foto bukti berhasil dihapus.',
                           );
                         },
                         icon: const Icon(
@@ -421,13 +381,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
         _uploadedFiles,
         _completionPercentage,
       );
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Laporan berhasil disimpan!'),
-          backgroundColor: AppColors.success,
-          duration: Duration(seconds: 2),
-        ),
-      );
+      SnackbarUtils.showSuccess('Laporan berhasil disimpan!');
       Navigator.of(context).pop();
     }
   }
@@ -445,7 +399,9 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
           ),
           title: Text(
             'Alasan Penolakan',
-            style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.bold),
+            style: AppTextStyles.bodyLarge.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -453,18 +409,25 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
             children: [
               Text(
                 'Harap masukkan alasan penolakan milestone ini.',
-                style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary),
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: textController,
                 maxLines: 3,
                 decoration: InputDecoration(
-                  hintText: 'Contoh: Bukti foto buram atau pekerjaan belum sesuai...',
-                  hintStyle: AppTextStyles.bodySmall.copyWith(color: AppColors.textLight),
+                  hintText:
+                      'Contoh: Bukti foto buram atau pekerjaan belum sesuai...',
+                  hintStyle: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textLight,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: AppColors.primaryLightGrey),
+                    borderSide: const BorderSide(
+                      color: AppColors.primaryLightGrey,
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -480,7 +443,9 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
               onPressed: () => Navigator.pop(context),
               child: Text(
                 'Batal',
-                style: AppTextStyles.bodyMedium.copyWith(color: AppColors.textSecondary),
+                style: AppTextStyles.bodyMedium.copyWith(
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
             MainButton(
@@ -493,12 +458,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
               onPressed: () {
                 final reason = textController.text.trim();
                 if (reason.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Alasan penolakan wajib diisi'),
-                      backgroundColor: AppColors.error,
-                    ),
-                  );
+                  SnackbarUtils.showError('Alasan penolakan wajib diisi');
                   return;
                 }
                 Navigator.pop(context);
@@ -523,7 +483,9 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
 
   Widget _buildDocumentItem(PlatformFile file) {
     final extension = file.name.split('.').last.toUpperCase();
-    final sizeText = file.size > 0 ? '${(file.size / (1024 * 1024)).toStringAsFixed(1)} MB' : '';
+    final sizeText = file.size > 0
+        ? '${(file.size / (1024 * 1024)).toStringAsFixed(1)} MB'
+        : '';
     final subtitle = sizeText.isNotEmpty ? '$extension • $sizeText' : extension;
 
     return GlobalCard(
@@ -575,7 +537,10 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
             OutlinedButton(
               onPressed: () => _launchURL(file.path!),
               style: OutlinedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 side: const BorderSide(color: AppColors.primary),
@@ -593,7 +558,10 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
               onPressed: () => _launchURL(file.path!),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 elevation: 0,
@@ -657,30 +625,36 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
     final Color statusColor = isSelesai
         ? AppColors.success
         : isMenunggu
-            ? AppColors.textOrangeSecondary
-            : isRejected
-                ? AppColors.error
-                : AppColors.textLight;
+        ? AppColors.textOrangeSecondary
+        : isRejected
+        ? AppColors.error
+        : AppColors.textLight;
 
     final Color statusBgColor = isSelesai
         ? AppColors.successBackground
         : isMenunggu
-            ? AppColors.surfaceCream
-            : isRejected
-                ? AppColors.error.withOpacity(0.1)
-                : AppColors.primaryUltraGrey;
+        ? AppColors.surfaceCream
+        : isRejected
+        ? AppColors.error.withOpacity(0.1)
+        : AppColors.primaryUltraGrey;
 
     final String label = isSelesai
         ? 'SELESAI'
         : isMenunggu
-            ? 'MENUNGGU REVIEW'
-            : isRejected
-                ? 'DITOLAK'
-                : 'PENDING';
+        ? 'MENUNGGU REVIEW'
+        : isRejected
+        ? 'DITOLAK'
+        : 'PENDING';
 
-    final double? lat = widget.milestone.latitude ?? (double.tryParse(_photoLocations.values.firstOrNull?.latitude ?? ''));
-    final double? lng = widget.milestone.longitude ?? (double.tryParse(_photoLocations.values.firstOrNull?.longitude ?? ''));
-    final String? address = widget.milestone.uploadAddress ?? _photoLocations.values.firstOrNull?.jalan;
+    final double? lat =
+        widget.milestone.latitude ??
+        (double.tryParse(_photoLocations.values.firstOrNull?.latitude ?? ''));
+    final double? lng =
+        widget.milestone.longitude ??
+        (double.tryParse(_photoLocations.values.firstOrNull?.longitude ?? ''));
+    final String? address =
+        widget.milestone.uploadAddress ??
+        _photoLocations.values.firstOrNull?.jalan;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -971,11 +945,15 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                             _photoLocations[_localPhotos.first],
                           ),
                           child: Container(
-                            margin: EdgeInsets.only(bottom: context.heightPct(0.02)),
+                            margin: EdgeInsets.only(
+                              bottom: context.heightPct(0.02),
+                            ),
                             width: double.infinity,
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.primaryLightGrey),
+                              border: Border.all(
+                                color: AppColors.primaryLightGrey,
+                              ),
                             ),
                             clipBehavior: Clip.antiAlias,
                             child: AspectRatio(
@@ -998,14 +976,18 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                         pairs.add(
                           _localPhotos.sublist(
                             i,
-                            i + 2 > _localPhotos.length ? _localPhotos.length : i + 2,
+                            i + 2 > _localPhotos.length
+                                ? _localPhotos.length
+                                : i + 2,
                           ),
                         );
                       }
 
                       return pairs.map((pair) {
                         return Padding(
-                          padding: EdgeInsets.only(bottom: context.heightPct(0.015)),
+                          padding: EdgeInsets.only(
+                            bottom: context.heightPct(0.015),
+                          ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -1020,8 +1002,12 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                                       ),
                                       child: Container(
                                         decoration: BoxDecoration(
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(color: AppColors.primaryLightGrey),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          border: Border.all(
+                                            color: AppColors.primaryLightGrey,
+                                          ),
                                         ),
                                         clipBehavior: Clip.antiAlias,
                                         child: AspectRatio(
@@ -1050,15 +1036,20 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                                             ),
                                             child: Container(
                                               decoration: BoxDecoration(
-                                                borderRadius: BorderRadius.circular(12),
-                                                border: Border.all(color: AppColors.primaryLightGrey),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                                border: Border.all(
+                                                  color: AppColors
+                                                      .primaryLightGrey,
+                                                ),
                                               ),
                                               clipBehavior: Clip.antiAlias,
                                               child: AspectRatio(
                                                 aspectRatio: ratio,
                                                 child: PhotoWithLocationOverlayWidget(
                                                   photoPath: pair[1],
-                                                  location: _photoLocations[pair[1]],
+                                                  location:
+                                                      _photoLocations[pair[1]],
                                                   isThumbnail: false,
                                                 ),
                                               ),
@@ -1082,7 +1073,8 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       ..._localPhotos.map((photo) {
-                        final LocationMetadata? location = _photoLocations[photo];
+                        final LocationMetadata? location =
+                            _photoLocations[photo];
                         return PhotoWithLocationOverlayWidget(
                           photoPath: photo,
                           location: location,
@@ -1213,7 +1205,11 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                       if (fileName != null) {
                         setState(() {
                           _uploadedFiles.add(
-                            PlatformFile(name: fileName, size: 1258291, path: null),
+                            PlatformFile(
+                              name: fileName,
+                              size: 1258291,
+                              path: null,
+                            ),
                           );
                         });
                       }
@@ -1255,7 +1251,8 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
             else ...[
               GlobalTextField(
                 controller: _noteController,
-                hintText: 'Tuliskan catatan kemajuan progres pekerjaan atau kendala di sini...',
+                hintText:
+                    'Tuliskan catatan kemajuan progres pekerjaan atau kendala di sini...',
                 maxLines: 4,
                 enabled: true,
                 fillColor: AppColors.primaryLightGrey.withOpacity(0.4),
@@ -1329,11 +1326,14 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                         options: MapOptions(
                           initialCenter: LatLng(lat, lng),
                           initialZoom: 15.0,
-                          interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+                          interactionOptions: const InteractionOptions(
+                            flags: InteractiveFlag.none,
+                          ),
                         ),
                         children: [
                           TileLayer(
-                            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                            urlTemplate:
+                                'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                             userAgentPackageName: 'com.buildmatch.app',
                           ),
                           MarkerLayer(
@@ -1360,7 +1360,8 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
           ],
         ),
       ),
-      bottomNavigationBar: (!_isReadOnly ||
+      bottomNavigationBar:
+          (!_isReadOnly ||
               (_isReadOnly &&
                   (widget.milestone.status == 'MENUNGGU' ||
                       widget.milestone.status == 'under_review')))
@@ -1392,37 +1393,39 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                       onPressed: _onSavePressed,
                     )
                   : (widget.onReject != null
-                      ? Row(
-                          children: [
-                            Expanded(
-                              child: _buildSecondaryButton(
-                                text: 'Tolak',
-                                onPressed: _onRejectPressed,
+                        ? Row(
+                            children: [
+                              Expanded(
+                                child: _buildSecondaryButton(
+                                  text: 'Tolak',
+                                  onPressed: _onRejectPressed,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: MainButton(
-                                text: 'Setujui',
-                                backgroundColor: AppColors.primary,
-                                borderRadius: 8,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                onPressed: _onSavePressed,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: MainButton(
+                                  text: 'Setujui',
+                                  backgroundColor: AppColors.primary,
+                                  borderRadius: 8,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 14,
+                                  ),
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  onPressed: _onSavePressed,
+                                ),
                               ),
-                            ),
-                          ],
-                        )
-                      : MainButton(
-                          text: 'Setujui',
-                          backgroundColor: AppColors.primary,
-                          borderRadius: 8,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          onPressed: _onSavePressed,
-                        )),
+                            ],
+                          )
+                        : MainButton(
+                            text: 'Setujui',
+                            backgroundColor: AppColors.primary,
+                            borderRadius: 8,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            onPressed: _onSavePressed,
+                          )),
             )
           : null,
     );
@@ -1452,14 +1455,17 @@ class _AspectRatioImageState extends State<AspectRatioImage> {
     try {
       ImageProvider provider;
       final bool isAsset = widget.url.startsWith('assets/');
-      final bool isNetwork = widget.url.startsWith('http://') || widget.url.startsWith('https://');
-      
+      final bool isNetwork =
+          widget.url.startsWith('http://') || widget.url.startsWith('https://');
+
       String finalPath = widget.url;
       bool finalIsNetwork = isNetwork;
-      
+
       if (!isAsset && !isNetwork && !widget.url.startsWith('/')) {
         try {
-          finalPath = Supabase.instance.client.storage.from('storage_public').getPublicUrl(widget.url);
+          finalPath = Supabase.instance.client.storage
+              .from('storage_public')
+              .getPublicUrl(widget.url);
           finalIsNetwork = true;
         } catch (e) {
           debugPrint('Error getting public URL in AspectRatioImage: $e');
@@ -1474,20 +1480,22 @@ class _AspectRatioImageState extends State<AspectRatioImage> {
         provider = FileImage(File(finalPath));
       }
 
-      provider.resolve(const ImageConfiguration()).addListener(
-        ImageStreamListener(
-          (ImageInfo info, bool _) {
-            if (mounted) {
-              setState(() {
-                _aspectRatio = info.image.width / info.image.height;
-              });
-            }
-          },
-          onError: (exception, stackTrace) {
-            debugPrint('Error loading image size: $exception');
-          },
-        ),
-      );
+      provider
+          .resolve(const ImageConfiguration())
+          .addListener(
+            ImageStreamListener(
+              (ImageInfo info, bool _) {
+                if (mounted) {
+                  setState(() {
+                    _aspectRatio = info.image.width / info.image.height;
+                  });
+                }
+              },
+              onError: (exception, stackTrace) {
+                debugPrint('Error loading image size: $exception');
+              },
+            ),
+          );
     } catch (e) {
       debugPrint('Error in _resolveAspectRatio: $e');
     }

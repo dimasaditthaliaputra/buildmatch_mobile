@@ -1,3 +1,4 @@
+import '../../../../core/utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -43,12 +44,7 @@ class _MilestonePaymentPageState extends State<MilestonePaymentPage> {
   Future<void> _processPayment() async {
     final currentUser = Supabase.instance.client.auth.currentUser;
     if (currentUser == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sesi tidak valid. Silakan login kembali.'),
-          backgroundColor: AppColors.error,
-        ),
-      );
+      SnackbarUtils.showError('Sesi tidak valid. Silakan login kembali.');
       return;
     }
 
@@ -72,30 +68,23 @@ class _MilestonePaymentPageState extends State<MilestonePaymentPage> {
       final redirectUrl = result['redirect_url'];
       if (redirectUrl != null) {
         final uri = Uri.parse(redirectUrl);
-        
+
         bool launched = false;
         try {
-          launched = await launchUrl(
-            uri,
-            mode: LaunchMode.inAppBrowserView,
-          );
+          launched = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
         } catch (_) {
-          launched = await launchUrl(
-            uri,
-            mode: LaunchMode.externalApplication,
-          );
+          launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
         }
 
         // Jika tidak berhasil terbuka dengan in-app, paksa dengan browser eksternal
         if (!launched) {
-          launched = await launchUrl(
-            uri,
-            mode: LaunchMode.externalApplication,
-          );
+          launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
         }
 
         if (!launched) {
-          throw Exception('Tidak dapat membuka halaman pembayaran di perangkat Anda.');
+          throw Exception(
+            'Tidak dapat membuka halaman pembayaran di perangkat Anda.',
+          );
         }
 
         // Tunggu dan verifikasi status pembayaran setelah kembali
@@ -110,18 +99,8 @@ class _MilestonePaymentPageState extends State<MilestonePaymentPage> {
         setState(() {
           _isLoading = false;
         });
-        showDialog(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Pembayaran Gagal'),
-            content: Text(e.toString().replaceAll('Exception: ', '')),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Tutup'),
-              ),
-            ],
-          ),
+        SnackbarUtils.showError(
+          'Gagal memproses pembayaran. Silakan coba lagi.',
         );
       }
     }
@@ -147,7 +126,8 @@ class _MilestonePaymentPageState extends State<MilestonePaymentPage> {
               .maybeSingle();
 
           if (response != null) {
-            final paymentStatus = response['payment_status']?.toString().toUpperCase() ?? '';
+            final paymentStatus =
+                response['payment_status']?.toString().toUpperCase() ?? '';
             if (paymentStatus == 'LUNAS') {
               isPaid = true;
               break;
@@ -161,7 +141,8 @@ class _MilestonePaymentPageState extends State<MilestonePaymentPage> {
               .maybeSingle();
 
           if (response != null) {
-            final paymentStatus = response['payment_status']?.toString().toUpperCase() ?? '';
+            final paymentStatus =
+                response['payment_status']?.toString().toUpperCase() ?? '';
             if (paymentStatus == 'LUNAS' || paymentStatus == 'SUCCESS') {
               isPaid = true;
               break;
@@ -199,14 +180,8 @@ class _MilestonePaymentPageState extends State<MilestonePaymentPage> {
         );
       } else {
         // Tampilkan pesan bahwa pembayaran masih diproses
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Pembayaran Anda sedang diproses. Mohon periksa status timeline secara berkala.',
-            ),
-            behavior: SnackBarBehavior.floating,
-            backgroundColor: AppColors.primary,
-          ),
+        SnackbarUtils.showInfo(
+          'Pembayaran Anda sedang diproses. Mohon periksa status timeline secara berkala.',
         );
         Navigator.pop(context, true); // Kembali dengan flag untuk refresh
       }
@@ -239,9 +214,14 @@ class _MilestonePaymentPageState extends State<MilestonePaymentPage> {
                 // 1. Project & Contractor Info Card
                 GlobalCard(
                   margin: EdgeInsets.zero,
-                  padding: EdgeInsets.symmetric(horizontal: ds(20), vertical: ds(20)),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: ds(20),
+                    vertical: ds(20),
+                  ),
                   borderRadius: ds(16),
-                  backgroundColor: const Color(0xFFFFF2E2), // Warm light peach/cream background
+                  backgroundColor: const Color(
+                    0xFFFFF2E2,
+                  ), // Warm light peach/cream background
                   borderColor: AppColors.surfaceSoft,
                   child: Row(
                     children: [
@@ -312,9 +292,14 @@ class _MilestonePaymentPageState extends State<MilestonePaymentPage> {
                 // 3. Total Pembayaran Card (Focal Point)
                 GlobalCard(
                   margin: EdgeInsets.zero,
-                  padding: EdgeInsets.symmetric(vertical: ds(24), horizontal: ds(16)),
+                  padding: EdgeInsets.symmetric(
+                    vertical: ds(24),
+                    horizontal: ds(16),
+                  ),
                   borderRadius: ds(16),
-                  backgroundColor: const Color(0xFFFFF2E2), // Very soft cream background
+                  backgroundColor: const Color(
+                    0xFFFFF2E2,
+                  ), // Very soft cream background
                   borderColor: AppColors.surfaceSoft,
                   child: Column(
                     children: [
@@ -388,7 +373,9 @@ class _MilestonePaymentPageState extends State<MilestonePaymentPage> {
                               vertical: ds(6),
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.primaryLight.withValues(alpha: 0.2),
+                              color: AppColors.primaryLight.withValues(
+                                alpha: 0.2,
+                              ),
                               borderRadius: BorderRadius.circular(ds(8)),
                             ),
                             child: Text(
@@ -404,7 +391,9 @@ class _MilestonePaymentPageState extends State<MilestonePaymentPage> {
                       ),
                       SizedBox(height: ds(16)),
                       Text(
-                        widget.progress != null ? widget.progress!.title : widget.milestone.title,
+                        widget.progress != null
+                            ? widget.progress!.title
+                            : widget.milestone.title,
                         style: AppTextStyles.heading2.copyWith(
                           fontWeight: FontWeight.w800,
                           color: AppColors.textPrimary,
@@ -413,7 +402,9 @@ class _MilestonePaymentPageState extends State<MilestonePaymentPage> {
                       ),
                       SizedBox(height: ds(8)),
                       Text(
-                        widget.progress != null ? (widget.progress!.description ?? '') : widget.milestone.description,
+                        widget.progress != null
+                            ? (widget.progress!.description ?? '')
+                            : widget.milestone.description,
                         style: AppTextStyles.bodyMedium.copyWith(
                           color: AppColors.textSecondaryDark,
                           height: 1.5,
@@ -544,14 +535,18 @@ class _SlideToPayButtonState extends State<SlideToPayButton> {
         final double buttonWidth = ds(52);
         final double buttonHeight = ds(52);
         final double containerHeight = ds(60);
-        final double maxDrag = constraints.maxWidth - buttonWidth - 8; // 8 is padding (4 left + 4 right)
-        
+        final double maxDrag =
+            constraints.maxWidth -
+            buttonWidth -
+            8; // 8 is padding (4 left + 4 right)
+
         return GestureDetector(
           onHorizontalDragStart: (details) {
             if (_isFinished) return;
             final double localX = details.localPosition.dx;
             // Hanya izinkan drag jika sentuhan dimulai di area sekitar tombol slider handle saat ini
-            if (localX >= _dragPosition && localX <= _dragPosition + buttonWidth + ds(20)) {
+            if (localX >= _dragPosition &&
+                localX <= _dragPosition + buttonWidth + ds(20)) {
               _isDragging = true;
             } else {
               _isDragging = false;
@@ -560,7 +555,10 @@ class _SlideToPayButtonState extends State<SlideToPayButton> {
           onHorizontalDragUpdate: (details) {
             if (_isFinished || !_isDragging) return;
             setState(() {
-              _dragPosition = (_dragPosition + details.delta.dx).clamp(0.0, maxDrag);
+              _dragPosition = (_dragPosition + details.delta.dx).clamp(
+                0.0,
+                maxDrag,
+              );
             });
           },
           onHorizontalDragEnd: (details) {
@@ -572,7 +570,7 @@ class _SlideToPayButtonState extends State<SlideToPayButton> {
                 _isFinished = true;
               });
               widget.onSwipeSuccess();
-              
+
               // Reset otomatis setelah beberapa detik jika tidak berpindah halaman
               Future.delayed(const Duration(seconds: 4), () {
                 if (mounted) {
@@ -629,8 +627,12 @@ class _SlideToPayButtonState extends State<SlideToPayButton> {
                         borderRadius: BorderRadius.only(
                           topLeft: Radius.circular(ds(30)),
                           bottomLeft: Radius.circular(ds(30)),
-                          topRight: _dragPosition >= maxDrag ? Radius.circular(ds(30)) : Radius.zero,
-                          bottomRight: _dragPosition >= maxDrag ? Radius.circular(ds(30)) : Radius.zero,
+                          topRight: _dragPosition >= maxDrag
+                              ? Radius.circular(ds(30))
+                              : Radius.zero,
+                          bottomRight: _dragPosition >= maxDrag
+                              ? Radius.circular(ds(30))
+                              : Radius.zero,
                         ),
                       ),
                     ),

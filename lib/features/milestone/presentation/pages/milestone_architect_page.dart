@@ -168,7 +168,9 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                 );
               } else {
                 String newStatus = m.status;
-                if (computedMilestones.isEmpty && m.isDp && (m.status == 'BELUM MULAI' || m.status == 'MENUNGGU')) {
+                if (computedMilestones.isEmpty &&
+                    m.isDp &&
+                    (m.status == 'BELUM MULAI' || m.status == 'MENUNGGU')) {
                   newStatus = 'UNDER REVIEW';
                 } else if (m.status == 'BELUM MULAI') {
                   newStatus = 'MENUNGGU';
@@ -381,7 +383,8 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                                       (revisionProgressId, parentProgressId) {
                                         context.read<MilestoneArchitectBloc>().add(
                                           MarkProgressRevisionCompletedArchitect(
-                                            revisionProgressId: revisionProgressId,
+                                            revisionProgressId:
+                                                revisionProgressId,
                                             parentProgressId: parentProgressId,
                                             projectId: widget.project?.id,
                                           ),
@@ -389,52 +392,96 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                                       },
                                 ),
                                 ...allMilestones
-                                    .where((rev) => rev.parentMilestoneId == milestone.id)
+                                    .where(
+                                      (rev) =>
+                                          rev.parentMilestoneId == milestone.id,
+                                    )
                                     .map((revision) {
-                                  return Padding(
-                                    padding: const EdgeInsets.only(left: 42, bottom: 24),
-                                    child: RevisionRequestCard(
-                                      title: 'Revisi Diminta Klien',
-                                      description: revision.revisionDescription?.isNotEmpty == true
-                                          ? revision.revisionDescription!
-                                          : 'Klien meminta revisi, tetapi deskripsi revisi belum tersedia.',
-                                      isRejected: revision.status == 'REJECTED' || revision.status == 'rejected',
-                                      onChatPressed: () async {
-                                        try {
-                                          final currentUserId = Supabase.instance.client.auth.currentUser?.id ?? '';
-                                          final getOrCreateChatRoomUseCase = sl<GetOrCreateChatRoomUseCase>();
-                                          final room = await getOrCreateChatRoomUseCase(
-                                            clientId: widget.project?.clientId ?? '',
-                                            professionalId: currentUserId,
-                                            projectId: widget.project?.id ?? '',
-                                          );
-                                          if (context.mounted) {
-                                            context.pushNamed(
-                                              'room-chat',
-                                              pathParameters: {'roomId': room.id},
-                                              extra: room,
-                                            );
-                                          }
-                                        } catch (e) {
-                                          if (context.mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              SnackBar(content: Text('Gagal membuka chat: $e')),
-                                            );
-                                          }
-                                        }
-                                      },
-                                      onRevisionCompleted: () {
-                                        context.read<MilestoneArchitectBloc>().add(
-                                          MarkMilestoneRevisionCompletedArchitect(
-                                            revisionMilestoneId: revision.id,
-                                            parentMilestoneId: milestone.id,
-                                            projectId: widget.project?.id,
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  );
-                                }).toList(),
+                                      return Padding(
+                                        padding: const EdgeInsets.only(
+                                          left: 42,
+                                          bottom: 24,
+                                        ),
+                                        child: RevisionRequestCard(
+                                          title: 'Revisi Diminta Klien',
+                                          description:
+                                              revision
+                                                      .revisionDescription
+                                                      ?.isNotEmpty ==
+                                                  true
+                                              ? revision.revisionDescription!
+                                              : 'Klien meminta revisi, tetapi deskripsi revisi belum tersedia.',
+                                          isRejected:
+                                              revision.status == 'REJECTED' ||
+                                              revision.status == 'rejected',
+                                          onChatPressed: () async {
+                                            try {
+                                              final currentUserId =
+                                                  Supabase
+                                                      .instance
+                                                      .client
+                                                      .auth
+                                                      .currentUser
+                                                      ?.id ??
+                                                  '';
+                                              final getOrCreateChatRoomUseCase =
+                                                  sl<
+                                                    GetOrCreateChatRoomUseCase
+                                                  >();
+                                              final room =
+                                                  await getOrCreateChatRoomUseCase(
+                                                    clientId:
+                                                        widget
+                                                            .project
+                                                            ?.clientId ??
+                                                        '',
+                                                    professionalId:
+                                                        currentUserId,
+                                                    projectId:
+                                                        widget.project?.id ??
+                                                        '',
+                                                  );
+                                              if (context.mounted) {
+                                                context.pushNamed(
+                                                  'room-chat',
+                                                  pathParameters: {
+                                                    'roomId': room.id,
+                                                  },
+                                                  extra: room,
+                                                );
+                                              }
+                                            } catch (e) {
+                                              if (context.mounted) {
+                                                ScaffoldMessenger.of(
+                                                  context,
+                                                ).showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      'Gagal membuka chat: $e',
+                                                    ),
+                                                  ),
+                                                );
+                                              }
+                                            }
+                                          },
+                                          onRevisionCompleted: () {
+                                            context
+                                                .read<MilestoneArchitectBloc>()
+                                                .add(
+                                                  MarkMilestoneRevisionCompletedArchitect(
+                                                    revisionMilestoneId:
+                                                        revision.id,
+                                                    parentMilestoneId:
+                                                        milestone.id,
+                                                    projectId:
+                                                        widget.project?.id,
+                                                  ),
+                                                );
+                                          },
+                                        ),
+                                      );
+                                    })
+                                    .toList(),
                               ],
                             );
                           },

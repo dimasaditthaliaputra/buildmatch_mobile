@@ -101,7 +101,9 @@ class _ClientMilestonePageState extends State<ClientMilestonePage> {
             value: widget.projectId,
           ),
           callback: (payload) {
-            debugPrint('Realtime milestone update received: ${payload.toString()}');
+            debugPrint(
+              'Realtime milestone update received: ${payload.toString()}',
+            );
             if (mounted) {
               context.read<ClientMilestoneBloc>().add(
                 LoadClientMilestones(projectId: widget.projectId),
@@ -196,86 +198,91 @@ class _ClientMilestoneSkeleton extends StatelessWidget {
         top: false,
         child: SingleChildScrollView(
           child: Column(
-          children: [
-            Container(
-              color: AppColors.primary,
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  GlobalSkeleton.text(width: 80, height: 24, borderRadius: 12),
-                  const SizedBox(height: 12),
-                  GlobalSkeleton.text(width: 200, height: 28),
-                  const SizedBox(height: 6),
-                  GlobalSkeleton.text(width: 140, height: 16),
-                ],
-              ),
-            ),
-            Container(
-              color: AppColors.surface,
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      GlobalSkeleton.text(width: 160, height: 14),
-                      GlobalSkeleton.text(width: 50, height: 28),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  GlobalSkeleton(
-                    width: double.infinity,
-                    height: 8,
-                    borderRadius: 4,
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GlobalSkeleton(height: 64, borderRadius: 8),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: GlobalSkeleton(height: 64, borderRadius: 8),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: GlobalSkeleton(height: 64, borderRadius: 8),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      GlobalSkeleton.text(width: 140, height: 20),
-                      GlobalSkeleton.text(width: 100, height: 14),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  ...List.generate(
-                    3,
-                    (i) => Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: GlobalSkeleton.card(height: 100),
+            children: [
+              Container(
+                color: AppColors.primary,
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    GlobalSkeleton.text(
+                      width: 80,
+                      height: 24,
+                      borderRadius: 12,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 12),
+                    GlobalSkeleton.text(width: 200, height: 28),
+                    const SizedBox(height: 6),
+                    GlobalSkeleton.text(width: 140, height: 16),
+                  ],
+                ),
               ),
-            ),
-          ],
+              Container(
+                color: AppColors.surface,
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        GlobalSkeleton.text(width: 160, height: 14),
+                        GlobalSkeleton.text(width: 50, height: 28),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    GlobalSkeleton(
+                      width: double.infinity,
+                      height: 8,
+                      borderRadius: 4,
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GlobalSkeleton(height: 64, borderRadius: 8),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: GlobalSkeleton(height: 64, borderRadius: 8),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: GlobalSkeleton(height: 64, borderRadius: 8),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        GlobalSkeleton.text(width: 140, height: 20),
+                        GlobalSkeleton.text(width: 100, height: 14),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    ...List.generate(
+                      3,
+                      (i) => Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: GlobalSkeleton.card(height: 100),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
-    ),);
+    );
   }
 }
 
@@ -315,52 +322,57 @@ class _ClientMilestoneError extends StatelessWidget {
         top: false,
         child: Center(
           child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: AppColors.surfacePale,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.surfaceCream, width: 2),
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfacePale,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.surfaceCream, width: 2),
+                  ),
+                  child: Icon(
+                    isNotFound
+                        ? Icons.search_off_outlined
+                        : LucideIcons.wifiOff,
+                    size: 72,
+                    color: AppColors.primary,
+                  ),
                 ),
-                child: Icon(
-                  isNotFound ? Icons.search_off_outlined : LucideIcons.wifiOff,
-                  size: 72,
-                  color: AppColors.primary,
+                const SizedBox(height: 24),
+                Text(
+                  isNotFound ? 'Project tidak ditemukan' : 'Gagal Memuat Data',
+                  style: AppTextStyles.heading2.copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                isNotFound ? 'Project tidak ditemukan' : 'Gagal Memuat Data',
-                style: AppTextStyles.heading2.copyWith(
-                  color: AppColors.textPrimary,
+                const SizedBox(height: 12),
+                Text(
+                  isNotFound
+                      ? 'Project yang Anda cari tidak dapat ditemukan atau tidak memiliki data.'
+                      : message,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.textSecondaryDark,
+                    height: 1.5,
+                  ),
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                isNotFound
-                    ? 'Project yang Anda cari tidak dapat ditemukan atau tidak memiliki data.'
-                    : message,
-                textAlign: TextAlign.center,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondaryDark,
-                  height: 1.5,
+                const SizedBox(height: 24),
+                MainButton(
+                  text: isNotFound ? 'Kembali' : 'Coba Lagi',
+                  onPressed: isNotFound
+                      ? () => Navigator.pop(context)
+                      : onRetry,
                 ),
-              ),
-              const SizedBox(height: 24),
-              MainButton(
-                text: isNotFound ? 'Kembali' : 'Coba Lagi',
-                onPressed: isNotFound ? () => Navigator.pop(context) : onRetry,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
-    ),);
+    );
   }
 }
 
@@ -426,13 +438,13 @@ class _ClientMilestoneContent extends StatelessWidget {
           backgroundColor: AppColors.surface,
           onRefresh: () async {
             context.read<ClientMilestoneBloc>().add(
-                  LoadClientMilestones(projectId: projectId),
-                );
+              LoadClientMilestones(projectId: projectId),
+            );
             await context.read<ClientMilestoneBloc>().stream.firstWhere(
-                  (state) =>
-                      state is ClientMilestoneLoaded ||
-                      state is ClientMilestoneError,
-                );
+              (state) =>
+                  state is ClientMilestoneLoaded ||
+                  state is ClientMilestoneError,
+            );
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -888,7 +900,8 @@ class _ClientMilestoneContent extends StatelessWidget {
         if (milestones.isNotEmpty)
           GestureDetector(
             onTap: () {
-              final hasContractor = projectDetail.contractor != null &&
+              final hasContractor =
+                  projectDetail.contractor != null &&
                   projectDetail.contractor!.id.isNotEmpty &&
                   projectDetail.contractor!.name != 'Belum Ditentukan';
               final professionalName = hasContractor
@@ -987,8 +1000,13 @@ class _ClientMilestoneContent extends StatelessWidget {
     );
   }
 
-  void _navigateToPaymentPage(BuildContext context, ClientMilestoneEntity m, int phaseNumber) {
-    final hasContractor = projectDetail.contractor != null &&
+  void _navigateToPaymentPage(
+    BuildContext context,
+    ClientMilestoneEntity m,
+    int phaseNumber,
+  ) {
+    final hasContractor =
+        projectDetail.contractor != null &&
         projectDetail.contractor!.id.isNotEmpty &&
         projectDetail.contractor!.name != 'Belum Ditentukan';
     final professionalName = hasContractor
@@ -1011,7 +1029,9 @@ class _ClientMilestoneContent extends StatelessWidget {
       ),
     ).then((value) {
       if (value == true) {
-        context.read<ClientMilestoneBloc>().add(LoadClientMilestones(projectId: projectId));
+        context.read<ClientMilestoneBloc>().add(
+          LoadClientMilestones(projectId: projectId),
+        );
       }
     });
   }
@@ -1022,7 +1042,8 @@ class _ClientMilestoneContent extends StatelessWidget {
     dynamic p,
     int phaseNumber,
   ) {
-    final hasContractor = projectDetail.contractor != null &&
+    final hasContractor =
+        projectDetail.contractor != null &&
         projectDetail.contractor!.id.isNotEmpty &&
         projectDetail.contractor!.name != 'Belum Ditentukan';
     final professionalName = hasContractor
@@ -1046,7 +1067,9 @@ class _ClientMilestoneContent extends StatelessWidget {
       ),
     ).then((value) {
       if (value == true) {
-        context.read<ClientMilestoneBloc>().add(LoadClientMilestones(projectId: projectId));
+        context.read<ClientMilestoneBloc>().add(
+          LoadClientMilestones(projectId: projectId),
+        );
       }
     });
   }
@@ -1070,14 +1093,19 @@ class _ClientMilestoneContent extends StatelessWidget {
 
     final List<String> photos = [];
     final List<PlatformFile> docs = [];
-    
+
     for (final url in m.attachmentUrls) {
       final lower = url.toLowerCase();
-      if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.gif')) {
+      if (lower.endsWith('.png') ||
+          lower.endsWith('.jpg') ||
+          lower.endsWith('.jpeg') ||
+          lower.endsWith('.gif')) {
         photos.add(url);
       } else {
         final uri = Uri.tryParse(url);
-        final name = (uri != null && uri.pathSegments.isNotEmpty) ? uri.pathSegments.last : url.split('/').last;
+        final name = (uri != null && uri.pathSegments.isNotEmpty)
+            ? uri.pathSegments.last
+            : url.split('/').last;
         final decodedName = Uri.decodeComponent(name);
         docs.add(PlatformFile(name: decodedName, size: 0, path: url));
       }
@@ -1104,7 +1132,8 @@ class _ClientMilestoneContent extends StatelessWidget {
                 files,
                 completionPercentage,
               ) async {
-                final phaseNumber = milestones.indexWhere((element) => element.id == m.id) + 1;
+                final phaseNumber =
+                    milestones.indexWhere((element) => element.id == m.id) + 1;
                 _navigateToPaymentPage(context, m, phaseNumber);
               },
           onReject: (reason) async {
@@ -1875,10 +1904,11 @@ class _ClientMilestoneCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isCompleted = isLocked ? false : milestone.isCompleted;
-    final bool isActive = isLocked ? false : (
-        milestone.isInProgress ||
-        milestone.isUnderReview ||
-        milestone.isRejected);
+    final bool isActive = isLocked
+        ? false
+        : (milestone.isInProgress ||
+              milestone.isUnderReview ||
+              milestone.isRejected);
 
     Widget icon = const SizedBox.shrink();
     if (isCompleted) {
@@ -2042,9 +2072,13 @@ class _ClientMilestoneCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    if (milestone.progressList != null && milestone.progressList!.isNotEmpty) ...[
+                    if (milestone.progressList != null &&
+                        milestone.progressList!.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      const Divider(height: 1, color: AppColors.primaryLightGrey),
+                      const Divider(
+                        height: 1,
+                        color: AppColors.primaryLightGrey,
+                      ),
                       const SizedBox(height: 12),
                       Text(
                         'Daftar Progres',
@@ -2054,18 +2088,26 @@ class _ClientMilestoneCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       ...(() {
-                        final parentProgresses = milestone.progressList!.where((p) => p.parentProgressId == null).toList();
+                        final parentProgresses = milestone.progressList!
+                            .where((p) => p.parentProgressId == null)
+                            .toList();
                         return parentProgresses.asMap().entries.map((entry) {
                           final index = entry.key;
                           final progress = entry.value;
-                          final previousPercentage = index > 0 ? parentProgresses[index - 1].percentage : 0.0;
-                          final increment = progress.percentage - previousPercentage;
-                          
-                          return _buildProgressItem(context, progress, increment.clamp(0.0, 1.0));
+                          final previousPercentage = index > 0
+                              ? parentProgresses[index - 1].percentage
+                              : 0.0;
+                          final increment =
+                              progress.percentage - previousPercentage;
+
+                          return _buildProgressItem(
+                            context,
+                            progress,
+                            increment.clamp(0.0, 1.0),
+                          );
                         }).toList();
                       })(),
                     ],
-
                   ],
                 ),
               ),
@@ -2076,10 +2118,14 @@ class _ClientMilestoneCard extends StatelessWidget {
     );
   }
 
-  Widget _buildProgressItem(BuildContext context, dynamic progress, double incrementPercentage) {
+  Widget _buildProgressItem(
+    BuildContext context,
+    dynamic progress,
+    double incrementPercentage,
+  ) {
     final bool isWaitingApproval = progress.paymentStatus == 'MENUNGGU';
     final bool isSelesai = progress.paymentStatus == 'LUNAS';
-    
+
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
@@ -2126,8 +2172,12 @@ class _ClientMilestoneCard extends StatelessWidget {
             children: [
               BadgeWidget(
                 text: progress.paymentStatus,
-                textColor: isSelesai ? AppColors.success : AppColors.textOrangeSecondary,
-                backgroundColor: isSelesai ? AppColors.successBackground : AppColors.surfaceCream,
+                textColor: isSelesai
+                    ? AppColors.success
+                    : AppColors.textOrangeSecondary,
+                backgroundColor: isSelesai
+                    ? AppColors.successBackground
+                    : AppColors.surfaceCream,
                 borderColor: Colors.transparent,
                 fontSize: 9,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -2147,18 +2197,26 @@ class _ClientMilestoneCard extends StatelessWidget {
                       completionPercentage: progress.percentage,
                       reportNote: progress.reportNote,
                     );
-                    
+
                     final List<String> photos = [];
                     final List<PlatformFile> docs = [];
                     for (final url in progress.evidencePhotos) {
                       final lower = url.toLowerCase();
-                      if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.gif')) {
+                      if (lower.endsWith('.png') ||
+                          lower.endsWith('.jpg') ||
+                          lower.endsWith('.jpeg') ||
+                          lower.endsWith('.gif')) {
                         photos.add(url);
                       } else {
                         final uri = Uri.tryParse(url);
-                        final name = (uri != null && uri.pathSegments.isNotEmpty) ? uri.pathSegments.last : url.split('/').last;
+                        final name =
+                            (uri != null && uri.pathSegments.isNotEmpty)
+                            ? uri.pathSegments.last
+                            : url.split('/').last;
                         final decodedName = Uri.decodeComponent(name);
-                        docs.add(PlatformFile(name: decodedName, size: 0, path: url));
+                        docs.add(
+                          PlatformFile(name: decodedName, size: 0, path: url),
+                        );
                       }
                     }
 
@@ -2174,7 +2232,7 @@ class _ClientMilestoneCard extends StatelessWidget {
                           initialUploadedFiles: docs,
                           isReadOnly: true,
                           isFromProgress: true,
-                                                    onSave: (photos, locs, note, files, pct) async {
+                          onSave: (photos, locs, note, files, pct) async {
                             if (onApproveProgress != null) {
                               onApproveProgress!(progress);
                             }
@@ -2184,16 +2242,23 @@ class _ClientMilestoneCard extends StatelessWidget {
                     );
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
-                      color: isWaitingApproval ? AppColors.primary : AppColors.surface,
+                      color: isWaitingApproval
+                          ? AppColors.primary
+                          : AppColors.surface,
                       borderRadius: BorderRadius.circular(4),
                       border: Border.all(color: AppColors.primary),
                     ),
                     child: Text(
                       isWaitingApproval ? 'Tinjau dan Setujui' : 'Lihat Bukti',
                       style: AppTextStyles.labelSmall.copyWith(
-                        color: isWaitingApproval ? Colors.white : AppColors.primary,
+                        color: isWaitingApproval
+                            ? Colors.white
+                            : AppColors.primary,
                         fontWeight: FontWeight.bold,
                         fontSize: 10,
                       ),

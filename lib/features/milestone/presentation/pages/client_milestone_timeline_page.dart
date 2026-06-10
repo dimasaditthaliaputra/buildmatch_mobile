@@ -74,7 +74,9 @@ class _ClientMilestoneTimelinePageState
             value: widget.projectId,
           ),
           callback: (payload) {
-            debugPrint('Realtime milestone update received: ${payload.toString()}');
+            debugPrint(
+              'Realtime milestone update received: ${payload.toString()}',
+            );
             if (mounted) {
               _refreshMilestones();
             }
@@ -242,10 +244,7 @@ class _ClientMilestoneTimelinePageState
       final supabase = Supabase.instance.client;
       await supabase
           .from('milestones')
-          .update({
-            'status': 'rejected',
-            'revision_description': reason,
-          })
+          .update({'status': 'rejected', 'revision_description': reason})
           .eq('id', m.id);
 
       await _refreshMilestones();
@@ -338,14 +337,19 @@ class _ClientMilestoneTimelinePageState
 
     final List<String> photos = [];
     final List<PlatformFile> docs = [];
-    
+
     for (final url in m.attachmentUrls) {
       final lower = url.toLowerCase();
-      if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.gif')) {
+      if (lower.endsWith('.png') ||
+          lower.endsWith('.jpg') ||
+          lower.endsWith('.jpeg') ||
+          lower.endsWith('.gif')) {
         photos.add(url);
       } else {
         final uri = Uri.tryParse(url);
-        final name = (uri != null && uri.pathSegments.isNotEmpty) ? uri.pathSegments.last : url.split('/').last;
+        final name = (uri != null && uri.pathSegments.isNotEmpty)
+            ? uri.pathSegments.last
+            : url.split('/').last;
         final decodedName = Uri.decodeComponent(name);
         docs.add(PlatformFile(name: decodedName, size: 0, path: url));
       }
@@ -372,7 +376,8 @@ class _ClientMilestoneTimelinePageState
                 files,
                 completionPercentage,
               ) async {
-                final phaseNumber = _milestones.indexWhere((element) => element.id == m.id) + 1;
+                final phaseNumber =
+                    _milestones.indexWhere((element) => element.id == m.id) + 1;
                 _navigateToPaymentPage(m, phaseNumber);
               },
           onReject: (reason) async {
@@ -710,10 +715,11 @@ class _TimelineItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isCompleted = isLocked ? false : milestone.isCompleted;
-    final bool isActive = isLocked ? false : (
-        milestone.isInProgress ||
-        milestone.isUnderReview ||
-        milestone.isRejected);
+    final bool isActive = isLocked
+        ? false
+        : (milestone.isInProgress ||
+              milestone.isUnderReview ||
+              milestone.isRejected);
 
     Widget icon = const SizedBox.shrink();
     if (isCompleted) {
@@ -821,9 +827,13 @@ class _TimelineItem extends StatelessWidget {
                               fontSize: 12,
                             ),
                           ),
-                          if (milestone.progressList != null && milestone.progressList!.isNotEmpty) ...[
+                          if (milestone.progressList != null &&
+                              milestone.progressList!.isNotEmpty) ...[
                             const SizedBox(height: 12),
-                            const Divider(height: 1, color: AppColors.primaryLightGrey),
+                            const Divider(
+                              height: 1,
+                              color: AppColors.primaryLightGrey,
+                            ),
                             const SizedBox(height: 12),
                             Text(
                               'Daftar Progres',
@@ -833,40 +843,53 @@ class _TimelineItem extends StatelessWidget {
                             ),
                             const SizedBox(height: 8),
                             ...(() {
-                              final parentProgresses = milestone.progressList!.where((p) => p.parentProgressId == null).toList();
-                              return parentProgresses.asMap().entries.map((entry) {
+                              final parentProgresses = milestone.progressList!
+                                  .where((p) => p.parentProgressId == null)
+                                  .toList();
+                              return parentProgresses.asMap().entries.map((
+                                entry,
+                              ) {
                                 final index = entry.key;
                                 final progress = entry.value;
-                                final previousPercentage = index > 0 ? parentProgresses[index - 1].percentage : 0.0;
-                                final increment = progress.percentage - previousPercentage;
-                                
-                                return _buildProgressItem(context, progress, increment.clamp(0.0, 1.0));
+                                final previousPercentage = index > 0
+                                    ? parentProgresses[index - 1].percentage
+                                    : 0.0;
+                                final increment =
+                                    progress.percentage - previousPercentage;
+
+                                return _buildProgressItem(
+                                  context,
+                                  progress,
+                                  increment.clamp(0.0, 1.0),
+                                );
                               }).toList();
                             })(),
                           ] else ...[
                             if (milestone.isCompleted ||
                                 milestone.isInProgress) ...[
-                            const SizedBox(height: 12),
-                            CustomProgressBar(
-                              percent: milestone.isCompleted ? 1.0 : milestone.completionPercentage,
-                              height: 5,
-                              borderRadius: 8,
-                              backgroundColor: AppColors.surfaceSoft,
-                              progressColor: milestone.isCompleted
-                                  ? AppColors.success
-                                  : AppColors.primary,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              milestone.isCompleted
-                                  ? '100% · Selesai'
-                                  : '${(milestone.completionPercentage * 100).toStringAsFixed(0)}% · Sedang dikerjakan',
-                              style: AppTextStyles.labelSmall.copyWith(
-                                color: AppColors.textDark,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 11,
+                              const SizedBox(height: 12),
+                              CustomProgressBar(
+                                percent: milestone.isCompleted
+                                    ? 1.0
+                                    : milestone.completionPercentage,
+                                height: 5,
+                                borderRadius: 8,
+                                backgroundColor: AppColors.surfaceSoft,
+                                progressColor: milestone.isCompleted
+                                    ? AppColors.success
+                                    : AppColors.primary,
                               ),
-                            ),
+                              const SizedBox(height: 4),
+                              Text(
+                                milestone.isCompleted
+                                    ? '100% · Selesai'
+                                    : '${(milestone.completionPercentage * 100).toStringAsFixed(0)}% · Sedang dikerjakan',
+                                style: AppTextStyles.labelSmall.copyWith(
+                                  color: AppColors.textDark,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 11,
+                                ),
+                              ),
                             ],
                           ],
                           // Report notes (only if available)
@@ -980,8 +1003,14 @@ class _TimelineItem extends StatelessWidget {
                                           const SizedBox(width: 8),
                                       itemBuilder: (context, index) {
                                         final url = images[index];
-                                        final bool isNetwork = url.startsWith('http://') || url.startsWith('https://');
-                                        final String fullUrl = isNetwork ? url : Supabase.instance.client.storage.from('storage_public').getPublicUrl(url);
+                                        final bool isNetwork =
+                                            url.startsWith('http://') ||
+                                            url.startsWith('https://');
+                                        final String fullUrl = isNetwork
+                                            ? url
+                                            : Supabase.instance.client.storage
+                                                  .from('storage_public')
+                                                  .getPublicUrl(url);
 
                                         return InkWell(
                                           onTap: () {
@@ -1150,7 +1179,10 @@ class _TimelineItem extends StatelessWidget {
                                         fileIconColor = Colors.amber;
                                       }
 
-                                      String formattedDate = DateFormatter.formatDate(milestone.updatedAt.toLocal());
+                                      String formattedDate =
+                                          DateFormatter.formatDate(
+                                            milestone.updatedAt.toLocal(),
+                                          );
 
                                       return Container(
                                         margin: const EdgeInsets.only(
@@ -1320,8 +1352,8 @@ class _TimelineItem extends StatelessWidget {
                 ),
               ],
               if ((milestone.isCompleted ||
-                  milestone.isUnderReview ||
-                  milestone.isRejected) &&
+                      milestone.isUnderReview ||
+                      milestone.isRejected) &&
                   !milestone.isConstruction &&
                   !milestone.isDownPayment) ...[
                 const SizedBox(height: 8),
@@ -1342,7 +1374,9 @@ class _TimelineItem extends StatelessWidget {
   }
 
   Widget _buildPaymentStrip() {
-    final bool isPaid = milestone.isCompleted || milestone.paymentStatus.toUpperCase() == 'LUNAS';
+    final bool isPaid =
+        milestone.isCompleted ||
+        milestone.paymentStatus.toUpperCase() == 'LUNAS';
 
     if (isPaid) {
       return Container(
@@ -1538,10 +1572,14 @@ class _TimelineItem extends StatelessWidget {
     return 'Rp ${amount.toStringAsFixed(0)}';
   }
 
-  Widget _buildProgressItem(BuildContext context, dynamic progress, double incrementPercentage) {
+  Widget _buildProgressItem(
+    BuildContext context,
+    dynamic progress,
+    double incrementPercentage,
+  ) {
     final bool isWaitingApproval = progress.paymentStatus == 'MENUNGGU';
     final bool isSelesai = progress.paymentStatus == 'LUNAS';
-    
+
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
@@ -1588,8 +1626,12 @@ class _TimelineItem extends StatelessWidget {
             children: [
               BadgeWidget(
                 text: progress.paymentStatus,
-                textColor: isSelesai ? AppColors.success : AppColors.textOrangeSecondary,
-                backgroundColor: isSelesai ? AppColors.successBackground : AppColors.surfaceCream,
+                textColor: isSelesai
+                    ? AppColors.success
+                    : AppColors.textOrangeSecondary,
+                backgroundColor: isSelesai
+                    ? AppColors.successBackground
+                    : AppColors.surfaceCream,
                 borderColor: Colors.transparent,
                 fontSize: 9,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -1609,18 +1651,26 @@ class _TimelineItem extends StatelessWidget {
                       completionPercentage: progress.percentage,
                       reportNote: progress.reportNote,
                     );
-                    
+
                     final List<String> photos = [];
                     final List<PlatformFile> docs = [];
                     for (final url in progress.evidencePhotos) {
                       final lower = url.toLowerCase();
-                      if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.gif')) {
+                      if (lower.endsWith('.png') ||
+                          lower.endsWith('.jpg') ||
+                          lower.endsWith('.jpeg') ||
+                          lower.endsWith('.gif')) {
                         photos.add(url);
                       } else {
                         final uri = Uri.tryParse(url);
-                        final name = (uri != null && uri.pathSegments.isNotEmpty) ? uri.pathSegments.last : url.split('/').last;
+                        final name =
+                            (uri != null && uri.pathSegments.isNotEmpty)
+                            ? uri.pathSegments.last
+                            : url.split('/').last;
                         final decodedName = Uri.decodeComponent(name);
-                        docs.add(PlatformFile(name: decodedName, size: 0, path: url));
+                        docs.add(
+                          PlatformFile(name: decodedName, size: 0, path: url),
+                        );
                       }
                     }
 
@@ -1646,16 +1696,23 @@ class _TimelineItem extends StatelessWidget {
                     );
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
-                      color: isWaitingApproval ? AppColors.primary : AppColors.surface,
+                      color: isWaitingApproval
+                          ? AppColors.primary
+                          : AppColors.surface,
                       borderRadius: BorderRadius.circular(4),
                       border: Border.all(color: AppColors.primary),
                     ),
                     child: Text(
                       isWaitingApproval ? 'Tinjau dan Setujui' : 'Lihat Bukti',
                       style: AppTextStyles.labelSmall.copyWith(
-                        color: isWaitingApproval ? Colors.white : AppColors.primary,
+                        color: isWaitingApproval
+                            ? Colors.white
+                            : AppColors.primary,
                         fontWeight: FontWeight.bold,
                         fontSize: 10,
                       ),

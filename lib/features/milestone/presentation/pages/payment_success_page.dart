@@ -23,7 +23,10 @@ class PaymentSuccessPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String formattedDate = DateFormat('dd MMMM yyyy, HH:mm', 'id').format(DateTime.now());
+    final String formattedDate = DateFormat(
+      'dd MMMM yyyy, HH:mm',
+      'id',
+    ).format(DateTime.now());
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -44,10 +47,7 @@ class PaymentSuccessPage extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFF52C41A),
-                        Color(0xFF95DE64),
-                      ],
+                      colors: [Color(0xFF52C41A), Color(0xFF95DE64)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -106,7 +106,11 @@ class PaymentSuccessPage extends StatelessWidget {
                     _buildRowDetail('Proyek', projectName),
                     _buildRowDetail('Milestone', milestoneTitle),
                     _buildRowDetail('Waktu', formattedDate),
-                    const Divider(height: 32, thickness: 1, color: AppColors.surfaceSoft),
+                    const Divider(
+                      height: 32,
+                      thickness: 1,
+                      color: AppColors.surfaceSoft,
+                    ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
