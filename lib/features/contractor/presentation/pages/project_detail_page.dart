@@ -1,9 +1,16 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../../core/utils/file_helper.dart' as file_helper;
+import '../../../../core/utils/attachment_cache_manager.dart';
 
 import '../../../../core/utils/snackbar_utils.dart';
 
@@ -15,6 +22,7 @@ import '../../../../core/widgets/main_button.dart';
 import '../../../../core/widgets/file_row.dart';
 import '../../../../core/widgets/global_card.dart';
 import '../../../../core/widgets/global_skeleton.dart';
+import '../../../../core/widgets/cached_avatar.dart';
 import '../../domain/entities/contractor_project_detail_entity.dart';
 import '../../domain/entities/contractor_project_list_entity.dart';
 import '../../domain/entities/contractor_project_request_entity.dart';
@@ -680,7 +688,8 @@ class _ProjectDetailContent extends StatelessWidget {
         background: Stack(
           fit: StackFit.expand,
           children: [
-            project.thumbnailUrl.startsWith('http://') || project.thumbnailUrl.startsWith('https://')
+            project.thumbnailUrl.startsWith('http://') ||
+                    project.thumbnailUrl.startsWith('https://')
                 ? Image.network(
                     project.thumbnailUrl,
                     fit: BoxFit.cover,
@@ -736,23 +745,71 @@ class _ProjectDetailContent extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: context.heightPct(0.01)),
-                  Row(
-                    children: [
-                      Icon(
-                        LucideIcons.mapPin,
-                        size: context.widthPct(0.04).clamp(14.0, 18.0),
-                        color: AppColors.textLight,
+                  InkWell(
+                    onTap: () async {
+                      Uri uri;
+                      final lat = project.latitude;
+                      final lng = project.longitude;
+                      if (lat != null && lng != null) {
+                        uri = Uri.parse(
+                          'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
+                        );
+                      } else {
+                        final searchQuery = project.location.isNotEmpty ? project.location : project.city;
+                        uri = Uri.parse(
+                          'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(searchQuery)}',
+                        );
+                      }
+                      try {
+                        final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        if (!launched && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Tidak dapat membuka aplikasi peta.')),
+                          );
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Gagal membuka peta: $e')),
+                          );
+                        }
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(4),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2.0),
+                            child: Icon(
+                              LucideIcons.navigation,
+                              size: context.widthPct(0.04).clamp(14.0, 18.0),
+                              color: AppColors.textLight,
+                            ),
+                          ),
+                          SizedBox(width: context.widthPct(0.02)),
+                          Expanded(
+                            child: Text(
+                              project.location,
+                              style: GoogleFonts.inter(
+                                fontSize: subFontSize,
+                                color: AppColors.textLight,
+                                fontWeight: FontWeight.w500,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: context.widthPct(0.01)),
+                          Icon(
+                            LucideIcons.chevronRight,
+                            size: context.widthPct(0.045).clamp(16.0, 20.0),
+                            color: AppColors.textLight,
+                          ),
+                        ],
                       ),
-                      SizedBox(width: context.widthPct(0.01)),
-                      Text(
-                        project.city,
-                        style: GoogleFonts.inter(
-                          fontSize: subFontSize,
-                          color: AppColors.textLight,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
@@ -846,29 +903,32 @@ class _ProjectDetailContent extends StatelessWidget {
     final String shortTitle = project.title.split(' – ').first;
     final double titleFontSize = context.widthPct(0.045).clamp(16.0, 20.0);
 
-    return GlobalCard(
-      margin: EdgeInsets.symmetric(horizontal: context.widthPct(0.05)),
-      width: double.infinity,
-      backgroundColor: AppColors.surface,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Detail Konstruksi',
-            style: AppTextStyles.heading3.copyWith(
-              fontSize: titleFontSize,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GlobalCard(
+          margin: EdgeInsets.symmetric(horizontal: context.widthPct(0.05)),
+          width: double.infinity,
+          backgroundColor: AppColors.surface,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Detail Konstruksi',
+                style: AppTextStyles.heading3.copyWith(
+                  fontSize: titleFontSize,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              SizedBox(height: context.heightPct(0.016)),
+              DetailRow(label: 'Judul Projek', value: shortTitle),
+              DetailRow(label: 'Luas Bangunan', value: project.buildingAreaM2),
+              DetailRow(label: 'Tinggi Bangunan', value: project.buildingHeight),
+            ],
           ),
-          SizedBox(height: context.heightPct(0.016)),
-          DetailRow(label: 'Judul Projek', value: shortTitle),
-          DetailRow(label: 'Lokasi Proyek', value: project.city),
-          DetailRow(label: 'Luas Bangunan', value: project.buildingAreaM2),
-          DetailRow(label: 'Tinggi Bangunan', value: project.buildingHeight),
-          DetailRow(label: 'Target Mulai', value: project.startDate),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -978,7 +1038,6 @@ class _ProjectDetailContent extends StatelessWidget {
                 fontWeight: FontWeight.w500,
                 fontSize: descFontSize,
               ),
-              textAlign: TextAlign.justify,
             ),
           ),
         ],
@@ -986,33 +1045,105 @@ class _ProjectDetailContent extends StatelessWidget {
     );
   }
 
-  Future<void> _downloadFile(String url, String fileName) async {
+  String? _getStoragePath(String url) {
+    final keyword = 'storage_public/';
+    final index = url.indexOf(keyword);
+    if (index != -1) {
+      return url.substring(index + keyword.length);
+    }
+    return null;
+  }
+
+  Future<Uint8List> _downloadBytes(String url, String type) async {
+    final cached = await AttachmentCacheManager.getCachedFile(url, type);
+    if (cached != null) {
+      return await cached.readAsBytes();
+    }
+
+    Uint8List bytes;
+    final path = _getStoragePath(url);
+    if (path != null) {
+      try {
+        final fetched = await Supabase.instance.client.storage
+            .from('storage_public')
+            .download(path);
+        bytes = fetched;
+      } catch (_) {
+        final response = await http.get(Uri.parse(url));
+        if (response.statusCode != 200) {
+          throw Exception('Gagal mengunduh data berkas');
+        }
+        bytes = response.bodyBytes;
+      }
+    } else {
+      final response = await http.get(Uri.parse(url));
+      if (response.statusCode != 200) {
+        throw Exception('Gagal mengunduh data berkas');
+      }
+      bytes = response.bodyBytes;
+    }
+
+    AttachmentCacheManager.saveToCache(url, type, bytes).catchError((e) {
+      debugPrint('Background caching failed: $e');
+      return File('');
+    });
+
+    return bytes;
+  }
+
+  void _showLoadingDialog(BuildContext context, String message) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        content: Row(
+          children: [
+            const CircularProgressIndicator(color: AppColors.primary),
+            const SizedBox(width: 20),
+            Expanded(
+              child: Text(
+                message,
+                style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _downloadFile(BuildContext context, String url, String fileName, String fileType) async {
     if (url.isEmpty) {
       SnackbarUtils.showError('File tidak memiliki URL unduhan yang valid.');
       return;
     }
 
-    if (!url.startsWith('http://') && !url.startsWith('https://')) {
-      SnackbarUtils.showInfo('Menyimulasikan unduhan file: $fileName');
-      final dummyUri = Uri.parse('https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf');
-      try {
-        if (await canLaunchUrl(dummyUri)) {
-          await launchUrl(dummyUri, mode: LaunchMode.externalApplication);
-        }
-      } catch (_) {}
-      return;
-    }
+    _showLoadingDialog(context, 'Mengunduh file...');
 
-    final uri = Uri.parse(url);
     try {
-      SnackbarUtils.showInfo('Membuka unduhan untuk $fileName...');
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final bytes = await _downloadBytes(url, fileType.toLowerCase());
+      
+      final uri = Uri.parse(url);
+      final filename = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : fileName;
+
+      await file_helper.downloadBlob(bytes, filename);
+      
+      if (context.mounted) {
+        Navigator.of(context).pop(); // Dismiss loading
+      }
+      
+      if (kIsWeb) {
+        SnackbarUtils.showSuccess('File berhasil diunduh ke folder Downloads.');
       } else {
-        await launchUrl(uri, mode: LaunchMode.platformDefault);
+        SnackbarUtils.showSuccess('File berhasil disimpan!');
       }
     } catch (e) {
-      SnackbarUtils.showError('Tidak dapat mengunduh file: $e');
+      if (context.mounted) {
+        Navigator.of(context).pop(); // Dismiss loading
+      }
+      debugPrint('Gagal mengunduh file: $e');
+      SnackbarUtils.showError('Gagal mengunduh file');
     }
   }
 
@@ -1040,7 +1171,7 @@ class _ProjectDetailContent extends StatelessWidget {
                     return;
                   }
                   for (final file in project.files) {
-                    _downloadFile(file.url, file.name);
+                    _downloadFile(context, file.url, file.name, file.type);
                   }
                 },
                 child: Text(
@@ -1060,7 +1191,7 @@ class _ProjectDetailContent extends StatelessWidget {
               fileName: file.name,
               fileType: file.type,
               fileSize: file.size,
-              onDownload: () => _downloadFile(file.url, file.name),
+              onDownload: () => _downloadFile(context, file.url, file.name, file.type),
             ),
           ),
         ],
@@ -1136,13 +1267,12 @@ class _ProjectDetailContent extends StatelessWidget {
       backgroundColor: AppColors.surface,
       child: Row(
         children: [
-          Container(
-            width: avatarSize,
-            height: avatarSize,
-            decoration: const BoxDecoration(
-              color: AppColors.textOrangeDark,
-              shape: BoxShape.circle,
-            ),
+          CachedAvatar(
+            imageUrl: client.avatarUrl,
+            size: avatarSize,
+            borderWidth: 0,
+            backgroundColor: AppColors.textOrangeDark,
+            iconColor: Colors.white,
           ),
           SizedBox(width: context.widthPct(0.04)),
           Expanded(
@@ -1185,10 +1315,13 @@ class _ProjectDetailContent extends StatelessWidget {
     final double btnFontSize = context.widthPct(0.045).clamp(16.0, 18.0);
 
     final String buttonText = effectiveIsFromRequest
-        ? (project.hasSubmittedBid ? 'Penawaran Sudah Dikirim' : 'Kirim Penawaran')
+        ? (project.hasSubmittedBid
+              ? 'Penawaran Sudah Dikirim'
+              : 'Kirim Penawaran')
         : 'Lihat Milestone';
 
-    final VoidCallback? onPressed = (effectiveIsFromRequest && project.hasSubmittedBid)
+    final VoidCallback? onPressed =
+        (effectiveIsFromRequest && project.hasSubmittedBid)
         ? null
         : () {
             if (effectiveIsFromRequest) {
@@ -1197,8 +1330,9 @@ class _ProjectDetailContent extends StatelessWidget {
               final projectListEntity = ContractorProjectListEntity(
                 id: project.id,
                 name: project.title,
-                location: project.city,
-                startDate: DateTime.tryParse(project.startDate) ?? DateTime.now(),
+                location: project.location,
+                startDate:
+                    DateTime.tryParse(project.startDate) ?? DateTime.now(),
                 clientName: project.client.name,
                 clientId: project.client.id,
                 totalNilaiKontrak: project.totalNilaiKontrak,
@@ -1206,7 +1340,10 @@ class _ProjectDetailContent extends StatelessWidget {
                     ? ProjectStatus.selesai
                     : ProjectStatus.berjalan,
               );
-              context.pushNamed('milestone-contractor', extra: projectListEntity);
+              context.pushNamed(
+                'milestone-contractor', 
+                extra: projectListEntity,
+              );
             }
           };
 
@@ -1240,7 +1377,8 @@ class _ProjectDetailContent extends StatelessWidget {
                 fontSize: btnFontSize,
                 padding: EdgeInsets.symmetric(vertical: btnVertPad),
                 onPressed: onPressed,
-                backgroundColor: (effectiveIsFromRequest && project.hasSubmittedBid)
+                backgroundColor:
+                    (effectiveIsFromRequest && project.hasSubmittedBid)
                     ? AppColors.primary.withOpacity(0.4)
                     : null,
               ),

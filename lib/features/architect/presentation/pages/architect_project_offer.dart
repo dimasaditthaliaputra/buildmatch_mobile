@@ -105,7 +105,7 @@ class _ArchitectProjectOfferViewState
             children: [
               SingleChildScrollView(
                 controller: _scrollController,
-                padding: const EdgeInsets.only(bottom: 120),
+                padding: const EdgeInsets.only(bottom: 160),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -217,12 +217,6 @@ class _ArchitectProjectOfferViewState
                 left: 0,
                 right: 0,
                 child: Container(
-                  padding: EdgeInsets.fromLTRB(
-                    20,
-                    16,
-                    20,
-                    MediaQuery.of(context).padding.bottom + 16,
-                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     boxShadow: [
@@ -234,25 +228,31 @@ class _ArchitectProjectOfferViewState
                       ),
                     ],
                   ),
-                  child: isLoading
-                      ? GlobalSkeleton(
-                          child: const MainButton(
-                            text: 'Kirim Penawaran',
-                            icon: Icons.send_rounded,
-                            backgroundColor: AppColors.primary, 
-                            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-                            onPressed: null,
-                          ),
-                        )
-                      : MainButton(
-                          text: 'Kirim Penawaran',
-                          icon: Icons.send_rounded,
-                          backgroundColor: state.isFormValid
-                              ? AppColors.primary
-                              : AppColors.primary.withOpacity(0.4),
-                          padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-                          onPressed: () => _onSubmit(context, state),
-                        ),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                      child: isLoading
+                          ? GlobalSkeleton(
+                              child: const MainButton(
+                                text: 'Kirim Penawaran',
+                                icon: Icons.send_rounded,
+                                backgroundColor: AppColors.primary, 
+                                padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+                                onPressed: null,
+                              ),
+                            )
+                          : MainButton(
+                              text: 'Kirim Penawaran',
+                              icon: Icons.send_rounded,
+                              backgroundColor: state.isFormValid
+                                  ? AppColors.primary
+                                  : AppColors.primary.withOpacity(0.4),
+                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+                              onPressed: () => _onSubmit(context, state),
+                            ),
+                    ),
+                  ),
                 ),
               ),
             ],

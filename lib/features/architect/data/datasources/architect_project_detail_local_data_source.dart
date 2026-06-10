@@ -29,8 +29,8 @@ class ArchitectProjectDetailLocalDataSourceImpl implements ArchitectProjectDetai
         description:
             'Mencari Arsitek untuk villa 3 kamar tidur dengan konsep industrial-tropical. Fokus pada sirkulasi udara alami, pencahayaan natural, dan material lokal Bali. Diutamakan yang berpengalaman dan memiliki portofolio',
         files: [
-          ProjectFile(name: 'Blueprint', type: 'PDF', size: '2.4 MB'),
-          ProjectFile(name: 'Exterior_side', type: 'PNG', size: '1.1 MB'),
+          ProjectFile(name: 'Blueprint', type: 'PDF', size: '2.4 MB', url: ''),
+          ProjectFile(name: 'Exterior_side', type: 'PNG', size: '1.1 MB', url: ''),
         ],
         bidCount: 12,
         avgBid: '490jt',
@@ -63,8 +63,8 @@ class ArchitectProjectDetailLocalDataSourceImpl implements ArchitectProjectDetai
         description:
             'Ekspansi kantor kreatif dengan konsep open space dan coworking area. Butuh kontraktor berpengalaman di proyek komersial skala menengah.',
         files: [
-          ProjectFile(name: 'Blueprint_Office', type: 'PDF', size: '3.1 MB'),
-          ProjectFile(name: 'Layout_3D', type: 'PNG', size: '2.4 MB'),
+          ProjectFile(name: 'Blueprint_Office', type: 'PDF', size: '3.1 MB', url: ''),
+          ProjectFile(name: 'Layout_3D', type: 'PNG', size: '2.4 MB', url: ''),
         ],
         bidCount: 8,
         avgBid: '700jt',
@@ -97,7 +97,7 @@ class ArchitectProjectDetailLocalDataSourceImpl implements ArchitectProjectDetai
         description:
             'Pembangunan rumah tinggal 2 lantai dengan konsep minimalis modern. Material premium dengan finishing berkualitas tinggi.',
         files: [
-          ProjectFile(name: 'Denah_Rumah', type: 'PDF', size: '1.8 MB'),
+          ProjectFile(name: 'Denah_Rumah', type: 'PDF', size: '1.8 MB', url: ''),
         ],
         bidCount: 5,
         avgBid: '375jt',

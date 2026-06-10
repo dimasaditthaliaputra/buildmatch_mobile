@@ -12,6 +12,8 @@ class ContractorProjectRequestEntity {
   final String thumbnailUrl;
   final bool isNew;
   final ProjectRequestStatus status;
+  final double? latitude;
+  final double? longitude;
 
   const ContractorProjectRequestEntity({
     required this.id,
@@ -25,5 +27,7 @@ class ContractorProjectRequestEntity {
     required this.thumbnailUrl,
     this.isNew = false,
     this.status = ProjectRequestStatus.offering,
+    this.latitude,
+    this.longitude,
   });
 }

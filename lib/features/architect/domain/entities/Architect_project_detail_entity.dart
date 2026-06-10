@@ -13,6 +13,9 @@ class ArchitectProjectDetailEntity extends ArchitectProjectEntity {
   final String avgWorkDays;
   final ProjectClient client;
   final double totalNilaiKontrak;
+  final bool hasSubmittedBid;
+  final double? projectLatitude;
+  final double? projectLongitude;
 
   const ArchitectProjectDetailEntity({
     required super.id,
@@ -38,6 +41,9 @@ class ArchitectProjectDetailEntity extends ArchitectProjectEntity {
     this.avgWorkDays = '',
     required this.client,
     this.totalNilaiKontrak = 0.0,
+    this.hasSubmittedBid = false,
+    this.projectLatitude,
+    this.projectLongitude,
   });
 }
 
@@ -45,11 +51,13 @@ class ProjectFile {
   final String name;
   final String type;
   final String size;
+  final String url;
 
   const ProjectFile({
     required this.name,
     required this.type,
     required this.size,
+    required this.url,
   });
 }
 
@@ -59,6 +67,7 @@ class ProjectClient {
   final String avatarColor;
   final bool isVerified;
   final String location;
+  final String? avatarUrl;
 
   const ProjectClient({
     required this.id,
@@ -66,5 +75,6 @@ class ProjectClient {
     required this.avatarColor,
     this.isVerified = false,
     required this.location,
+    this.avatarUrl,
   });
 }

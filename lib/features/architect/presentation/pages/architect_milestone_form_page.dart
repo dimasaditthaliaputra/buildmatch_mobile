@@ -75,11 +75,14 @@ class _ArchitectMilestoneFormViewState
             showBackButton: true,
             title: 'Buat Milestone Project',
           ),
-          body: Column(
-            children: [
-              Expanded(child: _buildBody(context, state)),
-              _PublikasiButton(state: state),
-            ],
+          body: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                Expanded(child: _buildBody(context, state)),
+                _PublikasiButton(state: state),
+              ],
+            ),
           ),
         );
       },
@@ -402,7 +405,7 @@ class _PublikasiButton extends StatelessWidget {
         (state as ArchitectMilestoneLoaded).canPublish;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         boxShadow: [

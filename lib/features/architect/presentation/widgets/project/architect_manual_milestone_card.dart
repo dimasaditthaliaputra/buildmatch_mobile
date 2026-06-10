@@ -3,7 +3,6 @@ import 'package:buildmatch_mobile/core/theme/app_text_styles.dart';
 import 'package:buildmatch_mobile/core/widgets/global_card.dart';
 import 'package:buildmatch_mobile/features/architect/domain/entities/architect_milestone_entity.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import 'estimasi_waktu_picker.dart';
@@ -165,20 +164,6 @@ class _ArchitectManualMilestoneCardState
           ),
           const SizedBox(height: 12),
 
-          Text(
-            'Tipe Milestone',
-            style: AppTextStyles.bodySmall.copyWith(
-              color: AppColors.textSecondaryDark,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 6),
-          _TipeDropdown(
-            value: widget.milestone.tipe,
-            onChanged: (tipe) =>
-                widget.onChanged(widget.milestone.copyWith(tipe: tipe)),
-          ),
-          const SizedBox(height: 12),
 
           // --- BAGIAN INI SUDAH DITUKAR (Uang di Kiri, Persentase di Kanan) ---
           Row(
@@ -289,49 +274,6 @@ class _DeadlinePickerOnly extends StatelessWidget {
   }
 }
 
-class _TipeDropdown extends StatelessWidget {
-  final MilestoneTipe value;
-  final ValueChanged<MilestoneTipe> onChanged;
-
-  const _TipeDropdown({required this.value, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.primaryLightGrey),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<MilestoneTipe>(
-          value: value,
-          isExpanded: true,
-          icon: const Icon(
-            Icons.keyboard_arrow_down,
-            color: AppColors.textSecondaryDark,
-          ),
-          items: const [
-            DropdownMenuItem(
-              value: MilestoneTipe.nonPembangunan,
-              child: Text('Non-pembangunan'),
-            ),
-            DropdownMenuItem(
-              value: MilestoneTipe.pembangunan,
-              child: Text('Pembangunan'),
-            ),
-          ],
-          style: AppTextStyles.bodyMedium.copyWith(
-            color: AppColors.textPrimary,
-          ),
-          onChanged: (v) {
-            if (v != null) onChanged(v);
-          },
-        ),
-      ),
-    );
-  }
-}
 
 class _UangField extends StatelessWidget {
   final TextEditingController controller;

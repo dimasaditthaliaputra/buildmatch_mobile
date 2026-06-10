@@ -1,13 +1,14 @@
 import 'package:buildmatch_mobile/features/architect/domain/entities/Architect_project_detail_entity.dart';
 import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_list_entity.dart';
-import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_request_entity.dart';
 import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_entity.dart' as detail_project_entity;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../config/injection_container.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -16,6 +17,7 @@ import '../../../../core/widgets/main_button.dart';
 import '../../../../core/widgets/file_row.dart';
 import '../../../../core/widgets/global_card.dart';
 import '../../../../core/widgets/global_skeleton.dart';
+import '../../../../core/widgets/cached_avatar.dart';
 
 import '../bloc/architect_project_detail_bloc.dart';
 import '../bloc/architect_project_detail_event.dart';
@@ -157,12 +159,6 @@ class _ArchitectProjectDetailPage extends StatelessWidget {
             right: 0,
             bottom: 0,
             child: Container(
-              padding: EdgeInsets.fromLTRB(
-                context.widthPct(0.04),
-                context.heightPct(0.015),
-                context.widthPct(0.04),
-                context.heightPct(0.034),
-              ),
               decoration: BoxDecoration(
                 color: AppColors.background,
                 boxShadow: [
@@ -173,7 +169,16 @@ class _ArchitectProjectDetailPage extends StatelessWidget {
                   ),
                 ],
               ),
-              child: GlobalSkeleton.card(height: 56, borderRadius: 24),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: context.widthPct(0.04),
+                    vertical: context.heightPct(0.015),
+                  ),
+                  child: GlobalSkeleton.card(height: 56, borderRadius: 24),
+                ),
+              ),
             ),
           ),
         ],
@@ -227,7 +232,9 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
                       _buildInsightPenawaranCard(context),
                       SizedBox(height: context.heightPct(0.02)),
                       _buildClientCard(context),
-                      SizedBox(height: bottomButtonHeight),
+                      SizedBox(
+                        height: bottomButtonHeight + context.heightPct(0.05),
+                      ),
                     ],
                   ),
                 ),
@@ -334,23 +341,71 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
                     ),
                   ),
                   SizedBox(height: context.heightPct(0.01)),
-                  Row(
-                    children: [
-                      Icon(
-                        LucideIcons.mapPin,
-                        size: context.widthPct(0.04).clamp(14.0, 18.0),
-                        color: AppColors.textLight,
+                  InkWell(
+                    onTap: () async {
+                      Uri uri;
+                      final lat = project.projectLatitude;
+                      final lng = project.projectLongitude;
+                      if (lat != null && lng != null) {
+                        uri = Uri.parse(
+                          'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
+                        );
+                      } else {
+                        final searchQuery = project.location.isNotEmpty ? project.location : project.city;
+                        uri = Uri.parse(
+                          'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(searchQuery)}',
+                        );
+                      }
+                      try {
+                        final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        if (!launched && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Tidak dapat membuka aplikasi peta.')),
+                          );
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Gagal membuka peta: $e')),
+                          );
+                        }
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(4),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2.0),
+                            child: Icon(
+                              LucideIcons.navigation,
+                              size: context.widthPct(0.04).clamp(14.0, 18.0),
+                              color: AppColors.textLight,
+                            ),
+                          ),
+                          SizedBox(width: context.widthPct(0.02)),
+                          Expanded(
+                            child: Text(
+                              project.location,
+                              style: GoogleFonts.inter(
+                                fontSize: subFontSize,
+                                color: AppColors.textLight,
+                                fontWeight: FontWeight.w500,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: context.widthPct(0.01)),
+                          Icon(
+                            LucideIcons.chevronRight,
+                            size: context.widthPct(0.045).clamp(16.0, 20.0),
+                            color: AppColors.textLight,
+                          ),
+                        ],
                       ),
-                      SizedBox(width: context.widthPct(0.01)),
-                      Text(
-                        project.city,
-                        style: GoogleFonts.inter(
-                          fontSize: subFontSize,
-                          color: AppColors.textLight,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
@@ -444,29 +499,33 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
     final String shortTitle = project.title.split(' – ').first;
     final double titleFontSize = context.widthPct(0.045).clamp(16.0, 20.0);
 
-    return GlobalCard(
-      margin: EdgeInsets.symmetric(horizontal: context.widthPct(0.05)),
-      width: double.infinity,
-      backgroundColor: AppColors.surface,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Detail Konstruksi',
-            style: AppTextStyles.heading3.copyWith(
-              fontSize: titleFontSize,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GlobalCard(
+          margin: EdgeInsets.symmetric(horizontal: context.widthPct(0.05)),
+          width: double.infinity,
+          backgroundColor: AppColors.surface,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Detail Konstruksi',
+                style: AppTextStyles.heading3.copyWith(
+                  fontSize: titleFontSize,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              SizedBox(height: context.heightPct(0.016)),
+              DetailRow(label: 'Judul Proyek', value: shortTitle),
+              DetailRow(label: 'Luas Bangunan', value: project.buildingArea),
+              DetailRow(label: 'Tinggi Bangunan', value: project.buildingHeight),
+              DetailRow(label: 'Target Mulai', value: project.startDate),
+            ],
           ),
-          SizedBox(height: context.heightPct(0.016)),
-          DetailRow(label: 'Judul Proyek', value: shortTitle),
-          DetailRow(label: 'Lokasi Proyek', value: project.city),
-          DetailRow(label: 'Luas Bangunan', value: project.buildingArea),
-          DetailRow(label: 'Tinggi Bangunan', value: project.buildingHeight),
-          DetailRow(label: 'Target Mulai', value: project.startDate),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -584,6 +643,38 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
     );
   }
 
+  Future<void> _downloadFile(String url, String fileName) async {
+    if (url.isEmpty) {
+      SnackbarUtils.showError('File tidak memiliki URL unduhan yang valid.');
+      return;
+    }
+
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      SnackbarUtils.showInfo('Menyimulasikan unduhan file: $fileName');
+      final dummyUri = Uri.parse(
+        'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+      );
+      try {
+        if (await canLaunchUrl(dummyUri)) {
+          await launchUrl(dummyUri, mode: LaunchMode.externalApplication);
+        }
+      } catch (_) {}
+      return;
+    }
+
+    final uri = Uri.parse(url);
+    try {
+      SnackbarUtils.showInfo('Membuka unduhan untuk $fileName...');
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        await launchUrl(uri, mode: LaunchMode.platformDefault);
+      }
+    } catch (e) {
+      SnackbarUtils.showError('Tidak dapat mengunduh file: $e');
+    }
+  }
+
   Widget _buildFileDesainCard(BuildContext context) {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: context.widthPct(0.05)),
@@ -594,19 +685,30 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'File Desain Klien',
+                'File Pendukung',
                 style: AppTextStyles.heading3.copyWith(
                   fontSize: context.widthPct(0.045).clamp(16.0, 20.0),
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
                 ),
               ),
-              Text(
-                'Unduh Semua',
-                style: GoogleFonts.inter(
-                  fontSize: context.widthPct(0.033).clamp(12.0, 14.0),
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+              GestureDetector(
+                onTap: () {
+                  if (project.files.isEmpty) {
+                    SnackbarUtils.showError('Tidak ada file untuk diunduh.');
+                    return;
+                  }
+                  for (final file in project.files) {
+                    _downloadFile(file.url, file.name);
+                  }
+                },
+                child: Text(
+                  'Unduh Semua',
+                  style: GoogleFonts.inter(
+                    fontSize: context.widthPct(0.033).clamp(12.0, 14.0),
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
             ],
@@ -617,7 +719,7 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
               fileName: file.name,
               fileType: file.type,
               fileSize: file.size,
-              onDownload: () {},
+              onDownload: () => _downloadFile(file.url, file.name),
             ),
           ),
         ],
@@ -693,48 +795,55 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
       backgroundColor: AppColors.surface,
       child: Row(
         children: [
-          Container(
-            width: avatarSize,
-            height: avatarSize,
-            decoration: const BoxDecoration(
-              color: AppColors.textOrangeDark,
-              shape: BoxShape.circle,
-            ),
+          CachedAvatar(
+            imageUrl: client.avatarUrl,
+            size: avatarSize,
+            borderWidth: 0,
+            backgroundColor: AppColors.textOrangeDark,
+            iconColor: Colors.white,
           ),
           SizedBox(width: context.widthPct(0.04)),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                client.name,
-                style: AppTextStyles.bodyLarge.copyWith(
-                  fontWeight: FontWeight.w700,
-                  fontSize: nameFontSize,
-                  color: AppColors.textPrimary,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  client.name,
+                  style: AppTextStyles.bodyLarge.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: nameFontSize,
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              SizedBox(height: context.heightPct(0.005)),
-              Row(
-                children: [
-                  Text(
-                    client.isVerified ? 'Klien Terverifikasi ✓' : 'Klien',
-                    style: GoogleFonts.inter(
-                      fontSize: subFontSize,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                SizedBox(height: context.heightPct(0.005)),
+                Row(
+                  children: [
+                    Text(
+                      client.isVerified ? 'Klien Terverifikasi ✓' : 'Klien',
+                      style: GoogleFonts.inter(
+                        fontSize: subFontSize,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
-                  ),
-                  Text(
-                    ' · ${client.location}',
-                    style: GoogleFonts.inter(
-                      fontSize: subFontSize,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                    Expanded(
+                      child: Text(
+                        ' · ${client.location}',
+                        style: GoogleFonts.inter(
+                          fontSize: subFontSize,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -742,20 +851,45 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
   }
 
   Widget _buildBottomButton(BuildContext context) {
+    final bool hasSubmittedBid = project.hasSubmittedBid;
     final double btnVertPad = context.heightPct(0.02).clamp(14.0, 20.0);
     final double btnFontSize = context.widthPct(0.045).clamp(16.0, 18.0);
+
+    final String buttonText = isFromRequest
+        ? (hasSubmittedBid ? 'Penawaran Sudah Dikirim' : 'Kirim Penawaran')
+        : 'Lihat Milestone';
+
+    final VoidCallback? onPressed = (isFromRequest && hasSubmittedBid)
+        ? null
+        : () {
+            if (isFromRequest) {
+              context.pushNamed('architect-project-offer', extra: project);
+            } else {
+              final projectListEntity = ArchitectProjectListEntity(
+                id: project.id,
+                name: project.title,
+                location: project.location,
+                startDate:
+                    DateTime.tryParse(project.startDate) ?? DateTime.now(),
+                clientName: project.client.name,
+                clientId: project.client.id,
+                totalNilaiKontrak: project.totalNilaiKontrak,
+                status: project.status == detail_project_entity.ProjectStatus.ongoing
+                    ? ProjectStatus.berjalan
+                    : ProjectStatus.selesai,
+              );
+              context.pushNamed(
+                'milestone-architect',
+                extra: projectListEntity,
+              );
+            }
+          };
 
     return Positioned(
       left: 0,
       right: 0,
       bottom: 0,
       child: Container(
-        padding: EdgeInsets.fromLTRB(
-          context.widthPct(0.04),
-          context.heightPct(0.015),
-          context.widthPct(0.04),
-          context.heightPct(0.034),
-        ),
         decoration: BoxDecoration(
           color: AppColors.background,
           boxShadow: [
@@ -766,36 +900,26 @@ class _ArchitectProjectDetailContent extends StatelessWidget {
             ),
           ],
         ),
-        child: SizedBox(
-          width: double.infinity,
-          child: MainButton(
-            text: isFromRequest ? 'Kirim Penawaran' : 'Lihat Milestone',
-            borderRadius: 24,
-            fontSize: btnFontSize,
-            padding: EdgeInsets.symmetric(vertical: btnVertPad),
-            onPressed: () {
-              if (isFromRequest) {
-                context.pushNamed('architect-project-offer', extra: project);
-              } else {
-                final projectListEntity = ArchitectProjectListEntity(
-                  id: project.id,
-                  name: project.title,
-                  location: project.city,
-                  startDate:
-                      DateTime.tryParse(project.startDate) ?? DateTime.now(),
-                  clientName: project.client.name,
-                  clientId: project.client.id,
-                  totalNilaiKontrak: project.totalNilaiKontrak,
-                  status: project.status == detail_project_entity.ProjectStatus.ongoing
-                      ? ProjectStatus.berjalan
-                      : ProjectStatus.selesai,
-                );
-                context.pushNamed(
-                  'milestone-architect',
-                  extra: projectListEntity,
-                );
-              }
-            },
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: context.widthPct(0.04),
+              vertical: context.heightPct(0.015),
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: MainButton(
+                text: buttonText,
+                borderRadius: 24,
+                fontSize: btnFontSize,
+                padding: EdgeInsets.symmetric(vertical: btnVertPad),
+                onPressed: onPressed,
+                backgroundColor: (isFromRequest && hasSubmittedBid)
+                    ? AppColors.primary.withValues(alpha: 0.4)
+                    : null,
+              ),
+            ),
           ),
         ),
       ),

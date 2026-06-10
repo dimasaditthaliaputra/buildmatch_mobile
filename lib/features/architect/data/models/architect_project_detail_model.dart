@@ -1,6 +1,6 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/entities/Architect_project_detail_entity.dart';
 import '../../domain/entities/architect_project_entity.dart';
-import '../../domain/entities/architect_project_request_entity.dart';
 
 class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
   const ArchitectProjectDetailModel({
@@ -15,6 +15,8 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
     required super.imageUrl,
     super.isNew,
     super.status,
+    super.projectLatitude,
+    super.projectLongitude,
     required super.buildingHeight,
     required super.startDate,
     required super.endDate,
@@ -27,6 +29,7 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
     super.avgWorkDays,
     required super.client,
     super.totalNilaiKontrak,
+    super.hasSubmittedBid,
   });
 
   factory ArchitectProjectDetailModel.fromJson(Map<String, dynamic> json) {
@@ -39,11 +42,31 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
     );
 
     final location = json['location'] as String? ?? '';
+    String cleanedLoc = location.trim();
+    double? latitude;
+    double? longitude;
+
+    // Parse lat/lng from format: "CityName (Lat: -7.xxx, Lng: 112.xxx)"
+    final latLngPattern = RegExp(
+      r'\(Lat:\s*([\-\d\.]+),\s*Lng:\s*([\-\d\.]+)\)',
+    );
+    final latLngMatch = latLngPattern.firstMatch(cleanedLoc);
+    if (latLngMatch != null) {
+      latitude = double.tryParse(latLngMatch.group(1) ?? '');
+      longitude = double.tryParse(latLngMatch.group(2) ?? '');
+    }
+
+    if (cleanedLoc.contains(' (Lat:')) {
+      cleanedLoc = cleanedLoc.split(' (Lat:').first.trim();
+    } else if (cleanedLoc.contains('(Lat:')) {
+      cleanedLoc = cleanedLoc.split('(Lat:').first.trim();
+    }
+
     String city = '';
-    if (location.contains(',')) {
-      city = location.split(',').last.trim();
+    if (cleanedLoc.contains(',')) {
+      city = cleanedLoc.split(',').last.trim();
     } else {
-      city = location.isNotEmpty ? location : 'Jakarta';
+      city = cleanedLoc.isNotEmpty ? cleanedLoc : 'Jakarta';
     }
 
     final budgetMinNum =
@@ -111,7 +134,7 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
               ? extParts.last.toUpperCase()
               : 'PDF';
           files.add(
-            ProjectFile(name: name, type: type, size: '1.5 MB'),
+            ProjectFile(name: name, type: type, size: '1.5 MB', url: rawFile),
           );
         }
       }
@@ -124,9 +147,16 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
         'Klien';
     final clientLocation = clientMap?['address'] as String? ?? 'Jakarta';
 
-    String clientCity = clientLocation;
-    if (clientLocation.contains(',')) {
-      clientCity = clientLocation.split(',').last.trim();
+    String cleanedClientLoc = clientLocation.trim();
+    if (cleanedClientLoc.contains(' (Lat:')) {
+      cleanedClientLoc = cleanedClientLoc.split(' (Lat:').first.trim();
+    } else if (cleanedClientLoc.contains('(Lat:')) {
+      cleanedClientLoc = cleanedClientLoc.split('(Lat:').first.trim();
+    }
+
+    String clientCity = cleanedClientLoc;
+    if (cleanedClientLoc.contains(',')) {
+      clientCity = cleanedClientLoc.split(',').last.trim();
     }
 
     final clientIsVerified = clientMap?['status'] == 'active';
@@ -137,6 +167,7 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
       avatarColor: 'orange',
       isVerified: clientIsVerified,
       location: clientCity,
+      avatarUrl: clientMap?['avatar_url'] as String?,
     );
 
     final bids = json['project_bids'] as List? ?? [];
@@ -175,13 +206,19 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
         : '-';
 
     final totalNilaiKontrak = double.tryParse(json['total_nilai_kontrak']?.toString() ?? json['deal_price']?.toString() ?? '0') ?? 0.0;
+    final String? currentUserId = Supabase.instance.client.auth.currentUser?.id;
+    final bool hasSubmittedBid = currentUserId != null && bids.any((bid) =>
+        bid is Map<String, dynamic> &&
+        bid['professional_id']?.toString() == currentUserId);
 
     return ArchitectProjectDetailModel(
       id: (json['id'] ?? '').toString(),
       title: title,
       category: category,
-      location: location,
+      location: cleanedLoc,
       city: city,
+      projectLatitude: latitude,
+      projectLongitude: longitude,
       rentPriceMin: budgetMinStr,
       rentPriceMax: budgetMaxStr,
       buildingArea: buildingAreaStr,
@@ -200,6 +237,7 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
       avgWorkDays: avgWorkDays,
       client: client,
       totalNilaiKontrak: totalNilaiKontrak,
+      hasSubmittedBid: hasSubmittedBid,
     );
   }
 

@@ -25,6 +25,8 @@ class ContractorProjectDetailEntity extends ContractorProjectRequestEntity {
     required super.thumbnailUrl,
     super.isNew,
     super.status,
+    super.latitude,
+    super.longitude,
     required this.buildingHeight,
     required this.startDate,
     required this.endDate,
@@ -59,6 +61,7 @@ class ContractorProjectClient {
   final String avatarColor;
   final bool isVerified;
   final String location;
+  final String? avatarUrl;
 
   const ContractorProjectClient({
     required this.id,
@@ -66,5 +69,6 @@ class ContractorProjectClient {
     required this.avatarColor,
     this.isVerified = false,
     required this.location,
+    this.avatarUrl,
   });
 }

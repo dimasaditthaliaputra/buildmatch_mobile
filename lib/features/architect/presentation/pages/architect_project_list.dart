@@ -65,8 +65,10 @@ class _ProjectArchitectListPageState extends State<ProjectArchitectListPage> {
         },
         actions: const [],
       ),
-      body: Column(
-        children: [
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
           _buildSearchBar(context),
           
           _buildTabBar(context),
@@ -98,8 +100,9 @@ class _ProjectArchitectListPageState extends State<ProjectArchitectListPage> {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildSearchBar(BuildContext context) {
     final double padHorizontal = context.widthPct(0.04).clamp(16.0, 24.0);
@@ -191,7 +194,7 @@ class _ProjectArchitectListPageState extends State<ProjectArchitectListPage> {
         padHorizontal,
         padVertical,
         padHorizontal,
-        padVertical + context.bottomPadding,
+        padVertical,
       ),
       itemCount: state.filteredProjects.length,
       itemBuilder: (context, index) {
@@ -215,7 +218,7 @@ class _ProjectArchitectListPageState extends State<ProjectArchitectListPage> {
         padHorizontal,
         padVertical,
         padHorizontal,
-        padVertical + context.bottomPadding,
+        padVertical,
       ),
       itemCount: 5, // Jumlah card bayangan yang muncul saat memuat data
       itemBuilder: (context, index) {
