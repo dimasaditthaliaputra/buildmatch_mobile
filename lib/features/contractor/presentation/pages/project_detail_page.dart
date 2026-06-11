@@ -646,38 +646,46 @@ class _ProjectDetailContent extends StatelessWidget {
       backgroundColor: AppColors.background,
       body: Stack(
         children: [
-          ScrollConfiguration(
-            behavior: ScrollConfiguration.of(
-              context,
-            ).copyWith(overscroll: false),
-            child: CustomScrollView(
-              physics: const ClampingScrollPhysics(),
-              slivers: [
-                _buildHeroAppBar(context, heroHeight),
-                SliverToBoxAdapter(
-                  child: Column(
-                    children: [
-                      SizedBox(height: context.heightPct(0.02)),
-                      _buildStatsRow(context),
-                      SizedBox(height: context.heightPct(0.02)),
-                      _buildKonstruksiCard(context),
-                      SizedBox(height: context.heightPct(0.02)),
-                      _buildBudgetCard(context),
-                      SizedBox(height: context.heightPct(0.02)),
-                      _buildDeskripsiCard(context),
-                      SizedBox(height: context.heightPct(0.02)),
-                      _buildFileDesainCard(context),
-                      SizedBox(height: context.heightPct(0.02)),
-                      _buildInsightPenawaranCard(context),
-                      SizedBox(height: context.heightPct(0.02)),
-                      _buildClientCard(context),
-                      SizedBox(
-                        height: bottomButtonHeight + context.heightPct(0.05),
-                      ),
-                    ],
+          RefreshIndicator(
+            onRefresh: () async {
+              context.read<ContractorProjectDetailBloc>().add(
+                    LoadContractorProjectDetail(project.id),
+                  );
+              await Future.delayed(const Duration(milliseconds: 800));
+            },
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(
+                context,
+              ).copyWith(overscroll: false),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  _buildHeroAppBar(context, heroHeight),
+                  SliverToBoxAdapter(
+                    child: Column(
+                      children: [
+                        SizedBox(height: context.heightPct(0.02)),
+                        _buildStatsRow(context),
+                        SizedBox(height: context.heightPct(0.02)),
+                        _buildKonstruksiCard(context),
+                        SizedBox(height: context.heightPct(0.02)),
+                        _buildBudgetCard(context),
+                        SizedBox(height: context.heightPct(0.02)),
+                        _buildDeskripsiCard(context),
+                        SizedBox(height: context.heightPct(0.02)),
+                        _buildFileDesainCard(context),
+                        SizedBox(height: context.heightPct(0.02)),
+                        _buildInsightPenawaranCard(context),
+                        SizedBox(height: context.heightPct(0.02)),
+                        _buildClientCard(context),
+                        SizedBox(
+                          height: bottomButtonHeight + context.heightPct(0.05),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           _buildBottomButton(context),

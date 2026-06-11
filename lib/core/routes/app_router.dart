@@ -782,7 +782,10 @@ class AppRouter {
       GoRoute(
         path: '/architect-project-list',
         name: 'architect-project-list',
-        builder: (context, state) => const ProjectArchitectListPageWrapper(),
+        builder: (context, state) => const MainLayoutShell(
+          role: UserRole.architect,
+          initialTab: 1,
+        ),
       ),
 
       GoRoute(

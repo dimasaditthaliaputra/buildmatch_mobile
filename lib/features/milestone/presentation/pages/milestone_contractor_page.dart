@@ -107,11 +107,17 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
             ),
           );
         } else if (state is MilestoneContractorError) {
-          bodyWidget = Center(child: Text('Error: ${state.message}'));
+          bodyWidget = SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Container(
+              height: MediaQuery.of(context).size.height * 0.7,
+              alignment: Alignment.center,
+              child: Text('Error: ${state.message}'),
+            ),
+          );
         } else if (state is MilestoneContractorLoaded) {
           var allMilestones = state.milestones;
 
-          // Group by parentMilestoneId
           var milestones = allMilestones
               .where((m) => m.parentMilestoneId == null)
               .toList();
@@ -295,6 +301,7 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
             );
 
             bodyWidget = SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
               child: Column(
                 children: [
                   MilestoneHeaderWidget(
@@ -577,7 +584,21 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
             showBackButton: true,
             backgroundColor: AppColors.surface,
           ),
-          body: bodyWidget,
+          body: RefreshIndicator(
+            color: AppColors.primary,
+            backgroundColor: AppColors.surface,
+            onRefresh: () async {
+              context.read<MilestoneContractorBloc>().add(
+                    LoadMilestoneContractorData(projectId: widget.project?.id),
+                  );
+              await context.read<MilestoneContractorBloc>().stream.firstWhere(
+                    (state) =>
+                        state is MilestoneContractorLoaded ||
+                        state is MilestoneContractorError,
+                  );
+            },
+            child: bodyWidget,
+          ),
           bottomNavigationBar: bottomNavWidget,
         );
       },

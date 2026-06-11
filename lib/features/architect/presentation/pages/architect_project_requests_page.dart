@@ -258,7 +258,7 @@ class _ArchitectProjectRequestsPageState
                   child: ProjectCard(
                     imageUrl: request.imageUrl,
                     onTap: () =>
-                        context.push('/proyek-detail/${request.id}', extra: true),
+                        context.push('/architect-project-detail/${request.id}', extra: true),
                     infoItems: [
                       AppCardInfo(
                         label: 'Rentang Harga',

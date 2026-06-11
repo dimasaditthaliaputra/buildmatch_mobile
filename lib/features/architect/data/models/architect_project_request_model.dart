@@ -34,11 +34,11 @@ class ArchitectProjectRequestModel extends ArchitectProjectRequestEntity {
       description: json['description'] as String?,
     );
 
-   String fallbackImage = 'assets/images/build_request_residensial.jpg';
+   String fallbackImage = 'assets/images/desain_request_residensial.jpg';
     if (category == 'KOMERSIAL') {
-      fallbackImage = 'assets/images/build_request_komersial.jpg';
+      fallbackImage = 'assets/images/desain_request_komersial.jpg';
     } else if (category == 'RESIDENSIAL') {
-      fallbackImage = 'assets/images/build_request_residensial.jpg';
+      fallbackImage = 'assets/images/desain_request_residensial.jpg';
     }
 
    

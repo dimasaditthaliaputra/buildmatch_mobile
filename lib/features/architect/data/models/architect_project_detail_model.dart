@@ -1,3 +1,4 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../domain/entities/architect_project_detail_entity.dart';
 
 class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
@@ -24,6 +25,7 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
     super.completedMilestones,
     super.totalMilestones,
     super.timelineStatus,
+    super.hasSubmittedBid,
   });
 
   factory ArchitectProjectDetailModel.fromJson(Map<String, dynamic> json) {
@@ -159,6 +161,12 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
     final timelineStatus =
         json['timeline_status']?.toString() ?? 'On Track';
 
+    final bids = json['project_bids'] as List? ?? [];
+    final String? currentUserId = Supabase.instance.client.auth.currentUser?.id;
+    final bool hasSubmittedBid = currentUserId != null && bids.any((bid) =>
+        bid is Map<String, dynamic> &&
+        bid['professional_id']?.toString() == currentUserId);
+
     return ArchitectProjectDetailModel(
       id: (json['id'] ?? '').toString(),
       title: title,
@@ -181,6 +189,7 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
       completedMilestones: completedMilestones,
       totalMilestones: totalMilestones,
       timelineStatus: timelineStatus,
+      hasSubmittedBid: hasSubmittedBid,
     );
   }
 

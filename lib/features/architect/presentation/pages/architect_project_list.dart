@@ -88,8 +88,19 @@ class _ProjectArchitectListPageState extends State<ProjectArchitectListPage> {
 
                 if (state is ProjectArchitectListLoaded) {
                   return state.filteredProjects.isEmpty
-                      ? EmptyProjectState(
-                          isSelesai: state.activeTab == ProjectFilterTab.selesai,
+                      ? RefreshIndicator(
+                          onRefresh: () async {
+                            context.read<ArchitectProjectListBloc>().add(const LoadAllProjects());
+                          },
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: SizedBox(
+                              height: MediaQuery.of(context).size.height * 0.6,
+                              child: EmptyProjectState(
+                                isSelesai: state.activeTab == ProjectFilterTab.selesai,
+                              ),
+                            ),
+                          ),
                         )
                       : _buildProjectList(context, state);
                 }
@@ -189,23 +200,29 @@ class _ProjectArchitectListPageState extends State<ProjectArchitectListPage> {
     final double padHorizontal = context.widthPct(0.04).clamp(16.0, 24.0);
     final double padVertical = context.heightPct(0.015).clamp(12.0, 20.0);
 
-    return ListView.builder(
-      padding: EdgeInsets.fromLTRB(
-        padHorizontal,
-        padVertical,
-        padHorizontal,
-        padVertical,
-      ),
-      itemCount: state.filteredProjects.length,
-      itemBuilder: (context, index) {
-        final project = state.filteredProjects[index];
-        return ProjectArchitectCard(
-          project: project,
-          onTap: () {
-            // context.push('/project/${project.id}');
-          },
-        );
+    return RefreshIndicator(
+      onRefresh: () async {
+        context.read<ArchitectProjectListBloc>().add(const LoadAllProjects());
       },
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          padHorizontal,
+          padVertical,
+          padHorizontal,
+          padVertical,
+        ),
+        itemCount: state.filteredProjects.length,
+        itemBuilder: (context, index) {
+          final project = state.filteredProjects[index];
+          return ProjectArchitectCard(
+            project: project,
+            onTap: () {
+              // context.push('/project/${project.id}');
+            },
+          );
+        },
+      ),
     );
   }
 

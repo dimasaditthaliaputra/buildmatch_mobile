@@ -246,25 +246,31 @@ class _ArchitectProjectOfferViewState
                       ),
                     ],
                   ),
-                  child: isLoading
-                      ? GlobalSkeleton(
-                          child: const MainButton(
-                            text: 'Kirim Penawaran',
-                            icon: Icons.send_rounded,
-                            backgroundColor: AppColors.primary, 
-                            padding: EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-                            onPressed: null,
-                          ),
-                        )
-                      : MainButton(
-                          text: widget.project.hasSubmittedBid ? 'Penawaran Sudah Dikirim' : 'Kirim Penawaran',
-                          icon: Icons.send_rounded,
-                          backgroundColor: (state.isFormValid && !widget.project.hasSubmittedBid)
-                              ? AppColors.primary
-                              : AppColors.primary.withOpacity(0.4),
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-                          onPressed: (state.isFormValid && !widget.project.hasSubmittedBid) ? () => _onSubmit(context, state) : null,
-                        ),
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: isLoading
+                          ? GlobalSkeleton(
+                              child: const MainButton(
+                                text: 'Kirim Penawaran',
+                                icon: Icons.send_rounded,
+                                backgroundColor: AppColors.primary, 
+                                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+                                onPressed: null,
+                              ),
+                            )
+                          : MainButton(
+                              text: widget.project.hasSubmittedBid ? 'Penawaran Sudah Dikirim' : 'Kirim Penawaran',
+                              icon: Icons.send_rounded,
+                              backgroundColor: (state.isFormValid && !widget.project.hasSubmittedBid)
+                                  ? AppColors.primary
+                                  : AppColors.primary.withOpacity(0.4),
+                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+                              onPressed: (state.isFormValid && !widget.project.hasSubmittedBid) ? () => _onSubmit(context, state) : null,
+                            ),
+                    ),
+                  ),
                 ),
               ),
             ],

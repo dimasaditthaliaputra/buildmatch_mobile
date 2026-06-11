@@ -21,7 +21,7 @@ class ArchitectProjectRequestRemoteDataSourceImpl
       final response = await client
           .from('projects')
           .select()
-          .eq('category', 'build_request')
+          .eq('category', 'design_request')
           .isFilter('architect_id', null)
           .order('created_at', ascending: false);
 
@@ -32,9 +32,11 @@ class ArchitectProjectRequestRemoteDataSourceImpl
             ),
           )
           .toList();
-    } catch (e) {
+    } catch (e, stacktrace) {
+      print('DEBUG: Error getting architect project requests: $e');
+      print('DEBUG: Stacktrace: $stacktrace');
       throw ServerException(
-        'Gagal memuat penawaran proyek. Silakan coba lagi.',
+        'Gagal memuat penawaran proyek. Silakan coba lagi. Detail: $e',
       );
     }
   }
