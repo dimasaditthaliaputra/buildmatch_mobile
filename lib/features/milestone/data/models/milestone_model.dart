@@ -113,14 +113,11 @@ class MilestoneModel extends MilestoneEntity {
         if (rawStatus != 'in_progress' && rawStatus != 'under_review') {
           resolvedStatus = 'BELUM MULAI';
         } else {
-          resolvedStatus = 'IN PROGRESS';
+          resolvedStatus = 'MENUNGGU';
         }
       } else {
         // completionPct is between 0.0 and 1.0
-        resolvedStatus = 'IN PROGRESS';
-        if (rawStatus.toLowerCase() == 'under_review') {
-          resolvedStatus = 'MENUNGGU';
-        }
+        resolvedStatus = 'MENUNGGU';
       }
     } else {
       // Logic for non-construction milestone (e.g., DP, licensing, handover)
