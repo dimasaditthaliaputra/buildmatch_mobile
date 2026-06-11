@@ -29,6 +29,9 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
     super.totalMilestones,
     super.timelineStatus,
     super.hasSubmittedBid,
+    super.bidCount = 0,
+    super.avgBid = '-',
+    super.avgWorkDays = '-',
   });
 
   factory ArchitectProjectDetailModel.fromJson(Map<String, dynamic> json) {
@@ -170,6 +173,38 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
         bid is Map<String, dynamic> &&
         bid['professional_id']?.toString() == currentUserId);
 
+    int budgetCount = 0;
+    double totalBudget = 0;
+    int daysCount = 0;
+    int totalDays = 0;
+
+    for (final bid in bids) {
+      if (bid is Map<String, dynamic>) {
+        final budgetMinBid = num.tryParse(bid['budget_min']?.toString() ?? '');
+        final budgetMaxBid = num.tryParse(bid['budget_max']?.toString() ?? '');
+        final budget = budgetMinBid ?? budgetMaxBid;
+        if (budget != null) {
+          totalBudget += budget;
+          budgetCount++;
+        }
+        final days = int.tryParse(
+          bid['estimated_duration_days']?.toString() ?? '',
+        );
+        if (days != null) {
+          totalDays += days;
+          daysCount++;
+        }
+      }
+    }
+
+    final avgBidStr = budgetCount > 0
+        ? _formatBudget(totalBudget / budgetCount, includePrefix: false)
+        : '-';
+
+    final avgWorkDaysStr = daysCount > 0
+        ? '${(totalDays / daysCount).round()} Hari'
+        : '-';
+
     return ArchitectProjectDetailModel(
       id: (json['id'] ?? '').toString(),
       title: title,
@@ -196,6 +231,9 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
       totalMilestones: totalMilestones,
       timelineStatus: timelineStatus,
       hasSubmittedBid: hasSubmittedBid,
+      bidCount: bids.length,
+      avgBid: avgBidStr,
+      avgWorkDays: avgWorkDaysStr,
     );
   }
 
