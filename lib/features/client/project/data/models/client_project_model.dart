@@ -13,6 +13,8 @@ class ClientProjectModel extends ClientProjectEntity {
     required super.professionalType,
     super.endDate,
     super.deadline,
+    super.createdAt,
+    super.dbStatus,
   });
 
   factory ClientProjectModel.fromJson(Map<String, dynamic> json) {
@@ -28,6 +30,8 @@ class ClientProjectModel extends ClientProjectEntity {
       professionalType: json['professional_type'] as String? ?? 'KONTRAKTOR',
       endDate: json['end_date'] as String?,
       deadline: json['deadline'] as String?,
+      createdAt: json['created_at'] as String?,
+      dbStatus: json['status'] as String?,
     );
   }
 
@@ -44,6 +48,8 @@ class ClientProjectModel extends ClientProjectEntity {
       'professional_type': professionalType,
       'end_date': endDate,
       'deadline': deadline,
+      'created_at': createdAt,
+      'status_raw': dbStatus,
     };
   }
 }

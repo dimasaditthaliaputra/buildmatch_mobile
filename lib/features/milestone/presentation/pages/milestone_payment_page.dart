@@ -203,6 +203,7 @@ class _MilestonePaymentPageState extends State<MilestonePaymentPage> with Widget
               milestoneTitle: finalTitle,
             ),
           ),
+          result: true,
         );
       } else {
         // Tampilkan pesan bahwa pembayaran masih diproses
@@ -230,302 +231,304 @@ class _MilestonePaymentPageState extends State<MilestonePaymentPage> with Widget
         showBackButton: true,
         backgroundColor: AppColors.surface,
       ),
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            padding: EdgeInsets.all(ds(20)),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 1. Project & Contractor Info Card
-                GlobalCard(
-                  margin: EdgeInsets.zero,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: ds(20),
-                    vertical: ds(20),
-                  ),
-                  borderRadius: ds(16),
-                  backgroundColor: const Color(
-                    0xFFFFF2E2,
-                  ), // Warm light peach/cream background
-                  borderColor: AppColors.surfaceSoft,
-                  child: Row(
-                    children: [
-                      Container(
-                        width: ds(60),
-                        height: ds(60),
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: widget.professionalAvatar.isNotEmpty
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(ds(30)),
-                                child: Image.network(
-                                  widget.professionalAvatar,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Center(
-                                    child: Icon(
-                                      LucideIcons.user,
-                                      color: Colors.white,
-                                      size: ds(28),
+      body: SafeArea(
+        child: Stack(
+          children: [
+            SingleChildScrollView(
+              padding: EdgeInsets.all(ds(20)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 1. Project & Contractor Info Card
+                  GlobalCard(
+                    margin: EdgeInsets.zero,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: ds(20),
+                      vertical: ds(20),
+                    ),
+                    borderRadius: ds(16),
+                    backgroundColor: const Color(
+                      0xFFFFF2E2,
+                    ), // Warm light peach/cream background
+                    borderColor: AppColors.surfaceSoft,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: ds(60),
+                          height: ds(60),
+                          decoration: const BoxDecoration(
+                            color: AppColors.primary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: widget.professionalAvatar.isNotEmpty
+                              ? ClipRRect(
+                                  borderRadius: BorderRadius.circular(ds(30)),
+                                  child: Image.network(
+                                    widget.professionalAvatar,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Center(
+                                      child: Icon(
+                                        LucideIcons.user,
+                                        color: Colors.white,
+                                        size: ds(28),
+                                      ),
                                     ),
                                   ),
+                                )
+                              : Center(
+                                  child: Icon(
+                                    LucideIcons.user,
+                                    color: Colors.white,
+                                    size: ds(28),
+                                  ),
                                 ),
-                              )
-                            : Center(
-                                child: Icon(
-                                  LucideIcons.user,
-                                  color: Colors.white,
-                                  size: ds(28),
+                        ),
+                        SizedBox(width: ds(16)),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.projectName,
+                                style: AppTextStyles.heading3.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textPrimary,
+                                  fontSize: ds(16),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              SizedBox(height: ds(4)),
+                              Text(
+                                widget.professionalName.isNotEmpty
+                                    ? widget.professionalName
+                                    : 'Mitra Profesional',
+                                style: AppTextStyles.bodyMedium.copyWith(
+                                  color: AppColors.textDark,
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: ds(12),
                                 ),
                               ),
-                      ),
-                      SizedBox(width: ds(16)),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.projectName,
-                              style: AppTextStyles.heading3.copyWith(
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textPrimary,
-                                fontSize: ds(16),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            SizedBox(height: ds(4)),
-                            Text(
-                              widget.professionalName.isNotEmpty
-                                  ? widget.professionalName
-                                  : 'Mitra Profesional',
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                color: AppColors.textDark,
-                                fontWeight: FontWeight.w500,
-                                fontSize: ds(12),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: ds(16)),
-
-                // 3. Total Pembayaran Card (Focal Point)
-                GlobalCard(
-                  margin: EdgeInsets.zero,
-                  padding: EdgeInsets.symmetric(
-                    vertical: ds(24),
-                    horizontal: ds(16),
-                  ),
-                  borderRadius: ds(16),
-                  backgroundColor: const Color(
-                    0xFFFFF2E2,
-                  ), // Very soft cream background
-                  borderColor: AppColors.surfaceSoft,
-                  child: Column(
-                    children: [
-                      Text(
-                        'TOTAL PEMBAYARAN',
-                        style: AppTextStyles.labelSmall.copyWith(
-                          color: AppColors.textDark,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.0,
-                          fontSize: ds(12),
-                        ),
-                      ),
-                      SizedBox(height: ds(12)),
-                      Text(
-                        IdrFormatter.formatFull(amount),
-                        style: AppTextStyles.heading1.copyWith(
-                          color: AppColors.textBrown,
-                          fontWeight: FontWeight.w900,
-                          fontSize: ds(32),
-                        ),
-                      ),
-                      SizedBox(height: ds(12)),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: ds(14),
-                          vertical: ds(6),
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.successBackground,
-                          borderRadius: BorderRadius.circular(ds(20)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              LucideIcons.shieldCheck,
-                              color: AppColors.success,
-                              size: ds(14),
-                            ),
-                            SizedBox(width: ds(6)),
-                            Text(
-                              'Transaksi Escrow Aman',
-                              style: AppTextStyles.labelSmall.copyWith(
-                                color: AppColors.success,
-                                fontWeight: FontWeight.bold,
-                                fontSize: ds(11),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: ds(20)),
-
-                // 2. Card Fase Pembayaran
-                GlobalCard(
-                  margin: EdgeInsets.zero,
-                  padding: EdgeInsets.all(ds(20)),
-                  borderRadius: ds(16),
-                  borderColor: AppColors.primaryLight.withValues(alpha: 0.3),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: ds(10),
-                              vertical: ds(6),
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryLight.withValues(
-                                alpha: 0.2,
-                              ),
-                              borderRadius: BorderRadius.circular(ds(8)),
-                            ),
-                            child: Text(
-                              'FASE ${widget.phaseNumber}',
-                              style: AppTextStyles.labelSmall.copyWith(
-                                color: AppColors.primaryDark,
-                                fontWeight: FontWeight.bold,
-                                fontSize: ds(11),
-                              ),
-                            ),
+                            ],
                           ),
-                        ],
-                      ),
-                      SizedBox(height: ds(16)),
-                      Text(
-                        widget.progress != null
-                            ? widget.progress!.title
-                            : widget.milestone.title,
-                        style: AppTextStyles.heading2.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary,
-                          fontSize: ds(18),
                         ),
-                      ),
-                      SizedBox(height: ds(8)),
-                      Text(
-                        widget.progress != null
-                            ? (widget.progress!.description ?? '')
-                            : widget.milestone.description,
-                        style: AppTextStyles.bodyMedium.copyWith(
-                          color: AppColors.textSecondaryDark,
-                          height: 1.5,
-                          fontSize: ds(13),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                SizedBox(height: ds(20)),
-
-                // 4. Pembayaran Anda Aman banner
-                GlobalCard(
-                  margin: EdgeInsets.zero,
-                  padding: EdgeInsets.all(ds(16)),
-                  borderRadius: ds(16),
-                  backgroundColor: AppColors.successBackground,
-                  borderColor: AppColors.success.withValues(alpha: 0.2),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        LucideIcons.shieldCheck,
-                        color: AppColors.success,
-                        size: ds(24),
-                      ),
-                      SizedBox(width: ds(12)),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Pembayaran Anda Aman',
-                              style: AppTextStyles.bodyMedium.copyWith(
-                                fontWeight: FontWeight.bold,
+                  SizedBox(height: ds(16)),
+        
+                  // 3. Total Pembayaran Card (Focal Point)
+                  GlobalCard(
+                    margin: EdgeInsets.zero,
+                    padding: EdgeInsets.symmetric(
+                      vertical: ds(24),
+                      horizontal: ds(16),
+                    ),
+                    borderRadius: ds(16),
+                    backgroundColor: const Color(
+                      0xFFFFF2E2,
+                    ), // Very soft cream background
+                    borderColor: AppColors.surfaceSoft,
+                    child: Column(
+                      children: [
+                        Text(
+                          'TOTAL PEMBAYARAN',
+                          style: AppTextStyles.labelSmall.copyWith(
+                            color: AppColors.textDark,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.0,
+                            fontSize: ds(12),
+                          ),
+                        ),
+                        SizedBox(height: ds(12)),
+                        Text(
+                          IdrFormatter.formatFull(amount),
+                          style: AppTextStyles.heading1.copyWith(
+                            color: AppColors.textBrown,
+                            fontWeight: FontWeight.w900,
+                            fontSize: ds(32),
+                          ),
+                        ),
+                        SizedBox(height: ds(12)),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: ds(14),
+                            vertical: ds(6),
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.successBackground,
+                            borderRadius: BorderRadius.circular(ds(20)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                LucideIcons.shieldCheck,
                                 color: AppColors.success,
-                                fontSize: ds(13),
+                                size: ds(14),
                               ),
-                            ),
-                            SizedBox(height: ds(4)),
-                            Text(
-                              'Dana Anda ditahan di rekening bersama (escrow) dan hanya dilepaskan setelah Anda menyetujui setiap tahap pekerjaan.',
-                              style: AppTextStyles.bodySmall.copyWith(
-                                color: AppColors.success.withValues(alpha: 0.8),
-                                height: 1.4,
-                                fontSize: ds(12),
+                              SizedBox(width: ds(6)),
+                              Text(
+                                'Transaksi Escrow Aman',
+                                style: AppTextStyles.labelSmall.copyWith(
+                                  color: AppColors.success,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: ds(11),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: ds(20)),
+        
+                  // 2. Card Fase Pembayaran
+                  GlobalCard(
+                    margin: EdgeInsets.zero,
+                    padding: EdgeInsets.all(ds(20)),
+                    borderRadius: ds(16),
+                    borderColor: AppColors.primaryLight.withValues(alpha: 0.3),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: ds(10),
+                                vertical: ds(6),
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryLight.withValues(
+                                  alpha: 0.2,
+                                ),
+                                borderRadius: BorderRadius.circular(ds(8)),
+                              ),
+                              child: Text(
+                                'FASE ${widget.phaseNumber}',
+                                style: AppTextStyles.labelSmall.copyWith(
+                                  color: AppColors.primaryDark,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: ds(11),
+                                ),
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ],
+                        SizedBox(height: ds(16)),
+                        Text(
+                          widget.progress != null
+                              ? widget.progress!.title
+                              : widget.milestone.title,
+                          style: AppTextStyles.heading2.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
+                            fontSize: ds(18),
+                          ),
+                        ),
+                        SizedBox(height: ds(8)),
+                        Text(
+                          widget.progress != null
+                              ? (widget.progress!.description ?? '')
+                              : widget.milestone.description,
+                          style: AppTextStyles.bodyMedium.copyWith(
+                            color: AppColors.textSecondaryDark,
+                            height: 1.5,
+                            fontSize: ds(13),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                SizedBox(height: ds(28)),
-
-                // 5. Slide To Pay Button
-                SlideToPayButton(
-                  text: 'Slide To Pay',
-                  onSwipeSuccess: _processPayment,
-                ),
-                SizedBox(height: ds(20)),
-              ],
+                  SizedBox(height: ds(20)),
+        
+                  // 4. Pembayaran Anda Aman banner
+                  GlobalCard(
+                    margin: EdgeInsets.zero,
+                    padding: EdgeInsets.all(ds(16)),
+                    borderRadius: ds(16),
+                    backgroundColor: AppColors.successBackground,
+                    borderColor: AppColors.success.withValues(alpha: 0.2),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          LucideIcons.shieldCheck,
+                          color: AppColors.success,
+                          size: ds(24),
+                        ),
+                        SizedBox(width: ds(12)),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Pembayaran Anda Aman',
+                                style: AppTextStyles.bodyMedium.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.success,
+                                  fontSize: ds(13),
+                                ),
+                              ),
+                              SizedBox(height: ds(4)),
+                              Text(
+                                'Dana Anda ditahan di rekening bersama (escrow) dan hanya dilepaskan setelah Anda menyetujui setiap tahap pekerjaan.',
+                                style: AppTextStyles.bodySmall.copyWith(
+                                  color: AppColors.success.withValues(alpha: 0.8),
+                                  height: 1.4,
+                                  fontSize: ds(12),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(height: ds(28)),
+        
+                  // 5. Slide To Pay Button
+                  SlideToPayButton(
+                    text: 'Slide To Pay',
+                    onSwipeSuccess: _processPayment,
+                  ),
+                  SizedBox(height: ds(20)),
+                ],
+              ),
             ),
-          ),
-          if (_isLoading)
-            Container(
-              color: Colors.black.withValues(alpha: 0.5),
-              child: Center(
-                child: GlobalCard(
-                  width: ds(220),
-                  padding: EdgeInsets.all(ds(24)),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(
-                          AppColors.primary,
+            if (_isLoading)
+              Container(
+                color: Colors.black.withValues(alpha: 0.5),
+                child: Center(
+                  child: GlobalCard(
+                    width: ds(220),
+                    padding: EdgeInsets.all(ds(24)),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const CircularProgressIndicator(
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            AppColors.primary,
+                          ),
                         ),
-                      ),
-                      SizedBox(height: ds(16)),
-                      Text(
-                        'Menghubungkan ke Midtrans...',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          fontWeight: FontWeight.bold,
-                          fontSize: ds(12),
+                        SizedBox(height: ds(16)),
+                        Text(
+                          'Menghubungkan ke Midtrans...',
+                          style: AppTextStyles.bodySmall.copyWith(
+                            fontWeight: FontWeight.bold,
+                            fontSize: ds(12),
+                          ),
+                          textAlign: TextAlign.center,
                         ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

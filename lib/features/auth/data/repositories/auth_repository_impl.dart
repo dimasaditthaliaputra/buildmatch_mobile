@@ -62,9 +62,9 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Either<Failure, UserEntity>> loginWithGoogle() async {
+  Future<Either<Failure, UserEntity>> loginWithGoogle({bool isRegister = false}) async {
     try {
-      final user = await remoteDataSource.loginWithGoogle();
+      final user = await remoteDataSource.loginWithGoogle(isRegister: isRegister);
       return Right(user);
     } on AuthException catch (e) {
       return Left(AuthFailure(e.message));

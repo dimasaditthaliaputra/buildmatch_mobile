@@ -123,7 +123,7 @@ class AppRouter {
       // Direct database query for user profile data (source of truth)
       final userResponse = await Supabase.instance.client
           .from('users')
-          .select('status, role_id, phone_number, address')
+          .select('status, role_id, full_name, phone_number, address')
           .eq('id', currentUser.id)
           .maybeSingle();
 
@@ -188,26 +188,37 @@ class AppRouter {
         return '/choose-roles';
       }
 
-      final phoneNumber = userResponse['phone_number'] as String?;
-      final address = userResponse['address'] as String?;
-      final isNewUserWithoutProfile = (roleId == 2 || roleId == 3) &&
-          (phoneNumber == null || phoneNumber.isEmpty || address == null || address.isEmpty);
+      final fullName = userResponse['full_name'] as String?;
+      bool profileCompleted = false;
+      String? verifStatus;
 
-      if (isNewUserWithoutProfile) {
-        return '/choose-roles';
-      }
-
-      if (roleId == 4) {
-        // Contractor role: check contractor_verifications status directly from database
-        final verifResponse = await Supabase.instance.client
+      if (roleId == 2) {
+        profileCompleted = fullName != null && fullName.trim().isNotEmpty;
+      } else if (roleId == 3) {
+        final profRes = await Supabase.instance.client
+            .from('professional_profiles')
+            .select('id')
+            .eq('id', currentUser.id)
+            .maybeSingle();
+        profileCompleted = (fullName != null && fullName.trim().isNotEmpty) && (profRes != null);
+      } else if (roleId == 4) {
+        final verifRes = await Supabase.instance.client
             .from('contractor_verifications')
             .select('status')
             .eq('professional_id', currentUser.id)
             .maybeSingle();
+        profileCompleted = verifRes != null;
+        if (verifRes != null) {
+          verifStatus = verifRes['status'] as String?;
+        }
+      }
 
-        final verifStatus = verifResponse?['status'] as String? ?? 'pending';
-        final isApproved = verifStatus.toLowerCase() == 'approved';
+      if (!profileCompleted) {
+        return '/setup-profile';
+      }
 
+      if (roleId == 4) {
+        final isApproved = verifStatus?.toLowerCase() == 'approved';
         // Update local cache status accordingly
         final cachedProfileJson = sl<LocalStorageService>().getString(
           'cached_user_profile',
@@ -330,7 +341,7 @@ class AppRouter {
         // User is logged in. Query database for role and verification status.
         int? roleId;
         String? verifStatus;
-        bool isNewUserWithoutProfile = false;
+        bool profileCompleted = false;
         String? userStatus;
         bool isSuspended = false;
         String suspensionErrorMsg = 'Akun Anda sedang ditangguhkan.';
@@ -338,7 +349,7 @@ class AppRouter {
         try {
           final userRes = await Supabase.instance.client
               .from('users')
-              .select('status, role_id, phone_number, address')
+              .select('status, role_id, full_name')
               .eq('id', currentUser.id)
               .maybeSingle();
           if (userRes != null) {
@@ -347,19 +358,30 @@ class AppRouter {
             isSuspended = (userStatus == 'suspended');
 
             roleId = userRes['role_id'] as int?;
-            final phoneNumber = userRes['phone_number'] as String?;
-            final address = userRes['address'] as String?;
-            isNewUserWithoutProfile = (roleId == 2 || roleId == 3) &&
-                (phoneNumber == null || phoneNumber.isEmpty || address == null || address.isEmpty);
-          }
+            final fullName = userRes['full_name'] as String?;
 
-          if (roleId == 4) {
-            final verifRes = await Supabase.instance.client
-                .from('contractor_verifications')
-                .select('status')
-                .eq('professional_id', currentUser.id)
-                .maybeSingle();
-            verifStatus = verifRes?['status'] as String? ?? 'pending';
+            if (roleId != null) {
+              if (roleId == 2) {
+                profileCompleted = fullName != null && fullName.trim().isNotEmpty;
+              } else if (roleId == 3) {
+                final profRes = await Supabase.instance.client
+                    .from('professional_profiles')
+                    .select('id')
+                    .eq('id', currentUser.id)
+                    .maybeSingle();
+                profileCompleted = (fullName != null && fullName.trim().isNotEmpty) && (profRes != null);
+              } else if (roleId == 4) {
+                final verifRes = await Supabase.instance.client
+                    .from('contractor_verifications')
+                    .select('status')
+                    .eq('professional_id', currentUser.id)
+                    .maybeSingle();
+                profileCompleted = verifRes != null;
+                if (verifRes != null) {
+                  verifStatus = verifRes['status'] as String?;
+                }
+              }
+            }
           }
 
           // Fetch dynamic suspension
@@ -401,6 +423,7 @@ class AppRouter {
               roleId ??= jsonMap['role_id'] as int?;
               userStatus ??= jsonMap['status'] as String?;
               isSuspended = (userStatus == 'suspended');
+              profileCompleted = true; // Assume completed if cached is present
               if (roleId == 4) {
                 verifStatus ??= (jsonMap['status'] == 'pending_verification' ? 'pending' : 'approved');
               }
@@ -427,18 +450,30 @@ class AppRouter {
           return '/auth';
         }
 
+        // Add logging to find source of loop
+        debugPrint('[ROUTER] roleId: $roleId');
+        debugPrint('[ROUTER] hasProfile: ${roleId != null}');
+        debugPrint('[ROUTER] profileCompleted: $profileCompleted');
+
         // 1. If role is null, they must choose roles
         if (roleId == null) {
-          if (location != '/choose-roles' && !location.startsWith('/setup-profile')) {
+          debugPrint('[ROUTER] nextRoute: /choose-roles');
+          final extra = state.extra as Map<String, dynamic>?;
+          final extraRoleId = extra?['roleId'] as int?;
+          if (extraRoleId != null && location.startsWith('/setup-profile')) {
+            return null; // Allowed because they just selected a role in UI
+          }
+          if (location != '/choose-roles' && !location.startsWith('/otp')) {
             return '/choose-roles';
           }
           return null;
         }
 
-        // 2. If client/architect has incomplete profile
-        if (isNewUserWithoutProfile) {
-          if (location != '/choose-roles' && !location.startsWith('/setup-profile')) {
-            return '/choose-roles';
+        // 2. If profile is incomplete, they must setup profile
+        if (!profileCompleted) {
+          debugPrint('[ROUTER] nextRoute: /setup-profile');
+          if (!location.startsWith('/setup-profile')) {
+            return '/setup-profile';
           }
           return null;
         }
@@ -447,16 +482,14 @@ class AppRouter {
         if (roleId == 4) {
           final isApproved = verifStatus?.toLowerCase() == 'approved';
           if (!isApproved) {
-            // Contractor not approved: they are only allowed on verif, auth, splash, otp, choose-roles, setup-profile
-            final allowedRoutes = ['/verif-contractor', '/auth', '/splash', '/otp', '/choose-roles', '/setup-profile'];
-            final isAllowed = allowedRoutes.any((route) => location.startsWith(route));
-            if (!isAllowed) {
+            debugPrint('[ROUTER] nextRoute: /verif-contractor');
+            if (location != '/verif-contractor') {
               return '/verif-contractor';
             }
             return null;
           } else {
-            // Contractor is approved: they shouldn't be on verification page
-            if (location == '/verif-contractor' || isSplash || isOnboarding || location == '/auth') {
+            debugPrint('[ROUTER] nextRoute: /contractor-dashboard');
+            if (location == '/verif-contractor' || isSplash || isOnboarding || location == '/auth' || location == '/choose-roles' || location.startsWith('/setup-profile')) {
               return '/contractor-dashboard';
             }
             return null;
@@ -464,13 +497,11 @@ class AppRouter {
         }
 
         // 4. Client / Architect redirection from entry pages
-        if (isSplash || isOnboarding || location == '/auth') {
-          return roleId == 3 ? '/architect-dashboard' : '/client-dashboard';
-        }
+        final dashboardRoute = (roleId == 3) ? '/architect-dashboard' : '/client-dashboard';
+        debugPrint('[ROUTER] nextRoute: $dashboardRoute');
 
-        // Clients/Architects should not be on verification page
-        if (location == '/verif-contractor') {
-          return roleId == 3 ? '/architect-dashboard' : '/client-dashboard';
+        if (isSplash || isOnboarding || location == '/auth' || location == '/choose-roles' || location.startsWith('/setup-profile') || location == '/verif-contractor') {
+          return dashboardRoute;
         }
 
         return null;

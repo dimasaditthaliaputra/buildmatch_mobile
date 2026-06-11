@@ -8,7 +8,7 @@ class LoginWithGoogleUseCase {
 
   LoginWithGoogleUseCase(this.repository);
 
-  Future<Either<Failure, UserEntity>> call() async {
-    return await repository.loginWithGoogle();
+  Future<Either<Failure, UserEntity>> call({bool isRegister = false}) async {
+    return await repository.loginWithGoogle(isRegister: isRegister);
   }
 }

@@ -998,7 +998,7 @@ class _ProjectDetailContent extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Detail Konstruksi',
+            'Detail Proyek',
             style: AppTextStyles.heading3.copyWith(
               fontSize: titleFontSize,
               fontWeight: FontWeight.w700,
@@ -1139,7 +1139,7 @@ class _ProjectDetailContent extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'File Desain Proyek',
+                'File Pendukung Proyek',
                 style: AppTextStyles.heading3.copyWith(
                   fontSize: context.widthPct(0.045).clamp(16.0, 20.0),
                   fontWeight: FontWeight.w700,
@@ -1356,7 +1356,13 @@ class _ProjectDetailContent extends StatelessWidget {
                       'projectName': project.title,
                       'projectLocation': project.city,
                     },
-                  );
+                  ).then((value) {
+                    if (value == true && context.mounted) {
+                      context.read<ClientProjectDetailBloc>().add(
+                        LoadClientProjectDetail(project.id),
+                      );
+                    }
+                  });
                 },
               ),
             ),
@@ -1621,10 +1627,15 @@ class _ProjectDetailContent extends StatelessWidget {
       final uri = Uri.parse(url);
       final filename = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : name;
 
-      await file_helper.downloadBlob(bytes, filename);
+      final path = await file_helper.downloadBlob(bytes, filename);
       
       if (context.mounted) {
         Navigator.of(context).pop(); // Dismiss loading
+      }
+
+      if (path.isEmpty) {
+        SnackbarUtils.showInfo('Unduhan dibatalkan');
+        return;
       }
       
       if (kIsWeb) {
@@ -1658,8 +1669,12 @@ class _ProjectDetailContent extends StatelessWidget {
         final bytes = await _downloadBytes(file.url, file.type.toLowerCase());
         final uri = Uri.parse(file.url);
         final filename = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : file.name;
-        await file_helper.downloadBlob(bytes, filename);
-        successCount++;
+        final path = await file_helper.downloadBlob(bytes, filename);
+        if (path.isNotEmpty) {
+          successCount++;
+        } else {
+          failCount++;
+        }
       } catch (e) {
         debugPrint('Gagal mengunduh berkas ${file.name}: $e');
         failCount++;

@@ -10,6 +10,8 @@ class ClientProjectEntity {
   final String professionalType;
   final String? endDate;
   final String? deadline;
+  final String? createdAt;
+  final String? dbStatus;
 
   const ClientProjectEntity({
     required this.id,
@@ -23,6 +25,8 @@ class ClientProjectEntity {
     required this.professionalType,
     this.endDate,
     this.deadline,
+    this.createdAt,
+    this.dbStatus,
   });
 
   bool get isWaiting => status == 'MENUNGGU';

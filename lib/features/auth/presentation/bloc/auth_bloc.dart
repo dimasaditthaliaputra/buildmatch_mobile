@@ -132,7 +132,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await sl<LocalStorageService>().remove('cached_user_profile');
     } catch (_) {}
 
-    final result = await loginWithGoogleUseCase();
+    final result = await loginWithGoogleUseCase(isRegister: false);
     result.fold(
       (failure) => emit(AuthError(failure.message)),
       (user) {
@@ -152,7 +152,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await sl<LocalStorageService>().remove('cached_user_profile');
     } catch (_) {}
 
-    final result = await loginWithGoogleUseCase();
+    final result = await loginWithGoogleUseCase(isRegister: true);
     result.fold(
       (failure) => emit(AuthError(failure.message)),
       (user) => emit(AuthGoogleRegisterSuccess(user)),

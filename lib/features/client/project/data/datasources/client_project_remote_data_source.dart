@@ -181,22 +181,54 @@ class ClientProjectRemoteDataSourceImpl implements ClientProjectRemoteDataSource
         }
       }
 
+      String startDateStr = '';
+      String? endDateStr;
+
+      if (milestoneList.isNotEmpty) {
+        final validMilestones = milestoneList
+            .where((m) => m['due_date'] != null && m['due_date'].toString().trim().isNotEmpty)
+            .toList();
+        if (validMilestones.isNotEmpty) {
+          final sortedByDueDate = List<Map<String, dynamic>>.from(validMilestones);
+          sortedByDueDate.sort((a, b) {
+            final aDate = a['due_date'].toString();
+            final bDate = b['due_date'].toString();
+            return aDate.compareTo(bDate);
+          });
+
+          final firstDueDate = sortedByDueDate.first['due_date'].toString();
+          final lastDueDate = sortedByDueDate.last['due_date'].toString();
+
+          startDateStr = DateFormatter.formatString(firstDueDate);
+          endDateStr = DateFormatter.formatString(lastDueDate);
+        }
+      }
+
+      if (startDateStr.isEmpty) {
+        startDateStr = DateFormatter.formatString(json['start_date']);
+      }
+      if (endDateStr == null || endDateStr.isEmpty) {
+        endDateStr = json['end_date'] != null 
+            ? DateFormatter.formatString(json['end_date'])
+            : null;
+      }
+
       return ClientProjectModel(
         id: json['id'],
         name: json['title'] ?? '',
         location: json['location'] ?? '',
-        startDate: DateFormatter.formatString(json['start_date']),
+        startDate: startDateStr,
         status: status,
         phase: phase, 
         progressPercent: progressPercent,
         professionalName: profName,
         professionalType: type,
-        endDate: json['end_date'] != null 
-            ? DateFormatter.formatString(json['end_date'])
-            : null,
+        endDate: endDateStr,
         deadline: json['deadline'] != null
             ? DateFormatter.formatString(json['deadline'])
             : null,
+        createdAt: json['created_at'],
+        dbStatus: json['status'],
       );
     }).toList();
   }

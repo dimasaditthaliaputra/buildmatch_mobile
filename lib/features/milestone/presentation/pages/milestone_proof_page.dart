@@ -1,5 +1,9 @@
 import '../../../../core/utils/snackbar_utils.dart';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
+import '../../../../core/utils/file_helper.dart' as file_helper;
+import '../../../../core/utils/attachment_cache_manager.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
@@ -8,7 +12,6 @@ import 'package:geocoding/geocoding.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -365,7 +368,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
 
   void _onSavePressed() {
     if (_isReadOnly) {
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
       widget.onSave(
         _localPhotos,
         _photoLocations,
@@ -382,94 +385,117 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
         _completionPercentage,
       );
       SnackbarUtils.showSuccess('Laporan berhasil disimpan!');
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     }
   }
 
-  void _onRejectPressed() {
-    if (widget.onReject == null) return;
-    final textController = TextEditingController();
+
+
+  String? _getStoragePath(String url) {
+    const keyword = 'storage_public/';
+    final index = url.indexOf(keyword);
+    if (index != -1) {
+      return url.substring(index + keyword.length);
+    }
+    return null;
+  }
+
+  Future<Uint8List> _downloadBytes(String url, String type) async {
+    final cached = await AttachmentCacheManager.getCachedFile(url, type);
+    if (cached != null) {
+      return await cached.readAsBytes();
+    }
+
+    Uint8List bytes;
+    final path = _getStoragePath(url);
+    if (path != null) {
+      try {
+        final fetched = await Supabase.instance.client.storage
+            .from('storage_public')
+            .download(path);
+        bytes = fetched;
+      } catch (_) {
+        final response = await http.get(Uri.parse(url));
+        if (response.statusCode != 200) {
+          throw Exception('Gagal mengunduh data berkas');
+        }
+        bytes = response.bodyBytes;
+      }
+    } else {
+      final response = await http.get(Uri.parse(url));
+      if (response.statusCode != 200) {
+        throw Exception('Gagal mengunduh data berkas');
+      }
+      bytes = response.bodyBytes;
+    }
+
+    AttachmentCacheManager.saveToCache(url, type, bytes).catchError((e) {
+      debugPrint('Background caching failed: $e');
+      return File('');
+    });
+
+    return bytes;
+  }
+
+  void _showLoadingDialog(BuildContext context, String message) {
     showDialog(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Text(
-            'Alasan Penolakan',
-            style: AppTextStyles.bodyLarge.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Harap masukkan alasan penolakan milestone ini.',
-                style: AppTextStyles.bodySmall.copyWith(
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: textController,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  hintText:
-                      'Contoh: Bukti foto buram atau pekerjaan belum sesuai...',
-                  hintStyle: AppTextStyles.bodySmall.copyWith(
-                    color: AppColors.textLight,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(
-                      color: AppColors.primaryLightGrey,
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: AppColors.primary),
-                  ),
-                ),
-                style: AppTextStyles.bodyMedium,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        content: Row(
+          children: [
+            const CircularProgressIndicator(color: AppColors.primary),
+            const SizedBox(width: 20),
+            Expanded(
               child: Text(
-                'Batal',
-                style: AppTextStyles.bodyMedium.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+                message,
+                style: const TextStyle(fontWeight: FontWeight.w500),
               ),
-            ),
-            MainButton(
-              text: 'Kirim',
-              backgroundColor: AppColors.error,
-              borderRadius: 8,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              onPressed: () {
-                final reason = textController.text.trim();
-                if (reason.isEmpty) {
-                  SnackbarUtils.showError('Alasan penolakan wajib diisi');
-                  return;
-                }
-                Navigator.pop(context);
-                widget.onReject?.call(reason);
-                Navigator.of(this.context).pop();
-              },
             ),
           ],
-        );
-      },
+        ),
+      ),
     );
+  }
+
+  Future<void> _downloadFile(BuildContext context, String url, String fileName, String fileType) async {
+    if (url.isEmpty) {
+      SnackbarUtils.showError('File tidak memiliki URL unduhan yang valid.');
+      return;
+    }
+
+    _showLoadingDialog(context, 'Mengunduh file...');
+
+    try {
+      final bytes = await _downloadBytes(url, fileType.toLowerCase());
+      
+      final uri = Uri.parse(url);
+      final filename = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : fileName;
+
+      final path = await file_helper.downloadBlob(bytes, filename);
+      
+      if (context.mounted) {
+        Navigator.of(context).pop(); // Dismiss loading
+      }
+
+      if (path.isEmpty) {
+        SnackbarUtils.showInfo('Unduhan dibatalkan');
+        return;
+      }
+      
+      if (kIsWeb) {
+        SnackbarUtils.showSuccess('File berhasil diunduh ke folder Downloads.');
+      } else {
+        SnackbarUtils.showSuccess('File berhasil disimpan!');
+      }
+    } catch (e) {
+      if (context.mounted) {
+        Navigator.of(context).pop(); // Dismiss loading
+      }
+      debugPrint('Gagal mengunduh file: $e');
+      SnackbarUtils.showError('Gagal mengunduh file');
+    }
   }
 
   Future<void> _launchURL(String urlString) async {
@@ -555,7 +581,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
             ),
             const SizedBox(width: 8),
             ElevatedButton(
-              onPressed: () => _launchURL(file.path!),
+              onPressed: () => _downloadFile(context, file.path!, file.name, extension),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 padding: const EdgeInsets.symmetric(
@@ -580,41 +606,7 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
     );
   }
 
-  Widget _buildSecondaryButton({
-    required String text,
-    required VoidCallback? onPressed,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        color: AppColors.surfaceCream,
-        border: Border.all(color: AppColors.primary, width: 1.5),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(8),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  text,
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -1382,50 +1374,15 @@ class _MilestoneProofPageState extends State<MilestoneProofPage> {
                   ),
                 ],
               ),
-              child: !_isReadOnly
-                  ? MainButton(
-                      text: 'Simpan Laporan',
-                      backgroundColor: AppColors.primary,
-                      borderRadius: 8,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      onPressed: _onSavePressed,
-                    )
-                  : (widget.onReject != null
-                        ? Row(
-                            children: [
-                              Expanded(
-                                child: _buildSecondaryButton(
-                                  text: 'Tolak',
-                                  onPressed: _onRejectPressed,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: MainButton(
-                                  text: 'Setujui',
-                                  backgroundColor: AppColors.primary,
-                                  borderRadius: 8,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 14,
-                                  ),
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  onPressed: _onSavePressed,
-                                ),
-                              ),
-                            ],
-                          )
-                        : MainButton(
-                            text: 'Setujui',
-                            backgroundColor: AppColors.primary,
-                            borderRadius: 8,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            onPressed: _onSavePressed,
-                          )),
+              child: MainButton(
+                text: !_isReadOnly ? 'Simpan Laporan' : 'Setujui',
+                backgroundColor: AppColors.primary,
+                borderRadius: 8,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                onPressed: _onSavePressed,
+              ),
             )
           : null,
     );

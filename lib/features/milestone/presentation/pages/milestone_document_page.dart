@@ -372,10 +372,15 @@ class _MilestoneDocumentPageState extends State<MilestoneDocumentPage> {
       final uri = Uri.parse(url);
       final filename = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : fileName;
 
-      await file_helper.downloadBlob(bytes, filename);
+      final path = await file_helper.downloadBlob(bytes, filename);
       
       if (context.mounted) {
         Navigator.of(context).pop(); // Dismiss loading
+      }
+
+      if (path.isEmpty) {
+        SnackbarUtils.showInfo('Unduhan dibatalkan');
+        return;
       }
       
       if (kIsWeb) {

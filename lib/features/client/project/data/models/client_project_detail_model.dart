@@ -57,8 +57,35 @@ class ClientProjectDetailModel extends ClientProjectDetailEntity {
       buildingHeight = '-';
     }
 
-    final startDate = DateFormatter.formatString(json['start_date'] as String?);
-    final endDate = DateFormatter.formatString(json['end_date'] as String?);
+    final milestoneList = List<Map<String, dynamic>>.from(json['milestones'] ?? []);
+    String startDate = '';
+    String endDate = '';
+
+    if (milestoneList.isNotEmpty) {
+      final validMilestones = milestoneList
+          .where((m) => m['due_date'] != null && m['due_date'].toString().trim().isNotEmpty)
+          .toList();
+      if (validMilestones.isNotEmpty) {
+        validMilestones.sort((a, b) {
+          final aDate = a['due_date'].toString();
+          final bDate = b['due_date'].toString();
+          return aDate.compareTo(bDate);
+        });
+        
+        final firstDueDate = validMilestones.first['due_date'].toString();
+        final lastDueDate = validMilestones.last['due_date'].toString();
+        
+        startDate = DateFormatter.formatString(firstDueDate);
+        endDate = DateFormatter.formatString(lastDueDate);
+      }
+    }
+
+    if (startDate.isEmpty) {
+      startDate = DateFormatter.formatString(json['start_date'] as String?);
+    }
+    if (endDate.isEmpty) {
+      endDate = DateFormatter.formatString(json['end_date'] as String?);
+    }
 
     final budgetMinNum = num.tryParse(json['budget_min']?.toString() ?? '0') ?? 0;
     final budgetMaxNum = num.tryParse(json['budget_max']?.toString() ?? '0') ?? 0;
@@ -115,7 +142,7 @@ class ClientProjectDetailModel extends ClientProjectDetailEntity {
     if (json['status'] == 'completed') status = 'SELESAI';
     if (json['status'] == 'review') status = 'REVIEW';
 
-    final milestoneList = List<Map<String, dynamic>>.from(json['milestones'] ?? []);
+    // milestoneList is already defined above
     final totalMilestones = milestoneList.length;
     final completedMilestones = milestoneList.where((m) => m['status'] == 'completed').length;
     final progressPercent = totalMilestones > 0 ? (completedMilestones / totalMilestones) : 0.0;

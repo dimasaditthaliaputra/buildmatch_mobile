@@ -11,7 +11,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 abstract class AuthRemoteDataSource {
   Future<UserModel> login(String email, String password);
   Future<UserModel> register(String email, String password, String name);
-  Future<UserModel> loginWithGoogle();
+  Future<UserModel> loginWithGoogle({bool isRegister = false});
   Future<void> logout();
   UserModel? getCurrentUser();
 }
@@ -118,7 +118,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<UserModel> loginWithGoogle() async {
+  Future<UserModel> loginWithGoogle({bool isRegister = false}) async {
     try {
       final googleClientId = SupabaseConstants.googleWebClientId;
       final GoogleSignIn googleSignIn = GoogleSignIn(
@@ -134,6 +134,19 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       
       if (googleUser == null) {
         throw const AuthException('Terjadi kesalahan');
+      }
+
+      if (!isRegister) {
+        // Check if user is already registered in the public.users table
+        final emailCheck = await _client
+            .from('users')
+            .select('id')
+            .eq('email', googleUser.email)
+            .maybeSingle();
+
+        if (emailCheck == null) {
+          throw const AuthException('akun belum terdaftar');
+        }
       }
 
       final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
@@ -155,6 +168,8 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
 
       return UserModel.fromSupabaseUser(response.user!);
+    } on AuthException catch (_) {
+      rethrow;
     } on AuthApiException catch (_) {
       throw const AuthException('Terjadi kesalahan');
     } on supa.AuthException catch (_) {

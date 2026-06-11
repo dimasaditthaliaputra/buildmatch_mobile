@@ -229,6 +229,63 @@ class _ClientProjectPageState extends State<ClientProjectPage> {
           .toList();
     }
 
+    if (state.currentTab == 0) {
+      projects = List.from(projects);
+      projects.sort((a, b) {
+        String statusA = a.dbStatus?.toLowerCase() ?? '';
+        if (statusA.isEmpty) {
+          if (a.status == 'BERJALAN') {
+            statusA = 'in_progress';
+          } else if (a.status == 'SELESAI') {
+            statusA = 'completed';
+          } else {
+            statusA = 'open_bidding';
+          }
+        }
+
+        String statusB = b.dbStatus?.toLowerCase() ?? '';
+        if (statusB.isEmpty) {
+          if (b.status == 'BERJALAN') {
+            statusB = 'in_progress';
+          } else if (b.status == 'SELESAI') {
+            statusB = 'completed';
+          } else {
+            statusB = 'open_bidding';
+          }
+        }
+
+        int priorityA = 99;
+        if (statusA == 'in_progress') {
+          priorityA = 1;
+        } else if (statusA == 'open_bidding') {
+          priorityA = 2;
+        } else if (statusA == 'completed') {
+          priorityA = 3;
+        } else if (statusA == 'cancelled') {
+          priorityA = 4;
+        }
+
+        int priorityB = 99;
+        if (statusB == 'in_progress') {
+          priorityB = 1;
+        } else if (statusB == 'open_bidding') {
+          priorityB = 2;
+        } else if (statusB == 'completed') {
+          priorityB = 3;
+        } else if (statusB == 'cancelled') {
+          priorityB = 4;
+        }
+
+        if (priorityA != priorityB) {
+          return priorityA.compareTo(priorityB);
+        }
+
+        final createdAtA = a.createdAt ?? '';
+        final createdAtB = b.createdAt ?? '';
+        return createdAtB.compareTo(createdAtA);
+      });
+    }
+
     if (projects.isEmpty) {
       final isSearching = state.searchQuery.isNotEmpty;
       final isPenawaran = state.currentTab == 1;

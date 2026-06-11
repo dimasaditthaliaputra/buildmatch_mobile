@@ -1,7 +1,6 @@
 import 'package:buildmatch_mobile/core/utils/screen_size.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -52,6 +51,16 @@ class _ClientMilestoneTimelinePageState
   late List<ClientMilestoneEntity> _milestones;
   bool _isLoading = false;
   RealtimeChannel? _milestonesSubscription;
+  bool _hasChanges = false;
+  bool _canPopSelf = false;
+
+  void _onChangesMade() {
+    if (mounted) {
+      setState(() {
+        _hasChanges = true;
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -78,6 +87,7 @@ class _ClientMilestoneTimelinePageState
               'Realtime milestone update received: ${payload.toString()}',
             );
             if (mounted) {
+              _onChangesMade();
               _refreshMilestones();
             }
           },
@@ -289,6 +299,7 @@ class _ClientMilestoneTimelinePageState
       ),
     ).then((value) {
       if (value == true) {
+        _onChangesMade();
         _refreshMilestones();
       }
     });
@@ -313,6 +324,7 @@ class _ClientMilestoneTimelinePageState
       ),
     ).then((value) {
       if (value == true) {
+        _onChangesMade();
         _refreshMilestones();
       }
     });
@@ -382,10 +394,16 @@ class _ClientMilestoneTimelinePageState
               },
           onReject: (reason) async {
             await _rejectMilestone(m, reason);
+            _onChangesMade();
           },
         ),
       ),
-    );
+    ).then((value) {
+      if (value == true) {
+        _onChangesMade();
+        _refreshMilestones();
+      }
+    });
   }
 
   @override
@@ -416,12 +434,24 @@ class _ClientMilestoneTimelinePageState
       }
     }
 
-    return Scaffold(
+    return PopScope(
+      canPop: _canPopSelf,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (mounted) {
+          setState(() {
+            _canPopSelf = true;
+          });
+          context.pop(_hasChanges);
+        }
+      },
+      child: Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const GlobalAppBar(
+      appBar: GlobalAppBar(
         title: 'Semua Timeline',
         showBackButton: true,
         backgroundColor: AppColors.surface,
+        onBackPressed: () => context.pop(_hasChanges),
       ),
       body: SafeArea(
         top: false,
@@ -492,8 +522,9 @@ class _ClientMilestoneTimelinePageState
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildHeaderInfo() {
     return Column(
@@ -683,6 +714,10 @@ class _ClientMilestoneTimelinePageState
           onApproveProgress: (progress) {
             _navigateToPaymentPageForProgress(m, progress, i + 1);
           },
+          onChangesMade: () {
+            _onChangesMade();
+            _refreshMilestones();
+          },
         );
       }),
     );
@@ -699,6 +734,7 @@ class _TimelineItem extends StatelessWidget {
   final VoidCallback? onReject;
   final VoidCallback? onPay;
   final Function(ProgressEntity)? onApproveProgress;
+  final VoidCallback? onChangesMade;
 
   const _TimelineItem({
     required this.milestone,
@@ -710,6 +746,7 @@ class _TimelineItem extends StatelessWidget {
     this.onReject,
     this.onPay,
     this.onApproveProgress,
+    this.onChangesMade,
   });
 
   @override
@@ -1857,7 +1894,11 @@ class _TimelineItem extends StatelessWidget {
                           },
                         ),
                       ),
-                    );
+                    ).then((value) {
+                      if (value == true) {
+                        onChangesMade?.call();
+                      }
+                    });
                   },
                   child: Container(
                     padding: const EdgeInsets.symmetric(

@@ -19,17 +19,93 @@ import '../widgets/avatar_picker_widget.dart';
 import '../../../../core/widgets/file_upload_widget.dart';
 import '../widgets/profile_form_field_widget.dart';
 
-class SetupProfilePage extends StatelessWidget {
+class SetupProfilePage extends StatefulWidget {
   final String role;
   final Map<String, dynamic> tempData;
 
   const SetupProfilePage({super.key, required this.role, required this.tempData});
 
   @override
+  State<SetupProfilePage> createState() => _SetupProfilePageState();
+}
+
+class _SetupProfilePageState extends State<SetupProfilePage> {
+  late String _currentRole;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentRole = widget.role;
+    _resolveRole();
+  }
+
+  Future<void> _resolveRole() async {
+    // If we have a non-default role or have a valid role in tempData, use it immediately
+    final extraRoleId = widget.tempData['roleId'] as int?;
+    if (extraRoleId != null) {
+      if (extraRoleId == 4) {
+        _currentRole = 'contractor';
+      } else if (extraRoleId == 3) {
+        _currentRole = 'architect';
+      } else {
+        _currentRole = 'client';
+      }
+      setState(() {
+        _isLoading = false;
+      });
+      return;
+    }
+
+    if (widget.role != 'client') {
+      setState(() {
+        _isLoading = false;
+      });
+      return;
+    }
+
+    // Otherwise (e.g. app restart), query database to get the actual role_id
+    try {
+      final currentUser = Supabase.instance.client.auth.currentUser;
+      if (currentUser != null) {
+        final userRes = await Supabase.instance.client
+            .from('users')
+            .select('role_id')
+            .eq('id', currentUser.id)
+            .maybeSingle();
+        if (userRes != null) {
+          final roleId = userRes['role_id'] as int?;
+          if (roleId == 4) {
+            _currentRole = 'contractor';
+          } else if (roleId == 3) {
+            _currentRole = 'architect';
+          } else {
+            _currentRole = 'client';
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('Error resolving role in SetupProfilePage: $e');
+    }
+    setState(() {
+      _isLoading = false;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+          ),
+        ),
+      );
+    }
     return BlocProvider<ProfileBloc>(
       create: (context) => sl<ProfileBloc>(),
-      child: SetupProfileView(role: role, tempData: tempData),
+      child: SetupProfileView(role: _currentRole, tempData: widget.tempData),
     );
   }
 }

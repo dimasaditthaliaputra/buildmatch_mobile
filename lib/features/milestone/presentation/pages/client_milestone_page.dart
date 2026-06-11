@@ -81,6 +81,16 @@ class ClientMilestonePage extends StatefulWidget {
 
 class _ClientMilestonePageState extends State<ClientMilestonePage> {
   RealtimeChannel? _milestoneSubscription;
+  bool _hasChanges = false;
+  bool _canPopSelf = false;
+
+  void _onChangesMade() {
+    if (mounted) {
+      setState(() {
+        _hasChanges = true;
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -106,6 +116,7 @@ class _ClientMilestonePageState extends State<ClientMilestonePage> {
               'Realtime milestone update received: ${payload.toString()}',
             );
             if (mounted) {
+              _onChangesMade();
               context.read<ClientMilestoneBloc>().add(
                 LoadClientMilestones(projectId: widget.projectId),
               );
@@ -125,50 +136,64 @@ class _ClientMilestonePageState extends State<ClientMilestonePage> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<ClientMilestoneBloc, ClientMilestoneState>(
-      listener: (context, state) {
-        if (state is ClientMilestoneError) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              behavior: SnackBarBehavior.floating,
-              backgroundColor: AppColors.error,
-            ),
-          );
+    return PopScope(
+      canPop: _canPopSelf,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (mounted) {
+          setState(() {
+            _canPopSelf = true;
+          });
+          Navigator.of(context).pop(_hasChanges);
         }
       },
-      builder: (context, state) {
-        if (state is ClientMilestoneLoading ||
-            state is ClientMilestoneInitial) {
-          return _ClientMilestoneSkeleton(
-            projectName: widget.projectName,
-            projectLocation: widget.projectLocation,
-          );
-        }
-
-        if (state is ClientMilestoneError) {
-          return _ClientMilestoneError(
-            projectName: widget.projectName,
-            projectLocation: widget.projectLocation,
-            message: state.message,
-            onRetry: () {
-              context.read<ClientMilestoneBloc>().add(
-                LoadClientMilestones(projectId: widget.projectId),
-              );
-            },
-          );
-        }
-
-        if (state is ClientMilestoneLoaded) {
-          return _ClientMilestoneContent(
-            milestones: state.milestones,
-            projectId: widget.projectId,
-            projectDetail: state.projectDetail,
-          );
-        }
-
-        return const SizedBox.shrink();
-      },
+      child: BlocConsumer<ClientMilestoneBloc, ClientMilestoneState>(
+        listener: (context, state) {
+          if (state is ClientMilestoneError) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                behavior: SnackBarBehavior.floating,
+                backgroundColor: AppColors.error,
+              ),
+            );
+          }
+        },
+        builder: (context, state) {
+          if (state is ClientMilestoneLoading ||
+              state is ClientMilestoneInitial) {
+            return _ClientMilestoneSkeleton(
+              projectName: widget.projectName,
+              projectLocation: widget.projectLocation,
+            );
+          }
+  
+          if (state is ClientMilestoneError) {
+            return _ClientMilestoneError(
+              projectName: widget.projectName,
+              projectLocation: widget.projectLocation,
+              message: state.message,
+              onRetry: () {
+                context.read<ClientMilestoneBloc>().add(
+                  LoadClientMilestones(projectId: widget.projectId),
+                );
+              },
+            );
+          }
+  
+          if (state is ClientMilestoneLoaded) {
+            return _ClientMilestoneContent(
+              milestones: state.milestones,
+              projectId: widget.projectId,
+              projectDetail: state.projectDetail,
+              onChangesMade: _onChangesMade,
+              hasChanges: _hasChanges,
+            );
+          }
+  
+          return const SizedBox.shrink();
+        },
+      ),
     );
   }
 }
@@ -389,11 +414,15 @@ class _ClientMilestoneContent extends StatelessWidget {
   final List<ClientMilestoneEntity> milestones;
   final String projectId;
   final ClientProjectDetailEntity projectDetail;
+  final VoidCallback? onChangesMade;
+  final bool hasChanges;
 
   const _ClientMilestoneContent({
     required this.milestones,
     required this.projectId,
     required this.projectDetail,
+    this.onChangesMade,
+    required this.hasChanges,
   });
 
   @override
@@ -427,10 +456,11 @@ class _ClientMilestoneContent extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: const GlobalAppBar(
+      appBar: GlobalAppBar(
         title: 'Progres Proyek',
         showBackButton: true,
         backgroundColor: AppColors.surface,
+        onBackPressed: () => context.pop(hasChanges),
       ),
       body: SafeArea(
         top: false,
@@ -922,7 +952,14 @@ class _ClientMilestoneContent extends StatelessWidget {
                   'professionalName': professionalName,
                   'professionalAvatar': professionalAvatar,
                 },
-              );
+              ).then((value) {
+                if (value == true && context.mounted) {
+                  onChangesMade?.call();
+                  context.read<ClientMilestoneBloc>().add(
+                    LoadClientMilestones(projectId: projectId),
+                  );
+                }
+              });
             },
             child: Text(
               'Lihat Semua',
@@ -996,6 +1033,7 @@ class _ClientMilestoneContent extends StatelessWidget {
           onApproveProgress: (progress) {
             _navigateToPaymentPageForProgress(context, m, progress, i + 1);
           },
+          onChangesMade: onChangesMade,
         );
       }),
     );
@@ -1030,6 +1068,7 @@ class _ClientMilestoneContent extends StatelessWidget {
       ),
     ).then((value) {
       if (value == true) {
+        onChangesMade?.call();
         context.read<ClientMilestoneBloc>().add(
           LoadClientMilestones(projectId: projectId),
         );
@@ -1068,6 +1107,7 @@ class _ClientMilestoneContent extends StatelessWidget {
       ),
     ).then((value) {
       if (value == true) {
+        onChangesMade?.call();
         context.read<ClientMilestoneBloc>().add(
           LoadClientMilestones(projectId: projectId),
         );
@@ -1172,7 +1212,16 @@ class _ClientMilestoneContent extends StatelessWidget {
           },
         ),
       ),
-    );
+    ).then((value) {
+      if (value == true) {
+        onChangesMade?.call();
+        if (context.mounted) {
+          context.read<ClientMilestoneBloc>().add(
+            LoadClientMilestones(projectId: projectId),
+          );
+        }
+      }
+    });
   }
 
   List<ClientProjectFile> _getAllFiles() {
@@ -1581,10 +1630,15 @@ class _ClientMilestoneContent extends StatelessWidget {
           ? uri.pathSegments.last
           : name;
 
-      await file_helper.downloadBlob(bytes, filename);
+      final path = await file_helper.downloadBlob(bytes, filename);
 
       if (context.mounted) {
         Navigator.of(context).pop(); // Dismiss loading
+      }
+
+      if (path.isEmpty) {
+        SnackbarUtils.showInfo('Unduhan dibatalkan');
+        return;
       }
 
       if (kIsWeb) {
@@ -1624,8 +1678,12 @@ class _ClientMilestoneContent extends StatelessWidget {
         final filename = uri.pathSegments.isNotEmpty
             ? uri.pathSegments.last
             : file.name;
-        await file_helper.downloadBlob(bytes, filename);
-        successCount++;
+        final path = await file_helper.downloadBlob(bytes, filename);
+        if (path.isNotEmpty) {
+          successCount++;
+        } else {
+          failCount++;
+        }
       } catch (e) {
         debugPrint('Gagal mengunduh berkas ${file.name}: $e');
         failCount++;
@@ -1890,6 +1948,7 @@ class _ClientMilestoneCard extends StatelessWidget {
   final String projectLocation;
   final VoidCallback? onApprove;
   final Function(dynamic)? onApproveProgress;
+  final VoidCallback? onChangesMade;
 
   const _ClientMilestoneCard({
     required this.milestone,
@@ -1900,6 +1959,7 @@ class _ClientMilestoneCard extends StatelessWidget {
     this.isLocked = false,
     this.onApprove,
     this.onApproveProgress,
+    this.onChangesMade,
   });
 
   @override
@@ -2263,7 +2323,16 @@ class _ClientMilestoneCard extends StatelessWidget {
                           },
                         ),
                       ),
-                    );
+                    ).then((value) {
+                      if (value == true) {
+                        onChangesMade?.call();
+                        if (context.mounted) {
+                          context.read<ClientMilestoneBloc>().add(
+                            LoadClientMilestones(projectId: projectId),
+                          );
+                        }
+                      }
+                    });
                   },
                   child: Container(
                     padding: const EdgeInsets.symmetric(
