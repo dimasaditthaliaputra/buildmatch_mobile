@@ -202,6 +202,16 @@ class _SettingPageState extends State<SettingPage> with WidgetsBindingObserver {
                         if (roleId != 2 &&
                             roleId != null) ...[
                           SettingMenuItemWidget(
+                            icon: LucideIcons.wallet,
+                            title: 'Keuangan',
+                            subtitle: 'History pencairan dana & transaksi',
+                            trailing: const Icon(
+                              Icons.chevron_right_rounded,
+                              color: AppColors.textSecondaryDark,
+                            ),
+                            onTap: () => context.push('/setting-finance'),
+                          ),
+                          SettingMenuItemWidget(
                             icon: LucideIcons.folderOpen,
                             title: 'Portofolio',
                             subtitle: 'Deskripsi proyek, foto',

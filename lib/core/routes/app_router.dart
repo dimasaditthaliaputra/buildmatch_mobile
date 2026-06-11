@@ -75,6 +75,7 @@ import '../../features/setting/presentation/pages/setting_page.dart';
 import '../../features/setting/presentation/pages/setting_profile_page.dart';
 import '../../features/setting/presentation/pages/terms_conditions_page.dart';
 import '../../features/setting/presentation/pages/setting_bank_page.dart';
+import '../../features/setting/presentation/pages/setting_finance_page.dart';
 // Features - Rating
 import '../../features/rating/presentation/pages/list_rating_page.dart';
 
@@ -892,6 +893,11 @@ class AppRouter {
         path: '/setting-bank',
         name: 'setting-bank',
         builder: (context, state) => const SettingBankPage(),
+      ),
+      GoRoute(
+        path: '/setting-finance',
+        name: 'setting-finance',
+        builder: (context, state) => const SettingFinancePage(),
       ),
       GoRoute(
         path: '/terms-conditions',
