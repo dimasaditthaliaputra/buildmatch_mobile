@@ -44,9 +44,9 @@ class ContractorDashboardRemoteDataSourceImpl
 
     final projectsResponse = await client
         .from('projects')
-        .select()
+        .select('*, milestones(*)')
         .eq('contractor_id', contractorId)
-        .order('created_at', ascending: false);
+        .order('updated_at', ascending: false);
 
     final List<dynamic> projectsData = projectsResponse;
 
@@ -62,12 +62,41 @@ class ContractorDashboardRemoteDataSourceImpl
       if (status == 'ongoing' || status == 'active' || status == 'in_progress') {
         activeProjectsCount++;
         if (activeProjectsList.isEmpty) {
+          final milestoneList = List<Map<String, dynamic>>.from(p['milestones'] ?? []);
+          double progressPercent = 0.0;
+          String phase = 'Tahap Konstruksi';
+
+          if (milestoneList.isNotEmpty) {
+            final totalMilestones = milestoneList.length;
+            final completedMilestones = milestoneList.where((m) {
+              final status = (m['status'] as String? ?? '').toLowerCase();
+              return status == 'completed' || status == 'selesai';
+            }).length;
+            progressPercent = completedMilestones / totalMilestones;
+
+            // Sort milestones to find active one
+            milestoneList.sort((a, b) {
+              final aDate = a['due_date'] ?? a['created_at'] ?? '';
+              final bDate = b['due_date'] ?? b['created_at'] ?? '';
+              return aDate.compareTo(bDate);
+            });
+
+            final activeMilestone = milestoneList.firstWhere(
+              (m) {
+                final status = (m['status'] as String? ?? '').toLowerCase();
+                return status != 'completed' && status != 'selesai';
+              },
+              orElse: () => milestoneList.last,
+            );
+            phase = activeMilestone['title'] ?? 'Tahap Konstruksi';
+          }
+
           activeProjectsList.add({
             'id': p['id'],
             'name': p['title'] ?? 'Unknown Project',
             'location': p['location'] ?? 'Unknown Location',
-            'phase': 'Tahap Konstruksi',
-            'progress_percent': 0.0,
+            'phase': phase,
+            'progress_percent': progressPercent,
             'status': 'AKTIF',
             'target_date': p['deadline'],
             'start_date': p['start_date'],
@@ -104,30 +133,70 @@ class ContractorDashboardRemoteDataSourceImpl
       });
     }
 
-    // Default mock financial data
-    final financialChartData = [
-      {'month': 'JAN', 'income': 20000000, 'expense': 15000000},
-      {'month': 'FEB', 'income': 25000000, 'expense': 18000000},
-      {'month': 'MAR', 'income': 30000000, 'expense': 22000000},
-      {'month': 'APR', 'income': 28000000, 'expense': 20000000},
-      {'month': 'MEI', 'income': 35000000, 'expense': 25000000},
-      {'month': 'JUN', 'income': 40000000, 'expense': 30000000},
-      {'month': 'JUL', 'income': 38000000, 'expense': 28000000},
-    ];
+    final payoutsResponse = await client
+        .from('payouts')
+        .select()
+        .eq('recipient_id', contractorId);
+    final List<dynamic> payoutsData = payoutsResponse;
+
+    double disbursed = 0.0;
+    double notDisbursed = 0.0;
+    int disbursedCount = 0;
+    int notDisbursedCount = 0;
+
+    for (var p in payoutsData) {
+      final amount = (p['amount'] as num? ?? 0.0).toDouble();
+      final status = (p['status'] as String? ?? 'pending').toLowerCase();
+      if (status == 'processed') {
+        disbursed += amount;
+        disbursedCount++;
+      } else if (status == 'pending') {
+        notDisbursed += amount;
+        notDisbursedCount++;
+      }
+    }
+    final totalIncome = disbursed + notDisbursed;
+
+    final now = DateTime.now();
+    final List<Map<String, dynamic>> financialChartData = [];
+    final monthNames = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'];
+
+    for (int i = 6; i >= 0; i--) {
+      final date = DateTime(now.year, now.month - i, 1);
+      final monthStr = monthNames[date.month - 1];
+
+      double monthlyIncome = 0;
+      for (var p in payoutsData) {
+        final status = (p['status'] as String? ?? 'pending').toLowerCase();
+        if (status == 'processed') {
+          final createdAtStr = p['created_at'] as String? ?? '';
+          final createdAt = DateTime.tryParse(createdAtStr);
+          if (createdAt != null && createdAt.year == date.year && createdAt.month == date.month) {
+            monthlyIncome += (p['amount'] as num? ?? 0.0).toDouble();
+          }
+        }
+      }
+
+      financialChartData.add({
+        'month': monthStr,
+        'income': monthlyIncome,
+        'expense': monthlyIncome * 0.1, // Simulated 10% expense for chart visual variance
+      });
+    }
 
     final dashboard = ContractorDashboardModel.fromJson({
       'contractor_name': name,
       'contractor_role': 'Kontraktor',
       'avatar_url': avatarUrl,
       'financial_summary': {
-        'total_income': 54000000,
-        'disbursed': 30000000,
-        'not_disbursed': 24000000,
-        'disbursed_transactions': 8,
-        'pending_transactions': 3,
-        'disbursed_count': 8,
-        'not_disbursed_count': 3,
-        'period': 'Tahun 2024',
+        'total_income': totalIncome,
+        'disbursed': disbursed,
+        'not_disbursed': notDisbursed,
+        'disbursed_transactions': disbursedCount,
+        'pending_transactions': notDisbursedCount,
+        'disbursed_count': disbursedCount,
+        'not_disbursed_count': notDisbursedCount,
+        'period': 'Tahun ${now.year}',
       },
       'active_projects': activeProjectsList,
       'project_listings': projectListingsList,
