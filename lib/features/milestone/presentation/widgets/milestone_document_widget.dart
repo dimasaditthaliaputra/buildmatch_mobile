@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/utils/snackbar_utils.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/icon_widget.dart';
@@ -92,6 +94,7 @@ class _MilestoneDocumentWidgetState extends State<MilestoneDocumentWidget> {
                 doc['title'] as String,
                 doc['subtitle'] as String,
                 doc['icon'] as IconData,
+                doc['url'] as String?,
               );
             },
           ),
@@ -99,7 +102,7 @@ class _MilestoneDocumentWidgetState extends State<MilestoneDocumentWidget> {
     );
   }
 
-  Widget _buildDocumentItem(String title, String subtitle, IconData icon) {
+  Widget _buildDocumentItem(String title, String subtitle, IconData icon, String? url) {
     return GlobalCard(
       width: null,
       margin: EdgeInsets.zero,
@@ -137,14 +140,22 @@ class _MilestoneDocumentWidgetState extends State<MilestoneDocumentWidget> {
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
             icon: const Icon(LucideIcons.download, color: AppColors.textPrimary, size: 24),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Mengunduh $title...'),
-                  behavior: SnackBarBehavior.floating,
-                  backgroundColor: AppColors.success,
-                ),
-              );
+            onPressed: () async {
+              if (url != null && url.isNotEmpty) {
+                SnackbarUtils.showInfo('Mengunduh $title...');
+                final Uri uri = Uri.parse(url);
+                try {
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  } else {
+                    SnackbarUtils.showError('Tidak dapat mengunduh dokumen.');
+                  }
+                } catch (e) {
+                  SnackbarUtils.showError('Terjadi kesalahan saat mengunduh.');
+                }
+              } else {
+                SnackbarUtils.showError('Tautan dokumen tidak ditemukan.');
+              }
             },
           ),
         ],
