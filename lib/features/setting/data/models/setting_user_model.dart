@@ -22,8 +22,14 @@ class SettingUserModel extends SettingUserEntity {
         );
 
   factory SettingUserModel.fromJson(Map<String, dynamic> json) {
-    // 'roles' is the joined table; role_name is inside it.
-    final rolesMap = json['roles'] as Map<String, dynamic>?;
+    // 'roles' is the joined table; role_name is inside it. Can be List or Map depending on query join.
+    Map<String, dynamic>? rolesMap;
+    final rawRoles = json['roles'];
+    if (rawRoles is Map) {
+      rolesMap = rawRoles.map((key, value) => MapEntry(key.toString(), value));
+    } else if (rawRoles is List && rawRoles.isNotEmpty && rawRoles.first is Map) {
+      rolesMap = (rawRoles.first as Map).map((key, value) => MapEntry(key.toString(), value));
+    }
     final rawRoleName = rolesMap?['role_name'] as String? ?? json['role_name'] as String?;
 
     return SettingUserModel(

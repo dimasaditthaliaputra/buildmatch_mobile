@@ -189,6 +189,16 @@ class _SettingPageState extends State<SettingPage> with WidgetsBindingObserver {
                             }
                           },
                         ),
+                        SettingMenuItemWidget(
+                          icon: LucideIcons.landmark,
+                          title: 'Rekening Bank',
+                          subtitle: 'Informasi rekening bank penerima payout',
+                          trailing: const Icon(
+                            Icons.chevron_right_rounded,
+                            color: AppColors.textSecondaryDark,
+                          ),
+                          onTap: () => context.push('/setting-bank'),
+                        ),
                         if (roleId != 2 &&
                             roleId != null) ...[
                           SettingMenuItemWidget(
