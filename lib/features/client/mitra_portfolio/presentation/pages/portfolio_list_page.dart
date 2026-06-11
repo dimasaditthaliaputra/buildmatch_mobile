@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -148,26 +149,63 @@ class _PortfolioListPageState extends State<PortfolioListPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Image
-            if (portfolio.imageUrl != null && portfolio.imageUrl!.isNotEmpty)
-              Image.network(
-                portfolio.imageUrl!,
-                width: double.infinity,
-                height: 180,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => Container(
-                  width: double.infinity,
-                  height: 180,
-                  color: AppColors.surfaceSoft,
-                  child: const Icon(Icons.broken_image, color: AppColors.textSecondary),
-                ),
-              )
-            else
-              Container(
-                width: double.infinity,
-                height: 180,
-                color: AppColors.surfaceSoft,
-                child: const Icon(Icons.image, size: 48, color: AppColors.textSecondary),
-              ),
+            Builder(
+              builder: (context) {
+                final hasImage = portfolio.imageUrl != null && portfolio.imageUrl!.isNotEmpty;
+                final isNetwork = hasImage && (portfolio.imageUrl!.startsWith('http://') || portfolio.imageUrl!.startsWith('https://'));
+
+                if (!hasImage) {
+                  return Container(
+                    width: double.infinity,
+                    height: 180,
+                    color: AppColors.surfaceSoft,
+                    child: const Icon(Icons.image, size: 48, color: AppColors.textSecondary),
+                  );
+                }
+
+                if (isNetwork) {
+                  return Image.network(
+                    portfolio.imageUrl!,
+                    width: double.infinity,
+                    height: 180,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      width: double.infinity,
+                      height: 180,
+                      color: AppColors.surfaceSoft,
+                      child: const Icon(Icons.broken_image, color: AppColors.textSecondary),
+                    ),
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return Container(
+                        width: double.infinity,
+                        height: 180,
+                        color: AppColors.surfaceSoft,
+                        child: const Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.primary,
+                            strokeWidth: 2,
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                } else {
+                  return Image.file(
+                    File(portfolio.imageUrl!),
+                    width: double.infinity,
+                    height: 180,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      width: double.infinity,
+                      height: 180,
+                      color: AppColors.surfaceSoft,
+                      child: const Icon(Icons.broken_image, color: AppColors.textSecondary),
+                    ),
+                  );
+                }
+              },
+            ),
               
             // Content
             Padding(

@@ -140,7 +140,7 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
             professionalId: '1',
             title: 'Modern Tropical House',
             description: 'Rumah modern kontemporer tropis di Jakarta Selatan.',
-            imageUrl: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=400',
+            imagePaths: const ['https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=400'],
             createdAt: DateTime.now(),
           ),
           PortfolioModel(
@@ -148,7 +148,7 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
             professionalId: '1',
             title: 'Minimalist Apartment',
             description: 'Desain interior apartemen mewah minimalis.',
-            imageUrl: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?q=80&w=400',
+            imagePaths: const ['https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?q=80&w=400'],
             createdAt: DateTime.now(),
           ),
           PortfolioModel(
@@ -156,7 +156,7 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
             professionalId: '1',
             title: 'Cozy Living Room',
             description: 'Ruang tamu yang hangat dengan pencahayaan alami.',
-            imageUrl: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=400',
+            imagePaths: const ['https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?q=80&w=400'],
             createdAt: DateTime.now(),
           ),
           PortfolioModel(
@@ -164,7 +164,7 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
             professionalId: '1',
             title: 'Contemporary Kitchen',
             description: 'Dapur modern dengan cabinet custom.',
-            imageUrl: 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?q=80&w=400',
+            imagePaths: const ['https://images.unsplash.com/photo-1556911220-e15b29be8c8f?q=80&w=400'],
             createdAt: DateTime.now(),
           ),
           PortfolioModel(
@@ -172,7 +172,7 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
             professionalId: '1',
             title: 'Tropical Garden Pool',
             description: 'Area kolam renang dengan penataan lanskap tropis.',
-            imageUrl: 'https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?q=80&w=400',
+            imagePaths: const ['https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?q=80&w=400'],
             createdAt: DateTime.now(),
           ),
           PortfolioModel(
@@ -180,7 +180,7 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
             professionalId: '1',
             title: 'Modern Exterior View',
             description: 'Fasad luar rumah modern 2 lantai.',
-            imageUrl: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=400',
+            imagePaths: const ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=400'],
             createdAt: DateTime.now(),
           ),
         ];
@@ -191,7 +191,7 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
           professionalId: '2',
           title: 'Steel Structure Building',
           description: 'Pembangunan gedung komersial rangka baja.',
-          imageUrl: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?q=80&w=400',
+          imagePaths: const ['https://images.unsplash.com/photo-1504307651254-35680f356dfd?q=80&w=400'],
           createdAt: DateTime.now(),
         ),
         PortfolioModel(
@@ -199,7 +199,7 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
           professionalId: '2',
           title: 'Residential Construction',
           description: 'Proyek pembangunan perumahan real estate.',
-          imageUrl: 'https://images.unsplash.com/photo-1581094288338-2314dddb7ecc?q=80&w=400',
+          imagePaths: const ['https://images.unsplash.com/photo-1581094288338-2314dddb7ecc?q=80&w=400'],
           createdAt: DateTime.now(),
         ),
         PortfolioModel(
@@ -207,7 +207,7 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
           professionalId: '2',
           title: 'Concrete Foundation',
           description: 'Pengerjaan pondasi beton bertulang berkekuatan tinggi.',
-          imageUrl: 'https://images.unsplash.com/photo-1590069261209-f8e9b8642343?q=80&w=400',
+          imagePaths: const ['https://images.unsplash.com/photo-1590069261209-f8e9b8642343?q=80&w=400'],
           createdAt: DateTime.now(),
         ),
         PortfolioModel(
@@ -215,7 +215,7 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
           professionalId: '2',
           title: 'Modern Facade Work',
           description: 'Finishing fasad eksterior menggunakan material premium.',
-          imageUrl: 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?q=80&w=400',
+          imagePaths: const ['https://images.unsplash.com/photo-1600585154526-990dced4db0d?q=80&w=400'],
           createdAt: DateTime.now(),
         ),
         PortfolioModel(
@@ -223,7 +223,7 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
           professionalId: '2',
           title: 'Interior Renovation',
           description: 'Pekerjaan structural fit-out interior kantor.',
-          imageUrl: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?q=80&w=400',
+          imagePaths: const ['https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?q=80&w=400'],
           createdAt: DateTime.now(),
         ),
         PortfolioModel(
@@ -231,7 +231,7 @@ class MitraProfileRemoteDataSourceImpl implements MitraProfileRemoteDataSource {
           professionalId: '2',
           title: 'Villa Construction',
           description: 'Pembangunan unit villa mewah di kawasan pegunungan.',
-          imageUrl: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=400',
+          imagePaths: const ['https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=400'],
           createdAt: DateTime.now(),
         ),
       ];

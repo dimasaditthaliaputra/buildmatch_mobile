@@ -51,18 +51,10 @@ class PortfolioDetailPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Full Width Header Image
-                  if (portfolio.imageUrl != null && portfolio.imageUrl!.isNotEmpty)
+                  if (portfolio.imagePaths.isNotEmpty)
                     AspectRatio(
                       aspectRatio: 16 / 9,
-                      child: Image.network(
-                        portfolio.imageUrl!,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Container(
-                          color: AppColors.surfaceSoft,
-                          child: const Icon(Icons.broken_image, color: AppColors.textSecondary),
-                        ),
-                      ),
+                      child: _PortfolioImageCarousel(imagePaths: portfolio.imagePaths),
                     )
                   else
                     AspectRatio(
@@ -122,5 +114,88 @@ class PortfolioDetailPage extends StatelessWidget {
         },
       ),
     ),);
+  }
+}
+
+class _PortfolioImageCarousel extends StatefulWidget {
+  final List<String> imagePaths;
+  const _PortfolioImageCarousel({required this.imagePaths});
+
+  @override
+  State<_PortfolioImageCarousel> createState() => _PortfolioImageCarouselState();
+}
+
+class _PortfolioImageCarouselState extends State<_PortfolioImageCarousel> {
+  int _currentIndex = 0;
+  final PageController _pageController = PageController();
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        PageView.builder(
+          controller: _pageController,
+          itemCount: widget.imagePaths.length,
+          onPageChanged: (index) {
+            setState(() {
+              _currentIndex = index;
+            });
+          },
+          itemBuilder: (context, index) {
+            return Image.network(
+              widget.imagePaths[index],
+              width: double.infinity,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                color: AppColors.surfaceSoft,
+                child: const Icon(Icons.broken_image, color: AppColors.textSecondary),
+              ),
+              loadingBuilder: (context, child, loadingProgress) {
+                if (loadingProgress == null) return child;
+                return Container(
+                  color: AppColors.surfaceSoft,
+                  child: const Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.primary,
+                      strokeWidth: 2,
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+        if (widget.imagePaths.length > 1)
+          Positioned(
+            bottom: 12,
+            left: 0,
+            right: 0,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                widget.imagePaths.length,
+                (index) => AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  width: _currentIndex == index ? 12 : 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(4),
+                    color: _currentIndex == index
+                        ? AppColors.primary
+                        : Colors.white.withOpacity(0.5),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }

@@ -40,7 +40,7 @@ class PortfolioRemoteDataSourceImpl implements PortfolioRemoteDataSource {
           professionalId: professionalId,
           title: 'Proyek Portofolio ${offset + index + 1}',
           description: 'Ini adalah deskripsi panjang untuk proyek portofolio ${offset + index + 1}. Menggabungkan efisiensi ruang dengan estetika menawan yang disesuaikan dengan kebutuhan pengguna.',
-          imageUrl: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=400',
+          imagePaths: const ['https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=400'],
           createdAt: DateTime.now().subtract(Duration(days: offset + index)),
         ),
       );
@@ -68,7 +68,7 @@ class PortfolioRemoteDataSourceImpl implements PortfolioRemoteDataSource {
         professionalId: 'mock_prof_id',
         title: 'Detail Portofolio Lengkap',
         description: 'Ini adalah deskripsi panjang dan lengkap untuk portofolio ini. Portofolio ini dibangun dengan mempertimbangkan fungsionalitas dan keindahan visual. Setiap sudut ruangan didesain secara teliti untuk memberikan pengalaman ruang terbaik.',
-        imageUrl: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=800',
+        imagePaths: const ['https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=800'],
         createdAt: DateTime.now().subtract(const Duration(days: 3)),
       );
     }
