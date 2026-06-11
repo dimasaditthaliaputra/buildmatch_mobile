@@ -1,6 +1,7 @@
 import '../../../../core/utils/snackbar_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/global_app_bar.dart';
@@ -242,8 +243,23 @@ class _MilestoneDocumentPageState extends State<MilestoneDocumentPage> {
               color: AppColors.primaryBlack,
               size: 24,
             ),
-            onPressed: () {
-              SnackbarUtils.showInfo('Mengunduh ${doc['title']}...');
+            onPressed: () async {
+              final urlString = doc['url']?.toString();
+              if (urlString != null && urlString.isNotEmpty) {
+                SnackbarUtils.showInfo('Mengunduh ${doc['title']}...');
+                final Uri url = Uri.parse(urlString);
+                try {
+                  if (await canLaunchUrl(url)) {
+                    await launchUrl(url, mode: LaunchMode.externalApplication);
+                  } else {
+                    SnackbarUtils.showError('Tidak dapat mengunduh dokumen.');
+                  }
+                } catch (e) {
+                  SnackbarUtils.showError('Terjadi kesalahan saat mengunduh.');
+                }
+              } else {
+                SnackbarUtils.showError('Tautan dokumen tidak ditemukan.');
+              }
             },
           ),
         ],
