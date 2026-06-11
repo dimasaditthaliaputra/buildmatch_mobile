@@ -130,12 +130,43 @@ class _ImageGrid extends StatelessWidget {
           );
         }
 
+        final path = imagePaths[index];
+        final isNetwork = path.startsWith('http://') || path.startsWith('https://');
+
         return Stack(
           fit: StackFit.expand,
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
-              child: Image.file(File(imagePaths[index]), fit: BoxFit.cover),
+              child: isNetwork
+                  ? Image.network(
+                      path,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: AppColors.primaryLightGrey,
+                          child: const Icon(
+                            Icons.broken_image,
+                            color: AppColors.error,
+                          ),
+                        );
+                      },
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return Container(
+                          color: AppColors.primaryLightGrey,
+                          child: const Center(
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                            ),
+                          ),
+                        );
+                      },
+                    )
+                  : Image.file(
+                      File(path),
+                      fit: BoxFit.cover,
+                    ),
             ),
             Positioned(
               top: 4,

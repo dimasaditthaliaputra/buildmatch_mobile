@@ -32,15 +32,60 @@ class ProjectListingSection extends StatelessWidget {
           },
         ),
         const SizedBox(height: 14),
-        ...listings.map(
-          (listing) => Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: ProjectListingCard(
-              listing: listing,
-              onDetailTap: onDetailTap != null ? () => onDetailTap!(listing) : null,
+        if (listings.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 24.0, horizontal: 16.0),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.folder_off_outlined,
+                  size: 48,
+                  color: AppColors.primaryGrey.withValues(alpha: 0.7),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Belum Ada Penawaran Proyek',
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Proyek penawaran baru akan muncul di sini.',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondaryDark,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          )
+        else
+          ...listings.map(
+            (listing) => Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: ProjectListingCard(
+                listing: listing,
+                onDetailTap: onDetailTap != null ? () => onDetailTap!(listing) : null,
+              ),
             ),
           ),
-        ),
       ],
     );
   }
