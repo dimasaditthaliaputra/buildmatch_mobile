@@ -14,6 +14,7 @@ class ArchitectProjectRequestBloc extends Bloc<ArchitectProjectRequestEvent, Arc
       final result = await getArchitectProjectRequests.execute();
       result.fold(
         (failure) {
+          print('DEBUG: ArchitectProjectRequestBloc Load failed: ${failure.message}');
           emit(state.copyWith(
             isLoading: false,
             allRequests: [],

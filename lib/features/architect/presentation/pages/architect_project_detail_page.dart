@@ -17,6 +17,7 @@ import '../../../../../core/widgets/main_button.dart';
 import '../../../../../core/widgets/file_row.dart';
 import '../../../../../core/widgets/global_card.dart';
 import '../../../../../core/widgets/global_skeleton.dart';
+import '../../../../../core/widgets/cached_avatar.dart';
 
 import 'dart:convert';
 import 'dart:io';
@@ -136,7 +137,7 @@ class _InsightItem extends StatelessWidget {
 
 class ArchitectProjectDetailPage extends StatelessWidget {
   final String projectId;
-   final bool isFromRequest;
+  final bool isFromRequest;
 
   const ArchitectProjectDetailPage({super.key, required this.projectId, this.isFromRequest = false});
 
@@ -146,13 +147,14 @@ class ArchitectProjectDetailPage extends StatelessWidget {
       create: (_) =>
           sl<ArchitectProjectDetailBloc>()
             ..add(LoadArchitectProjectDetail(projectId)),
-      child: const _ProjectDetailView(),
+      child: _ProjectDetailView(isFromRequest: isFromRequest),
     );
   }
 }
 
 class _ProjectDetailView extends StatelessWidget {
-  const _ProjectDetailView();
+  final bool isFromRequest;
+  const _ProjectDetailView({required this.isFromRequest});
 
   @override
   Widget build(BuildContext context) {
@@ -169,7 +171,10 @@ class _ProjectDetailView extends StatelessWidget {
           );
         }
 
-        return _ProjectDetailContent(project: state.project!);
+        return _ProjectDetailContent(
+          project: state.project!,
+          isFromRequest: isFromRequest,
+        );
       },
     );
   }
@@ -662,8 +667,12 @@ class _ProjectDetailSkeleton extends StatelessWidget {
 
 class _ProjectDetailContent extends StatelessWidget {
   final ArchitectProjectDetailEntity project;
+  final bool isFromRequest;
 
-  const _ProjectDetailContent({required this.project});
+  const _ProjectDetailContent({
+    required this.project,
+    required this.isFromRequest,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -676,38 +685,46 @@ class _ProjectDetailContent extends StatelessWidget {
       backgroundColor: AppColors.background,
       body: Stack(
         children: [
-          ScrollConfiguration(
-            behavior: ScrollConfiguration.of(
-              context,
-            ).copyWith(overscroll: false),
-            child: CustomScrollView(
-              physics: const ClampingScrollPhysics(),
-              slivers: [
-                _buildHeroAppBar(context, heroHeight),
-                SliverToBoxAdapter(
-                  child: Column(
-                    children: [
-                      SizedBox(height: context.heightPct(0.02)),
-                      _buildStatsRow(context),
-                      SizedBox(height: context.heightPct(0.02)),
-                      _buildKonstruksiCard(context),
-                      SizedBox(height: context.heightPct(0.02)),
-                      _buildBudgetCard(context),
-                      SizedBox(height: context.heightPct(0.02)),
-                      _buildDeskripsiCard(context),
-                      SizedBox(height: context.heightPct(0.02)),
-                      _buildFileDesainCard(context),
-                      SizedBox(height: context.heightPct(0.02)),
-                      _buildInsightPenawaranCard(context),
-                      SizedBox(height: context.heightPct(0.02)),
-                      _buildMitraCard(context),
-                      SizedBox(
-                        height: bottomButtonHeight + context.heightPct(0.05),
-                      ),
-                    ],
+          RefreshIndicator(
+            onRefresh: () async {
+              context.read<ArchitectProjectDetailBloc>().add(
+                    LoadArchitectProjectDetail(project.id),
+                  );
+              await Future.delayed(const Duration(milliseconds: 800));
+            },
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(
+                context,
+              ).copyWith(overscroll: false),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  _buildHeroAppBar(context, heroHeight),
+                  SliverToBoxAdapter(
+                    child: Column(
+                      children: [
+                        SizedBox(height: context.heightPct(0.02)),
+                        _buildStatsRow(context),
+                        SizedBox(height: context.heightPct(0.02)),
+                        _buildKonstruksiCard(context),
+                        SizedBox(height: context.heightPct(0.02)),
+                        _buildBudgetCard(context),
+                        SizedBox(height: context.heightPct(0.02)),
+                        _buildDeskripsiCard(context),
+                        SizedBox(height: context.heightPct(0.02)),
+                        _buildFileDesainCard(context),
+                        SizedBox(height: context.heightPct(0.02)),
+                        _buildInsightPenawaranCard(context),
+                        SizedBox(height: context.heightPct(0.02)),
+                        isFromRequest ? _buildClientCard(context) : _buildMitraCard(context),
+                        SizedBox(
+                          height: bottomButtonHeight + context.heightPct(0.05),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           _buildBottomButton(context),
@@ -1169,6 +1186,58 @@ class _ProjectDetailContent extends StatelessWidget {
     );
   }
 
+  Widget _buildClientCard(BuildContext context) {
+    final double avatarSize = context.widthPct(0.14).clamp(48.0, 64.0);
+    final double nameFontSize = context.widthPct(0.040).clamp(14.0, 18.0);
+    final double subFontSize = context.widthPct(0.030).clamp(11.0, 13.0);
+
+    return GlobalCard(
+      margin: EdgeInsets.symmetric(horizontal: context.widthPct(0.05)),
+      width: double.infinity,
+      backgroundColor: AppColors.surface,
+      child: Row(
+        children: [
+          CachedAvatar(
+            imageUrl: project.clientAvatarUrl,
+            size: avatarSize,
+            borderWidth: 0,
+            backgroundColor: AppColors.textOrangeDark,
+            iconColor: Colors.white,
+          ),
+          SizedBox(width: context.widthPct(0.04)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  project.clientName,
+                  style: AppTextStyles.bodyLarge.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: nameFontSize,
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                SizedBox(height: context.heightPct(0.005)),
+                Text(
+                  'Klien · ${project.city}',
+                  style: GoogleFonts.inter(
+                    fontSize: subFontSize,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildMitraCard(BuildContext context) {
     final mitra = project.mitra;
     final double avatarSize = context.widthPct(0.14).clamp(48.0, 64.0);
@@ -1250,17 +1319,35 @@ class _ProjectDetailContent extends StatelessWidget {
     final double btnVertPad = context.heightPct(0.02).clamp(14.0, 20.0);
     final double btnFontSize = context.widthPct(0.045).clamp(16.0, 18.0);
 
+    final String buttonText = isFromRequest
+        ? (project.hasSubmittedBid ? 'Penawaran Sudah Dikirim' : 'Kirim Penawaran')
+        : 'Lihat Progres';
+
+    final VoidCallback? onPressed = (isFromRequest && project.hasSubmittedBid)
+        ? null
+        : () {
+            if (isFromRequest) {
+              context.pushNamed(
+                'architect-project-offer',
+                extra: project,
+              );
+            } else {
+              context.pushNamed(
+                'client-milestone',
+                pathParameters: {'projectId': project.id},
+                extra: {
+                  'projectName': project.title,
+                  'projectLocation': project.city,
+                },
+              );
+            }
+          };
+
     return Positioned(
       left: 0,
       right: 0,
       bottom: 0,
       child: Container(
-        padding: EdgeInsets.fromLTRB(
-          context.widthPct(0.04),
-          context.heightPct(0.015),
-          context.widthPct(0.04),
-          context.heightPct(0.034),
-        ),
         decoration: BoxDecoration(
           color: AppColors.background,
           boxShadow: [
@@ -1271,23 +1358,26 @@ class _ProjectDetailContent extends StatelessWidget {
             ),
           ],
         ),
-        child: SizedBox(
-          width: double.infinity,
-          child: MainButton(
-            text: 'Lihat Progres',
-            borderRadius: 24,
-            fontSize: btnFontSize,
-            padding: EdgeInsets.symmetric(vertical: btnVertPad),
-            onPressed: () {
-              context.pushNamed(
-                'client-milestone',
-                pathParameters: {'projectId': project.id},
-                extra: {
-                  'projectName': project.title,
-                  'projectLocation': project.city,
-                },
-              );
-            },
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: context.widthPct(0.04),
+              vertical: context.heightPct(0.015),
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: MainButton(
+                text: buttonText,
+                borderRadius: 24,
+                fontSize: btnFontSize,
+                padding: EdgeInsets.symmetric(vertical: btnVertPad),
+                onPressed: onPressed,
+                backgroundColor: (isFromRequest && project.hasSubmittedBid)
+                    ? AppColors.primary.withOpacity(0.4)
+                    : null,
+              ),
+            ),
           ),
         ),
       ),
