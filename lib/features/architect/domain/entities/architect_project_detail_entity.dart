@@ -27,11 +27,18 @@ class ArchitectProjectDetailEntity {
   final ArchitectProjectMitra? architect;
   final ArchitectProjectMitra? contractor;
 
+  final String location;
+  final double? latitude;
+  final double? longitude;
+
   const ArchitectProjectDetailEntity({
     required this.id,
     required this.title,
     required this.category,
     required this.city,
+    this.location = '',
+    this.latitude,
+    this.longitude,
     required this.buildingArea,
     required this.buildingHeight,
     required this.startDate,

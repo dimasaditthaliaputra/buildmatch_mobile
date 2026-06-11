@@ -26,6 +26,9 @@ class ProjectInfoCard extends StatelessWidget {
   });
 
   String _formatBudget(String value) {
+    if (value.contains('jt') || value.contains('M') || value.contains('Rp')) {
+      return value;
+    }
     double doubleValue = double.tryParse(value) ?? 0;
     if (doubleValue >= 1000000000) {
       return '${(doubleValue / 1000000000).toStringAsFixed(0)}M';
@@ -37,6 +40,12 @@ class ProjectInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final formattedMin = _formatBudget(budgetMin);
+    final formattedMax = _formatBudget(budgetMax);
+    final budgetLabel = formattedMin.startsWith('Rp') 
+        ? '$formattedMin - $formattedMax'
+        : 'Rp $formattedMin - $formattedMax';
+
     return GlobalCard(
       width: context.screenWidth,
       margin: EdgeInsets.zero,
@@ -63,7 +72,7 @@ class ProjectInfoCard extends StatelessWidget {
                 ),
                 decoration: const BoxDecoration(
                   color: AppColors.primaryDark,
-                  borderRadius: BorderRadius.only(
+                  borderRadius: const BorderRadius.only(
                     topRight: Radius.circular(14),
                     bottomLeft: Radius.circular(10),
                   ),
@@ -100,8 +109,7 @@ class ProjectInfoCard extends StatelessWidget {
                     Expanded(
                       child: _buildInfoChip(
                         icon: Icons.monetization_on_outlined,
-                        label:
-                            'Rp ${_formatBudget(budgetMin)} - ${_formatBudget(budgetMax)}',
+                        label: budgetLabel,
                         iconColor: AppColors.primaryDark,
                         sublabel: 'Budget klien',
                       ),
