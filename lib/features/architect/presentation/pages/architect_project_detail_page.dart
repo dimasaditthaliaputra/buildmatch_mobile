@@ -1,4 +1,5 @@
 import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_detail_entity.dart';
+import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_list_entity.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_project_detail_bloc.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_project_detail_event.dart';
 import 'package:buildmatch_mobile/features/architect/presentation/bloc/architect_project_detail_state.dart';
@@ -218,7 +219,7 @@ class _ProjectDetailSkeleton extends StatelessWidget {
                       SizedBox(height: context.heightPct(0.02)),
                       _buildInsightPenawaranCard(context),
                       SizedBox(height: context.heightPct(0.02)),
-                      _buildMitraCard(context),
+                      _buildClientCard(context),
                       SizedBox(
                         height: bottomButtonHeight + context.heightPct(0.05),
                       ),
@@ -601,7 +602,7 @@ class _ProjectDetailSkeleton extends StatelessWidget {
     );
   }
 
-  Widget _buildMitraCard(BuildContext context) {
+  Widget _buildClientCard(BuildContext context) {
     final double avatarSize = context.widthPct(0.14).clamp(48.0, 64.0);
 
     return GlobalCard(
@@ -716,7 +717,7 @@ class _ProjectDetailContent extends StatelessWidget {
                         SizedBox(height: context.heightPct(0.02)),
                         _buildInsightPenawaranCard(context),
                         SizedBox(height: context.heightPct(0.02)),
-                        isFromRequest ? _buildClientCard(context) : _buildMitraCard(context),
+                        _buildClientCard(context),
                         SizedBox(
                           height: bottomButtonHeight + context.heightPct(0.05),
                         ),
@@ -1284,90 +1285,13 @@ class _ProjectDetailContent extends StatelessWidget {
     );
   }
 
-  Widget _buildMitraCard(BuildContext context) {
-    final mitra = project.mitra;
-    final double avatarSize = context.widthPct(0.14).clamp(48.0, 64.0);
-    final double nameFontSize = context.widthPct(0.040).clamp(14.0, 18.0);
-    final double subFontSize = context.widthPct(0.030).clamp(11.0, 13.0);
-
-    return GestureDetector(
-      onTap: () {
-        if (mitra.id.isNotEmpty) {
-          context.pushNamed(
-            'mitra-profile',
-            pathParameters: {'professionalId': mitra.id},
-            queryParameters: {
-              'projectId': project.id,
-            },
-          );
-        }
-      },
-      child: GlobalCard(
-        margin: EdgeInsets.symmetric(horizontal: context.widthPct(0.05)),
-        width: double.infinity,
-        backgroundColor: AppColors.surface,
-        child: Row(
-          children: [
-            Container(
-              width: avatarSize,
-              height: avatarSize,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceSoft,
-                shape: BoxShape.circle,
-                image: DecorationImage(
-                  image: NetworkImage(mitra.avatarUrl),
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
-            SizedBox(width: context.widthPct(0.04)),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  mitra.name,
-                  style: AppTextStyles.bodyLarge.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: nameFontSize,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                SizedBox(height: context.heightPct(0.005)),
-                Row(
-                  children: [
-                    Text(
-                      mitra.isVerified ? 'Mitra Terverifikasi ✓' : 'Mitra',
-                      style: GoogleFonts.inter(
-                        fontSize: subFontSize,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      ' · ${mitra.location}',
-                      style: GoogleFonts.inter(
-                        fontSize: subFontSize,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildBottomButton(BuildContext context) {
     final double btnVertPad = context.heightPct(0.02).clamp(14.0, 20.0);
     final double btnFontSize = context.widthPct(0.045).clamp(16.0, 18.0);
 
     final String buttonText = isFromRequest
         ? (project.hasSubmittedBid ? 'Penawaran Sudah Dikirim' : 'Kirim Penawaran')
-        : 'Lihat Progres';
+        : 'Lihat Milestone';
 
     final VoidCallback? onPressed = (isFromRequest && project.hasSubmittedBid)
         ? null
@@ -1378,13 +1302,21 @@ class _ProjectDetailContent extends StatelessWidget {
                 extra: project,
               );
             } else {
+              final listEntity = ArchitectProjectListEntity(
+                id: project.id,
+                name: project.title,
+                location: project.location.isNotEmpty ? project.location : project.city,
+                startDate: DateTime.tryParse(project.startDate) ?? DateTime.now(),
+                clientName: project.clientName,
+                clientId: project.clientId,
+                totalNilaiKontrak: project.totalNilaiKontrak,
+                status: project.status.toLowerCase() == 'selesai'
+                    ? ProjectStatus.selesai
+                    : ProjectStatus.berjalan,
+              );
               context.pushNamed(
-                'client-milestone',
-                pathParameters: {'projectId': project.id},
-                extra: {
-                  'projectName': project.title,
-                  'projectLocation': project.city,
-                },
+                'milestone-architect',
+                extra: listEntity,
               );
             }
           };

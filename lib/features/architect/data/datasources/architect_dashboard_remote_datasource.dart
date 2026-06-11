@@ -82,16 +82,42 @@ class ArchitectDashboardRemoteDataSourceImpl
             phase = activeMilestone['title'] ?? 'Tahap Desain';
           }
 
+          final title = p['title'] as String? ?? 'Tanpa Judul';
+          final desc = p['description'] as String? ?? '';
+          final categoryStr = p['category'] as String?;
+
+          String category = 'RESIDENSIAL';
+          if (categoryStr != null) {
+            final catLower = categoryStr.toLowerCase();
+            if (catLower == 'komersial') category = 'KOMERSIAL';
+            if (catLower == 'residensial') category = 'RESIDENSIAL';
+          } else {
+            final searchStr = '$title $desc'.toLowerCase();
+            if (searchStr.contains('komersial') || searchStr.contains('kantor') || searchStr.contains('ruko')) {
+              category = 'KOMERSIAL';
+            }
+          }
+
+          String fallbackImage = 'assets/images/desain_request.jpg';
+          if (category == 'KOMERSIAL') {
+            fallbackImage = 'assets/images/desain_request_komersial.jpg';
+          } else if (category == 'RESIDENSIAL') {
+            fallbackImage = 'assets/images/desain_request_residensial.jpg';
+          }
+
+          final dbImageUrl = p['image_url'] as String? ?? '';
+          final imageUrl = dbImageUrl.isNotEmpty ? dbImageUrl : fallbackImage;
+
           activeProjectsList.add({
             'id': p['id'],
-            'name': p['title'] ?? 'Unknown Project',
+            'name': title,
             'location': p['location'] ?? 'Unknown Location',
             'phase': phase,
             'progress_percent': progressPercent,
             'status': 'AKTIF',
             'target_date': p['deadline'],
             'start_date': p['start_date'],
-            'image_url': p['image_url'],
+            'image_url': imageUrl,
           });
         }
       } else if (status == 'completed' || status == 'done') {
