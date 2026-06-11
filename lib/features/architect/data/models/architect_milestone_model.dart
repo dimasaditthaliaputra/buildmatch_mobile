@@ -12,12 +12,19 @@ class ArchitectMilestoneModel extends ArchitectMilestoneEntity {
     super.isFromSystem,
   });
 
+  static double _parseDouble(dynamic val) {
+    if (val == null) return 0.0;
+    if (val is num) return val.toDouble();
+    if (val is String) return double.tryParse(val) ?? 0.0;
+    return 0.0;
+  }
+
   factory ArchitectMilestoneModel.fromJson(Map<String, dynamic> json) {
     return ArchitectMilestoneModel(
       id: json['id'] as String,
       nama: json['nama'] as String,
-      persentase: (json['persentase'] as num).toDouble(),
-      jumlahUang: (json['jumlah_uang'] as num).toDouble(),
+      persentase: _parseDouble(json['persentase']),
+      jumlahUang: _parseDouble(json['jumlah_uang']),
       deadline: json['deadline'] != null
           ? DateTime.parse(json['deadline'] as String)
           : null,
