@@ -13,6 +13,7 @@ import '../../../../../core/widgets/file_row.dart';
 import '../../../../../core/widgets/global_card.dart';
 import '../../../../../core/widgets/global_skeleton.dart';
 import '../../domain/entities/client_project_detail_entity.dart';
+import '../../../../../core/utils/date_formatter.dart';
 import '../bloc/client_project_detail_bloc.dart';
 import '../bloc/client_project_detail_event.dart';
 import '../bloc/client_project_detail_state.dart';
@@ -747,6 +748,14 @@ class _ProjectDetailContent extends StatelessWidget {
                       _buildInsightPenawaranCard(context),
                       SizedBox(height: context.heightPct(0.02)),
                       _buildMitraCard(context),
+                      if (project.status == 'SELESAI' ||
+                          project.status == 'completed' ||
+                          (project.totalMilestones > 0 &&
+                              project.completedMilestones ==
+                                  project.totalMilestones)) ...[
+                        SizedBox(height: context.heightPct(0.02)),
+                        _ProjectReviewSection(project: project),
+                      ],
                       SizedBox(
                         height: bottomButtonHeight + context.heightPct(0.05),
                       ),
@@ -1869,5 +1878,295 @@ class _ProjectDetailContent extends StatelessWidget {
 
   void _showError(BuildContext context, String message) {
     SnackbarUtils.showError(message);
+  }
+}
+
+class _ProjectReviewSection extends StatefulWidget {
+  final ClientProjectDetailEntity project;
+
+  const _ProjectReviewSection({required this.project});
+
+  @override
+  State<_ProjectReviewSection> createState() => _ProjectReviewSectionState();
+}
+
+class _ProjectReviewSectionState extends State<_ProjectReviewSection> {
+  bool isLoading = true;
+  Map<String, dynamic>? reviewData;
+  String? errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchReview();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ProjectReviewSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.project.id != widget.project.id) {
+      _fetchReview();
+    }
+  }
+
+  Future<void> _fetchReview() async {
+    if (!mounted) return;
+    setState(() {
+      isLoading = true;
+      errorMessage = null;
+    });
+
+    try {
+      final currentUser = Supabase.instance.client.auth.currentUser;
+      if (currentUser == null) {
+        if (mounted) {
+          setState(() {
+            isLoading = false;
+          });
+        }
+        return;
+      }
+
+      final response = await Supabase.instance.client
+          .from('project_reviews')
+          .select()
+          .eq('project_id', widget.project.id)
+          .eq('reviewer_id', currentUser.id)
+          .maybeSingle();
+
+      if (mounted) {
+        setState(() {
+          reviewData = response;
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error fetching review: $e');
+      if (mounted) {
+        setState(() {
+          errorMessage = e.toString();
+          isLoading = false;
+        });
+      }
+    }
+  }
+
+  void _navigateToRating(BuildContext context) {
+    context.pushNamed(
+      'rating',
+      extra: {
+        'clientId': widget.project.id,
+        'clientName': widget.project.mitra.name,
+        'clientImageUrl': widget.project.mitra.avatarUrl,
+        'role': widget.project.mitra.role == 'Arsitek' ? 'architect' : 'contractor',
+        'projectId': widget.project.id,
+        'contractorId': widget.project.contractor?.id ?? '',
+        'architectId': widget.project.architect?.id ?? '',
+        'projectTitle': widget.project.title,
+      },
+    ).then((_) {
+      _fetchReview();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double titleFontSize = context.widthPct(0.045).clamp(16.0, 20.0);
+
+    if (isLoading) {
+      return GlobalCard(
+        margin: EdgeInsets.symmetric(horizontal: context.widthPct(0.05)),
+        width: double.infinity,
+        backgroundColor: AppColors.surface,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Review Client',
+              style: AppTextStyles.heading3.copyWith(
+                fontSize: titleFontSize,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            SizedBox(height: context.heightPct(0.016)),
+            GlobalSkeleton(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        width: 120,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                      Container(
+                        width: 80,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    width: double.infinity,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    width: 180,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (reviewData == null) {
+      return GlobalCard(
+        margin: EdgeInsets.symmetric(horizontal: context.widthPct(0.05)),
+        width: double.infinity,
+        backgroundColor: AppColors.surface,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Review Client',
+              style: AppTextStyles.heading3.copyWith(
+                fontSize: titleFontSize,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            SizedBox(height: context.heightPct(0.016)),
+            Text(
+              'Belum ada penilaian untuk project ini',
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: MainButton(
+                text: 'Berikan Rating',
+                borderRadius: 12,
+                fontSize: 14,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                onPressed: () => _navigateToRating(context),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final int rating = reviewData!['rating'] as int? ?? 5;
+    final String comment = reviewData!['comment'] as String? ?? '';
+    final String? createdAtStr = reviewData!['created_at'] as String?;
+    final String formattedDate = DateFormatter.formatString(createdAtStr);
+
+    return GlobalCard(
+      margin: EdgeInsets.symmetric(horizontal: context.widthPct(0.05)),
+      width: double.infinity,
+      backgroundColor: AppColors.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Review Client',
+            style: AppTextStyles.heading3.copyWith(
+              fontSize: titleFontSize,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          SizedBox(height: context.heightPct(0.016)),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: List.generate(5, (index) {
+                  return Icon(
+                    index < rating ? Icons.star : Icons.star_border,
+                    color: AppColors.textOrangeDark,
+                    size: 22,
+                  );
+                }),
+              ),
+              if (formattedDate.isNotEmpty)
+                Text(
+                  formattedDate,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+            ],
+          ),
+          if (comment.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              comment,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textPrimary,
+                height: 1.5,
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: MainButton(
+              text: 'Ubah Rating',
+              borderRadius: 12,
+              fontSize: 14,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              backgroundColor: AppColors.surfaceCream,
+              textColor: AppColors.primary,
+              onPressed: () => _navigateToRating(context),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

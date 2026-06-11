@@ -19,7 +19,7 @@ serve(async (req) => {
     )
 
     // Ambil data request body
-    const { milestone_id, project_id, sender_id, amount } = await req.json()
+    const { milestone_id, progress_id, project_id, sender_id, amount } = await req.json()
 
     if (!milestone_id || !project_id || !sender_id || !amount) {
       throw new Error("Missing required parameters: milestone_id, project_id, sender_id, amount");
@@ -31,7 +31,8 @@ serve(async (req) => {
     const net_amount = amount - platform_fee
 
     // 2. Generate order_id unik untuk Midtrans
-    const external_id = `BM-${milestone_id.substring(0, 8)}-${Date.now()}`
+    const idForExt = progress_id ? progress_id : milestone_id
+    const external_id = `BM-${idForExt.substring(0, 8)}-${Date.now()}`
 
     // 3. Simpan transaksi pending ke Database
     const { data: txData, error: txError } = await supabaseClient
@@ -39,6 +40,7 @@ serve(async (req) => {
       .insert({
         project_id,
         milestone_id,
+        progress_id: progress_id || null,
         sender_id,
         amount,
         platform_fee,

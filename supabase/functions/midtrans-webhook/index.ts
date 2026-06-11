@@ -71,7 +71,7 @@ serve(async (req) => {
     // Cari transaction terlebih dahulu untuk memeriksa status sebelumnya (idempotensi)
     const { data: existingTx, error: findError } = await supabaseClient
       .from('transactions')
-      .select('status, milestone_id, project_id, id, net_amount')
+      .select('status, milestone_id, progress_id, project_id, id, net_amount')
       .eq('external_id', orderId)
       .maybeSingle()
 
@@ -93,38 +93,132 @@ serve(async (req) => {
       if (txError) throw txError
 
       // 2. Hanya jalankan alur update pasca-pembayaran jika transaksi baru saja berhasil (transisi status)
-      if (existingTx.status !== 'success' && dbStatus === 'success' && updatedTx.milestone_id) {
-        // a. Tandai milestone saat ini sebagai COMPLETED dan LUNAS
-        await supabaseClient
-          .from('milestones')
-          .update({
-            payment_status: 'LUNAS',
-            status: 'completed',
-            completion_percentage: 100.0,
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', updatedTx.milestone_id)
-
-        // b. Aktifkan fase berikutnya (milestone berikutnya secara kronologis)
+      if (existingTx.status !== 'success' && dbStatus === 'success') {
         const projectId = updatedTx.project_id
-        const { data: milestones, error: msError } = await supabaseClient
-          .from('milestones')
-          .select('id, status, due_date')
-          .eq('project_id', projectId)
-          .order('due_date', { ascending: true })
 
-        if (!msError && milestones) {
-          const currentIndex = milestones.findIndex(m => m.id === updatedTx.milestone_id)
-          if (currentIndex !== -1 && currentIndex + 1 < milestones.length) {
-            const nextMilestone = milestones[currentIndex + 1]
-            if (nextMilestone.status === 'pending') {
+        if (updatedTx.progress_id) {
+          // A. Pembayaran untuk progress item tertentu (Milestone Pembangunan)
+          
+          // 1. Update status pembayaran progress item ini
+          await supabaseClient
+            .from('milestone_progresses')
+            .update({
+              payment_status: 'LUNAS',
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', updatedTx.progress_id)
+
+          // 2. Ambil seluruh progress item untuk milestone ini
+          const { data: progresses, error: progError } = await supabaseClient
+            .from('milestone_progresses')
+            .select('id, payment_status, percentage')
+            .eq('milestone_id', updatedTx.milestone_id)
+
+          if (!progError && progresses) {
+            // Sort progress items by percentage to calculate increments correctly
+            const sorted = [...progresses].sort((a, b) => Number(a.percentage) - Number(b.percentage));
+
+            let lunasSum = 0;
+            let totalSum = 0;
+            let allLunas = true;
+
+            for (let i = 0; i < sorted.length; i++) {
+              const currentPct = Number(sorted[i].percentage);
+              const prevPct = i > 0 ? Number(sorted[i - 1].percentage) : 0;
+              const increment = currentPct - prevPct;
+
+              if (increment > 0) {
+                totalSum += increment;
+                if (sorted[i].payment_status === 'LUNAS') {
+                  lunasSum += increment;
+                } else {
+                  allLunas = false;
+                }
+              }
+            }
+
+            const calculatedPercentage = totalSum > 0 ? (lunasSum / totalSum) : 0;
+            const hasReached100 = sorted.length > 0 && Number(sorted[sorted.length - 1].percentage) >= 1.0;
+
+            // Update completion_percentage di milestone
+            await supabaseClient
+              .from('milestones')
+              .update({
+                completion_percentage: calculatedPercentage * 100,
+                updated_at: new Date().toISOString()
+              })
+              .eq('id', updatedTx.milestone_id)
+
+            // Jika semua progress sudah LUNAS dan mencapai 100%, tandai milestone COMPLETED
+            if (allLunas && hasReached100) {
               await supabaseClient
                 .from('milestones')
                 .update({
-                  status: 'in_progress',
+                  payment_status: 'LUNAS',
+                  status: 'completed',
+                  completion_percentage: 100.0,
                   updated_at: new Date().toISOString()
                 })
-                .eq('id', nextMilestone.id)
+                .eq('id', updatedTx.milestone_id)
+
+              // Aktifkan milestone berikutnya
+              const { data: milestones, error: msError } = await supabaseClient
+                .from('milestones')
+                .select('id, status, due_date')
+                .eq('project_id', projectId)
+                .order('due_date', { ascending: true })
+
+              if (!msError && milestones) {
+                const currentIndex = milestones.findIndex(m => m.id === updatedTx.milestone_id)
+                if (currentIndex !== -1 && currentIndex + 1 < milestones.length) {
+                  const nextMilestone = milestones[currentIndex + 1]
+                  if (nextMilestone.status === 'pending' || nextMilestone.status === 'belum mulai' || nextMilestone.status === 'not started') {
+                    await supabaseClient
+                      .from('milestones')
+                      .update({
+                        status: 'in_progress',
+                        updated_at: new Date().toISOString()
+                      })
+                      .eq('id', nextMilestone.id)
+                  }
+                }
+              }
+            }
+          }
+        } else if (updatedTx.milestone_id) {
+          // B. Pembayaran langsung pada milestone (Milestone Non-Pembangunan / DP)
+          
+          // Tandai milestone saat ini sebagai COMPLETED dan LUNAS
+          await supabaseClient
+            .from('milestones')
+            .update({
+              payment_status: 'LUNAS',
+              status: 'completed',
+              completion_percentage: 100.0,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', updatedTx.milestone_id)
+
+          // Aktifkan fase berikutnya (milestone berikutnya secara kronologis)
+          const { data: milestones, error: msError } = await supabaseClient
+            .from('milestones')
+            .select('id, status, due_date')
+            .eq('project_id', projectId)
+            .order('due_date', { ascending: true })
+
+          if (!msError && milestones) {
+            const currentIndex = milestones.findIndex(m => m.id === updatedTx.milestone_id)
+            if (currentIndex !== -1 && currentIndex + 1 < milestones.length) {
+              const nextMilestone = milestones[currentIndex + 1]
+              if (nextMilestone.status === 'pending' || nextMilestone.status === 'belum mulai' || nextMilestone.status === 'not started') {
+                await supabaseClient
+                  .from('milestones')
+                  .update({
+                    status: 'in_progress',
+                    updated_at: new Date().toISOString()
+                  })
+                  .eq('id', nextMilestone.id)
+              }
             }
           }
         }
@@ -139,46 +233,14 @@ serve(async (req) => {
         if (!projError && project) {
           const recipientId = project.contractor_id || project.architect_id
           if (recipientId) {
-            // Periksa dulu apakah payout sudah dibuat untuk milestone ini (atau project DP jika milestone_id null)
-            let hasExistingPayout = false
-            if (updatedTx.milestone_id) {
-              const { data: milestoneTransactions } = await supabaseClient
-                .from('transactions')
-                .select('id')
-                .eq('milestone_id', updatedTx.milestone_id)
+            // Periksa apakah payout sudah dibuat untuk transaksi ini
+            const { data: existingPayout } = await supabaseClient
+              .from('payouts')
+              .select('id')
+              .eq('transaction_id', updatedTx.id)
+              .maybeSingle()
 
-              const txIds = milestoneTransactions?.map(t => t.id) || []
-              if (txIds.length > 0) {
-                const { data: existingPayout } = await supabaseClient
-                  .from('payouts')
-                  .select('id')
-                  .in('transaction_id', txIds)
-                  .maybeSingle()
-                if (existingPayout) {
-                  hasExistingPayout = true
-                }
-              }
-            } else {
-              const { data: dpTransactions } = await supabaseClient
-                .from('transactions')
-                .select('id')
-                .eq('project_id', projectId)
-                .eq('type', 'dp')
-
-              const txIds = dpTransactions?.map(t => t.id) || []
-              if (txIds.length > 0) {
-                const { data: existingPayout } = await supabaseClient
-                  .from('payouts')
-                  .select('id')
-                  .in('transaction_id', txIds)
-                  .maybeSingle()
-                if (existingPayout) {
-                  hasExistingPayout = true
-                }
-              }
-            }
-
-            if (!hasExistingPayout) {
+            if (!existingPayout) {
               await supabaseClient
                 .from('payouts')
                 .insert({
@@ -191,6 +253,24 @@ serve(async (req) => {
                 })
             }
           }
+        }
+
+        // d. Pengecekan penyelesaian proyek otomatis jika semua milestone telah selesai
+        const { data: incompleteMilestones, error: countError } = await supabaseClient
+          .from('milestones')
+          .select('id')
+          .eq('project_id', projectId)
+          .neq('status', 'completed')
+
+        if (!countError && incompleteMilestones && incompleteMilestones.length === 0) {
+          await supabaseClient
+            .from('projects')
+            .update({
+              status: 'completed',
+              end_date: new Date().toISOString().split('T')[0],
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', projectId)
         }
       }
     }
