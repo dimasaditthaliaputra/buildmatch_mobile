@@ -1142,29 +1142,13 @@ class _BuildRequestPageState extends State<BuildRequestPage> {
                         ? const Center(
                             child: CircularProgressIndicator(color: AppColors.primary),
                           )
-                        : Row(
-                            children: [
-                              TextButton.icon(
-                                onPressed: _saveDraft,
-                                icon: const Icon(LucideIcons.save, color: AppColors.textSecondaryDark),
-                                label: Text(
-                                  'Draft',
-                                  style: AppTextStyles.bodyMedium.copyWith(
-                                    color: AppColors.textSecondaryDark,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                              const Spacer(),
-                              SizedBox(
-                                width: context.widthPct(0.50),
-                                child: MainButton(
-                                  text: _currentStep == 0 ? 'Selanjutnya' : 'Kirim Permintaan',
-                                  fontSize: (context.screenWidth * 0.05).clamp(12, 15),
-                                  onPressed: _currentStep == 0 ? _nextStep : _submit,
-                                ),
-                              ),
-                            ],
+                        : SizedBox(
+                            width: double.infinity,
+                            child: MainButton(
+                              text: _currentStep == 0 ? 'Selanjutnya' : 'Kirim Permintaan',
+                              fontSize: (context.screenWidth * 0.05).clamp(12, 15),
+                              onPressed: _currentStep == 0 ? _nextStep : _submit,
+                            ),
                           ),
                   ),
                 ],

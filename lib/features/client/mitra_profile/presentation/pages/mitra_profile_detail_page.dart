@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/theme/app_colors.dart';
@@ -317,17 +318,47 @@ class MitraProfileDetailPage extends StatelessWidget {
               itemCount: portfolios.length > 6 ? 6 : portfolios.length,
               itemBuilder: (context, index) {
                 final port = portfolios[index];
+                final hasImage = port.imageUrl != null && port.imageUrl!.isNotEmpty;
+                final isNetwork = hasImage && (port.imageUrl!.startsWith('http://') || port.imageUrl!.startsWith('https://'));
+
                 return Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8),
                     color: AppColors.surfaceSoft,
-                    image: port.imageUrl != null && port.imageUrl!.isNotEmpty
-                        ? DecorationImage(
-                            image: NetworkImage(port.imageUrl!),
-                            fit: BoxFit.cover,
-                          )
-                        : null,
                   ),
+                  clipBehavior: Clip.antiAlias,
+                  child: hasImage
+                      ? (isNetwork
+                          ? Image.network(
+                              port.imageUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) => const Center(
+                                child: Icon(Icons.broken_image, color: AppColors.textSecondary),
+                              ),
+                              loadingBuilder: (context, child, loadingProgress) {
+                                if (loadingProgress == null) return child;
+                                return const Center(
+                                  child: SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      color: AppColors.primary,
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                );
+                              },
+                            )
+                          : Image.file(
+                              File(port.imageUrl!),
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) => const Center(
+                                child: Icon(Icons.broken_image, color: AppColors.textSecondary),
+                              ),
+                            ))
+                      : const Center(
+                          child: Icon(Icons.image, color: AppColors.textSecondary),
+                        ),
                 );
               },
             ),

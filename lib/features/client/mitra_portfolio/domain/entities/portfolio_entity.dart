@@ -5,7 +5,7 @@ class PortfolioEntity extends Equatable {
   final String professionalId;
   final String title;
   final String description;
-  final String? imageUrl;
+  final List<String> imagePaths;
   final DateTime createdAt;
 
   const PortfolioEntity({
@@ -13,9 +13,11 @@ class PortfolioEntity extends Equatable {
     required this.professionalId,
     required this.title,
     required this.description,
-    this.imageUrl,
+    required this.imagePaths,
     required this.createdAt,
   });
+
+  String? get imageUrl => imagePaths.isNotEmpty ? imagePaths.first : null;
 
   @override
   List<Object?> get props => [
@@ -23,7 +25,7 @@ class PortfolioEntity extends Equatable {
         professionalId,
         title,
         description,
-        imageUrl,
+        imagePaths,
         createdAt,
       ];
 }
