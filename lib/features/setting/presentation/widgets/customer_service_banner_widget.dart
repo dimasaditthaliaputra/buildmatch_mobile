@@ -67,27 +67,6 @@ class CustomerServiceBannerWidget extends StatelessWidget {
                       color: Colors.white.withValues(alpha: 0.9),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Color(0xFF4ADE80), // green dot
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Online sekarang · Respon < 2 menit',
-                        style: AppTextStyles.bodySmall.copyWith(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 10,
-                        ),
-                      ),
-                    ],
-                  ),
                 ],
               ),
             ),

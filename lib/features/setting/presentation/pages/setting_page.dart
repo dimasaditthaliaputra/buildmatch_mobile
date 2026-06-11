@@ -20,6 +20,8 @@ import '../bloc/setting_state.dart';
 import '../widgets/customer_service_banner_widget.dart';
 import '../widgets/setting_menu_card_widget.dart';
 import '../widgets/setting_profile_header_widget.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
+import 'package:buildmatch_mobile/features/inbox/data/models/consultation_room_model.dart';
 
 class SettingPageProvider extends StatelessWidget {
   const SettingPageProvider({super.key});
@@ -65,6 +67,98 @@ class _SettingPageState extends State<SettingPage> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       if (mounted) {
         context.read<SettingBloc>().add(const LoadUserProfileEvent());
+      }
+    }
+  }
+
+  Future<void> _handleCustomerServiceTap(BuildContext context) async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(
+        child: CircularProgressIndicator(
+          color: AppColors.primaryOrange,
+        ),
+      ),
+    );
+
+    try {
+      final supabase = Supabase.instance.client;
+      final currentUserId = supabase.auth.currentUser?.id;
+      if (currentUserId == null) {
+        throw Exception('User tidak terautentikasi.');
+      }
+
+      final userRoleRes = await supabase
+          .from('users')
+          .select('role_id')
+          .eq('id', currentUserId)
+          .single();
+      final roleId = userRoleRes['role_id'] as int;
+      final isClient = roleId == 2;
+
+      final adminRes = await supabase
+          .from('users')
+          .select('id, full_name, avatar_url')
+          .eq('role_id', 1)
+          .limit(1)
+          .maybeSingle();
+      
+      if (adminRes == null) {
+        throw Exception('Admin BuildMatch tidak ditemukan.');
+      }
+      final adminId = adminRes['id'] as String;
+
+      final String checkClientId = isClient ? currentUserId : adminId;
+      final String checkProfId = isClient ? adminId : currentUserId;
+
+      final existingRoom = await supabase
+          .from('consultation_rooms')
+          .select('''
+            *,
+            client:users!client_id(full_name, avatar_url),
+            professional:users!professional_id(full_name, avatar_url)
+          ''')
+          .eq('client_id', checkClientId)
+          .eq('professional_id', checkProfId)
+          .filter('project_id', 'is', null)
+          .maybeSingle();
+
+      Map<String, dynamic> roomJson;
+      if (existingRoom != null) {
+        roomJson = Map<String, dynamic>.from(existingRoom);
+      } else {
+        final newRoom = await supabase
+            .from('consultation_rooms')
+            .insert({
+              'client_id': checkClientId,
+              'professional_id': checkProfId,
+              'project_id': null,
+              'status': 'active',
+            })
+            .select('''
+              *,
+              client:users!client_id(full_name, avatar_url),
+              professional:users!professional_id(full_name, avatar_url)
+            ''')
+            .single();
+        roomJson = Map<String, dynamic>.from(newRoom);
+      }
+
+      final otherUser = isClient ? roomJson['professional'] : roomJson['client'];
+      roomJson['other_user_name'] = otherUser?['full_name'];
+      roomJson['other_user_avatar_url'] = otherUser?['avatar_url'];
+
+      final roomModel = ConsultationRoomModel.fromJson(roomJson);
+
+      if (context.mounted) {
+        Navigator.pop(context);
+        context.push('/inbox/${roomModel.id}', extra: roomModel);
+      }
+    } catch (e) {
+      if (context.mounted) {
+        Navigator.pop(context);
+        SnackbarUtils.showError('Gagal membuat room chat: ${e.toString()}');
       }
     }
   }
@@ -162,9 +256,7 @@ class _SettingPageState extends State<SettingPage> with WidgetsBindingObserver {
                       _SectionLabel(label: 'Bantuan & Dukungan'),
                       const SizedBox(height: 10),
                       CustomerServiceBannerWidget(
-                        onTap: () => SnackbarUtils.showInfo(
-                          'Fitur Customer Service segera hadir!',
-                        ),
+                        onTap: () => _handleCustomerServiceTap(context),
                       ),
                       const SizedBox(height: 24),
 

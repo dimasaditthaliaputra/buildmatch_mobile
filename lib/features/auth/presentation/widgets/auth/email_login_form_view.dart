@@ -112,20 +112,6 @@ class _EmailLoginFormViewState extends State<EmailLoginFormView> {
                         ),
                         const SizedBox(height: 12),
 
-                        // Forgot Password
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            'Lupa Kata Sandi?',
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 32),
-
                         // Login Button
                         BlocBuilder<AuthBloc, AuthState>(
                           builder: (context, state) {
