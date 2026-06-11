@@ -826,24 +826,71 @@ class _ProjectDetailContent extends StatelessWidget {
                       height: 1.2,
                     ),
                   ),
-                  SizedBox(height: context.heightPct(0.01)),
-                  Row(
-                    children: [
-                      Icon(
-                        LucideIcons.mapPin,
-                        size: context.widthPct(0.04).clamp(14.0, 18.0),
-                        color: AppColors.textLight,
+                  InkWell(
+                    onTap: () async {
+                      Uri uri;
+                      final lat = project.latitude;
+                      final lng = project.longitude;
+                      if (lat != null && lng != null) {
+                        uri = Uri.parse(
+                          'https://www.google.com/maps/search/?api=1&query=$lat,$lng',
+                        );
+                      } else {
+                        final searchQuery = project.location.isNotEmpty ? project.location : project.city;
+                        uri = Uri.parse(
+                          'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(searchQuery)}',
+                        );
+                      }
+                      try {
+                        final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        if (!launched && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Tidak dapat membuka aplikasi peta.')),
+                          );
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Gagal membuka peta: $e')),
+                          );
+                        }
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(4),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2.0),
+                            child: Icon(
+                              LucideIcons.navigation,
+                              size: context.widthPct(0.04).clamp(14.0, 18.0),
+                              color: AppColors.textLight,
+                            ),
+                          ),
+                          SizedBox(width: context.widthPct(0.02)),
+                          Expanded(
+                            child: Text(
+                              project.location.isNotEmpty ? project.location : project.city,
+                              style: GoogleFonts.inter(
+                                fontSize: subFontSize,
+                                color: AppColors.textLight,
+                                fontWeight: FontWeight.w500,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: context.widthPct(0.01)),
+                          Icon(
+                            LucideIcons.chevronRight,
+                            size: context.widthPct(0.045).clamp(16.0, 20.0),
+                            color: AppColors.textLight,
+                          ),
+                        ],
                       ),
-                      SizedBox(width: context.widthPct(0.01)),
-                      Text(
-                        project.city,
-                        style: GoogleFonts.inter(
-                          fontSize: subFontSize,
-                          color: AppColors.textLight,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ],
               ),
@@ -954,7 +1001,6 @@ class _ProjectDetailContent extends StatelessWidget {
           ),
           SizedBox(height: context.heightPct(0.016)),
           _DetailRow(label: 'Judul Projek', value: shortTitle),
-          _DetailRow(label: 'Lokasi Proyek', value: project.city),
           _DetailRow(label: 'Luas Bangunan', value: project.buildingArea),
           _DetailRow(label: 'Tinggi Bangunan', value: project.buildingHeight),
           _DetailRow(label: 'Target Mulai', value: project.startDate),
