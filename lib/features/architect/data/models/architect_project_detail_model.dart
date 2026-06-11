@@ -32,6 +32,8 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
     super.bidCount = 0,
     super.avgBid = '-',
     super.avgWorkDays = '-',
+    super.clientId,
+    super.totalNilaiKontrak,
   });
 
   factory ArchitectProjectDetailModel.fromJson(Map<String, dynamic> json) {
@@ -145,6 +147,8 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
         clientMap?['username'] as String? ??
         'Klien';
     final clientAvatarUrl = clientMap?['avatar_url'] as String? ?? '';
+    final clientId = clientMap?['id']?.toString() ?? json['client_id']?.toString() ?? '';
+    final totalNilaiKontrak = double.tryParse(json['total_nilai_kontrak']?.toString() ?? json['deal_price']?.toString() ?? '0') ?? 0.0;
 
     // Mitra Parsing
     final mitraMap = json['mitra'] as Map<String, dynamic>?;
@@ -234,6 +238,8 @@ class ArchitectProjectDetailModel extends ArchitectProjectDetailEntity {
       bidCount: bids.length,
       avgBid: avgBidStr,
       avgWorkDays: avgWorkDaysStr,
+      clientId: clientId,
+      totalNilaiKontrak: totalNilaiKontrak,
     );
   }
 

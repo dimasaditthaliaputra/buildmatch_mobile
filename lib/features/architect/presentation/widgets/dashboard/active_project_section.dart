@@ -7,7 +7,6 @@ import '../../../../../core/widgets/badge_widget.dart';
 import 'package:buildmatch_mobile/core/widgets/custom_progress_bar.dart';
 import 'package:buildmatch_mobile/core/widgets/section_header.dart';
 import '../../../../../core/widgets/global_card.dart';
-import 'package:buildmatch_mobile/features/architect/domain/entities/architect_project_list_entity.dart';
 import 'package:go_router/go_router.dart';
 
 class ActiveProjectSection extends StatelessWidget {
@@ -114,17 +113,9 @@ class ActiveProjectCard extends StatelessWidget {
     return GestureDetector(
       onTap: () {
         context.pushNamed(
-          'milestone-architect',
-          extra: ArchitectProjectListEntity(
-            id: project.id,
-            name: project.name,
-            location: project.location,
-            startDate: DateTime.tryParse(project.startDate ?? '') ?? DateTime.now(),
-            clientName: '',
-            clientId: '',
-            totalNilaiKontrak: 0.0,
-            status: ProjectStatus.berjalan,
-          ),
+          'architect-project-detail',
+          pathParameters: {'id': project.id},
+          extra: false,
         );
       },
       child: GlobalCard(
@@ -231,33 +222,45 @@ class ActiveProjectCard extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: (project.imageUrl != null && project.imageUrl!.isNotEmpty)
-          ? Image.network(
-              project.imageUrl!,
-              fit: BoxFit.cover,
-              loadingBuilder: (context, child, loadingProgress) {
-                if (loadingProgress == null) return child;
-                return Center(
-                  child: SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      value: loadingProgress.expectedTotalBytes != null
-                          ? loadingProgress.cumulativeBytesLoaded /
-                              (loadingProgress.expectedTotalBytes ?? 1)
-                          : null,
-                    ),
-                  ),
-                );
-              },
-              errorBuilder: (context, error, stackTrace) {
-                return const Icon(
-                  Icons.image_not_supported_outlined,
-                  color: AppColors.primaryDarkGrey,
-                  size: 24,
-                );
-              },
-            )
+          ? (project.imageUrl!.startsWith('http')
+              ? Image.network(
+                  project.imageUrl!,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (context, child, loadingProgress) {
+                    if (loadingProgress == null) return child;
+                    return Center(
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          value: loadingProgress.expectedTotalBytes != null
+                              ? loadingProgress.cumulativeBytesLoaded /
+                                  (loadingProgress.expectedTotalBytes ?? 1)
+                              : null,
+                        ),
+                      ),
+                    );
+                  },
+                  errorBuilder: (context, error, stackTrace) {
+                    return const Icon(
+                      Icons.image_not_supported_outlined,
+                      color: AppColors.primaryDarkGrey,
+                      size: 24,
+                    );
+                  },
+                )
+              : Image.asset(
+                  project.imageUrl!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return const Icon(
+                      Icons.image_not_supported_outlined,
+                      color: AppColors.primaryDarkGrey,
+                      size: 24,
+                    );
+                  },
+                ))
           : const Icon(
               Icons.domain_disabled,
               color: AppColors.primaryDarkGrey,

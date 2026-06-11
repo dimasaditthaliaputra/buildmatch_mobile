@@ -35,6 +35,9 @@ class ArchitectProjectDetailEntity {
   final String avgBid;
   final String avgWorkDays;
 
+  final String clientId;
+  final double totalNilaiKontrak;
+
   const ArchitectProjectDetailEntity({
     required this.id,
     required this.title,
@@ -66,6 +69,8 @@ class ArchitectProjectDetailEntity {
     this.bidCount = 0,
     this.avgBid = '-',
     this.avgWorkDays = '-',
+    this.clientId = '',
+    this.totalNilaiKontrak = 0.0,
   });
 }
 
