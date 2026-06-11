@@ -31,6 +31,10 @@ class ArchitectProjectDetailEntity {
   final double? latitude;
   final double? longitude;
 
+  final int bidCount;
+  final String avgBid;
+  final String avgWorkDays;
+
   const ArchitectProjectDetailEntity({
     required this.id,
     required this.title,
@@ -59,6 +63,9 @@ class ArchitectProjectDetailEntity {
     this.totalMilestones = 0,
     this.timelineStatus = 'On Track',
     this.hasSubmittedBid = false,
+    this.bidCount = 0,
+    this.avgBid = '-',
+    this.avgWorkDays = '-',
   });
 }
 

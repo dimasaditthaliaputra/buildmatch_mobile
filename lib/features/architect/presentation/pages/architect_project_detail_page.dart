@@ -1181,7 +1181,7 @@ class _ProjectDetailContent extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Insight Proyek',
+                'Insight Penawaran',
                 style: AppTextStyles.heading3.copyWith(
                   fontSize: context.widthPct(0.045).clamp(16.0, 20.0),
                   fontWeight: FontWeight.w700,
@@ -1212,18 +1212,18 @@ class _ProjectDetailContent extends StatelessWidget {
           Row(
             children: [
               _InsightItem(
-                value: '${(project.progressPercent * 100).round()}%',
-                label: project.category == 'design_request' ? 'Desain' : 'Konstruksi',
+                value: project.bidCount.toString(),
+                label: 'Bid Masuk',
               ),
               SizedBox(width: context.widthPct(0.02)),
               _InsightItem(
-                value: '${project.completedMilestones}/${project.totalMilestones}',
-                label: 'Milestone',
+                value: project.avgBid,
+                label: 'Rata Bid',
               ),
               SizedBox(width: context.widthPct(0.02)),
               _InsightItem(
-                value: project.timelineStatus,
-                label: 'Timeline',
+                value: project.avgWorkDays,
+                label: 'Rata Pekerjaan',
               ),
             ],
           ),
