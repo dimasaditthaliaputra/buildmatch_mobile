@@ -108,8 +108,19 @@ class _ProjectContractorListPageState extends State<ProjectContractorListPage> {
 
                 if (state is ProjectContractorListLoaded) {
                   return state.filteredProjects.isEmpty
-                      ? EmptyProjectState(
-                          isSelesai: state.activeTab == ProjectFilterTab.selesai,
+                      ? RefreshIndicator(
+                          onRefresh: () async {
+                            context.read<ContractorProjectListBloc>().add(const LoadAllProjects());
+                          },
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: SizedBox(
+                              height: MediaQuery.of(context).size.height * 0.6,
+                              child: EmptyProjectState(
+                                isSelesai: state.activeTab == ProjectFilterTab.selesai,
+                              ),
+                            ),
+                          ),
                         )
                       : _buildProjectList(context, state);
                 }
@@ -209,23 +220,29 @@ class _ProjectContractorListPageState extends State<ProjectContractorListPage> {
     final double padHorizontal = context.widthPct(0.04).clamp(16.0, 24.0);
     final double padVertical = context.heightPct(0.015).clamp(12.0, 20.0);
 
-    return ListView.builder(
-      padding: EdgeInsets.fromLTRB(
-        padHorizontal, 
-        padVertical, 
-        padHorizontal, 
-        padVertical + MediaQuery.of(context).padding.bottom,
-      ),
-      itemCount: state.filteredProjects.length,
-      itemBuilder: (context, index) {
-        final project = state.filteredProjects[index];
-        return ProjectContractorCard(
-          project: project,
-          onTap: () {
-            context.push('/milestone-contractor', extra: project);
-          },
-        );
+    return RefreshIndicator(
+      onRefresh: () async {
+        context.read<ContractorProjectListBloc>().add(const LoadAllProjects());
       },
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          padHorizontal, 
+          padVertical, 
+          padHorizontal, 
+          padVertical + MediaQuery.of(context).padding.bottom,
+        ),
+        itemCount: state.filteredProjects.length,
+        itemBuilder: (context, index) {
+          final project = state.filteredProjects[index];
+          return ProjectContractorCard(
+            project: project,
+            onTap: () {
+              context.push('/milestone-contractor', extra: project);
+            },
+          );
+        },
+      ),
     );
   }
 
