@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -37,12 +36,16 @@ class ReviewCardWidget extends StatelessWidget {
               CircleAvatar(
                 radius: 20,
                 backgroundColor: AppColors.background,
-                backgroundImage: review.clientAvatarUrl != null
+                backgroundImage: (review.clientAvatarUrl != null && review.clientAvatarUrl!.isNotEmpty)
                     ? NetworkImage(review.clientAvatarUrl!)
                     : null,
-                child: review.clientAvatarUrl == null
+                child: (review.clientAvatarUrl == null || review.clientAvatarUrl!.isEmpty)
                     ? Text(
-                        review.clientName.substring(0, 2).toUpperCase(),
+                        review.clientName.isNotEmpty
+                            ? (review.clientName.length >= 2
+                                ? review.clientName.substring(0, 2).toUpperCase()
+                                : review.clientName.toUpperCase())
+                            : '?',
                         style: AppTextStyles.bodyMedium.copyWith(
                           color: AppColors.primary,
                           fontWeight: FontWeight.bold,

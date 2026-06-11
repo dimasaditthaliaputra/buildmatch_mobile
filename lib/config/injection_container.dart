@@ -203,7 +203,7 @@ import '../features/setting/domain/usecases/update_user_profile_usecase.dart';
 import '../features/setting/presentation/bloc/setting_bloc.dart';
 
 // Rating Feature
-import '../features/rating/data/datasources/rating_local_data_source.dart';
+import '../features/rating/data/datasources/rating_remote_data_source.dart';
 import '../features/rating/data/repositories/rating_repository_impl.dart';
 import '../features/rating/domain/repositories/rating_repository.dart';
 import '../features/rating/domain/usecases/get_rating_stats_usecase.dart';
@@ -804,10 +804,10 @@ void initRating() {
   sl.registerLazySingleton(() => GetRatingStatsUseCase(sl()));
   sl.registerLazySingleton(() => GetReviewsUseCase(sl()));
   sl.registerLazySingleton<RatingRepository>(
-    () => RatingRepositoryImpl(localDataSource: sl()),
+    () => RatingRepositoryImpl(remoteDataSource: sl()),
   );
-  sl.registerLazySingleton<RatingLocalDataSource>(
-    () => RatingLocalDataSourceImpl(),
+  sl.registerLazySingleton<RatingRemoteDataSource>(
+    () => RatingRemoteDataSourceImpl(),
   );
 }
 
