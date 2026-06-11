@@ -28,15 +28,40 @@ class SnackbarUtils {
   static String getFriendlyAuthErrorMessage(String rawMessage) {
     final String cleanMessage = rawMessage.toLowerCase();
 
-    if (cleanMessage.contains('terjadi kesalahan') ||
-        cleanMessage.contains('google') ||
-        cleanMessage.contains('oauth') ||
-        cleanMessage.contains('xhr') ||
-        cleanMessage.contains('supabase')) {
-      return 'Terjadi kesalahan';
+    if (cleanMessage.contains('network error') ||
+        cleanMessage.contains('socketexception') ||
+        cleanMessage.contains('failed host') ||
+        cleanMessage.contains('handshake failed') ||
+        cleanMessage.contains('connection failed') ||
+        cleanMessage.contains('connect') ||
+        cleanMessage.contains('network_error')) {
+      return 'Tidak dapat terhubung ke server.\nPeriksa koneksi internet Anda.';
     }
 
-    if (cleanMessage.contains('invalid login credentials') ||
+    if (cleanMessage.contains('too many requests') ||
+        cleanMessage.contains('too_many_requests') ||
+        cleanMessage.contains('rate limit')) {
+      return 'Terlalu banyak percobaan login.\nSilakan coba beberapa saat lagi.';
+    }
+
+    if (cleanMessage.contains('akun belum terdaftar') ||
+        cleanMessage.contains('user not found') ||
+        cleanMessage.contains('email tidak ditemukan') ||
+        cleanMessage.contains('user_not_found')) {
+      return 'Akun belum terdaftar\nSilakan daftar terlebih dahulu.';
+    }
+
+    if (cleanMessage.contains('email not confirmed') ||
+        cleanMessage.contains('email not verified') ||
+        cleanMessage.contains('belum dikonfirmasi') ||
+        cleanMessage.contains('email belum terverifikasi') ||
+        cleanMessage.contains('email belum diverifikasi') ||
+        cleanMessage.contains('email_not_confirmed')) {
+      return 'Email belum diverifikasi.\nSilakan cek email Anda terlebih dahulu.';
+    }
+
+    if (cleanMessage.contains('password salah') ||
+        cleanMessage.contains('invalid login credentials') ||
         cleanMessage.contains('invalid credential') ||
         cleanMessage.contains('kredensial login tidak valid') ||
         cleanMessage.contains('kredensial tidak valid') ||
@@ -44,7 +69,7 @@ class SnackbarUtils {
         cleanMessage.contains('email/password salah') ||
         cleanMessage.contains('password is incorrect') ||
         cleanMessage.contains('invalid_credentials')) {
-      return 'Email atau kata sandi salah.';
+      return 'Email atau password yang Anda masukkan salah.';
     }
 
     if (cleanMessage.contains('already registered') ||
@@ -54,13 +79,6 @@ class SnackbarUtils {
         cleanMessage.contains('user already registered') ||
         cleanMessage.contains('akun sudah terdaftar')) {
       return 'Akun sudah terdaftar.';
-    }
-
-    if (cleanMessage.contains('email not confirmed') ||
-        cleanMessage.contains('email not verified') ||
-        cleanMessage.contains('belum dikonfirmasi') ||
-        cleanMessage.contains('email belum terverifikasi')) {
-      return 'Email belum terverifikasi.';
     }
 
     if (cleanMessage.contains('invalid otp') ||
@@ -85,7 +103,11 @@ class SnackbarUtils {
       return 'Proses masuk dibatalkan.';
     }
 
-    // Default fallback for any other/technical/server errors
+    // Default fallback to rawMessage if it has a value, otherwise show generic message
+    if (rawMessage.trim().isNotEmpty) {
+      return rawMessage;
+    }
+
     return 'Terjadi kesalahan pada server.';
   }
 

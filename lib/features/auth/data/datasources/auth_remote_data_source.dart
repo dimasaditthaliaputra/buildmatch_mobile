@@ -32,9 +32,45 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
       return UserModel.fromSupabaseUser(response.user!);
     } on AuthApiException catch (e) {
-      throw AuthException(e.message);
+      String msg = e.message;
+      if (msg.toLowerCase().contains('invalid login credentials') ||
+          msg.toLowerCase().contains('user not found') ||
+          msg.toLowerCase().contains('user_not_found') ||
+          msg.toLowerCase().contains('email tidak ditemukan')) {
+        try {
+          final emailCheck = await _client
+              .from('users')
+              .select('id')
+              .eq('email', email)
+              .maybeSingle();
+          if (emailCheck == null) {
+            msg = 'akun belum terdaftar';
+          } else {
+            msg = 'password salah';
+          }
+        } catch (_) {}
+      }
+      throw AuthException(msg);
     } on supa.AuthException catch (e) {
-      throw AuthException(e.message);
+      String msg = e.message;
+      if (msg.toLowerCase().contains('invalid login credentials') ||
+          msg.toLowerCase().contains('user not found') ||
+          msg.toLowerCase().contains('user_not_found') ||
+          msg.toLowerCase().contains('email tidak ditemukan')) {
+        try {
+          final emailCheck = await _client
+              .from('users')
+              .select('id')
+              .eq('email', email)
+              .maybeSingle();
+          if (emailCheck == null) {
+            msg = 'akun belum terdaftar';
+          } else {
+            msg = 'password salah';
+          }
+        } catch (_) {}
+      }
+      throw AuthException(msg);
     } catch (e) {
       throw ServerException(e.toString());
     }

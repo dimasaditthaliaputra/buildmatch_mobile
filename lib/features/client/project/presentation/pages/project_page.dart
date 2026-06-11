@@ -206,7 +206,7 @@ class _ClientProjectPageState extends State<ClientProjectPage> {
                 const Spacer(flex: 2),
                 Center(
                   child: Text(
-                    'Gagal memuat data: $message',
+                    'Gagal memuat data. Periksa Koneksi Interne Anda',
                     style: TextStyle(color: AppColors.error),
                   ),
                 ),

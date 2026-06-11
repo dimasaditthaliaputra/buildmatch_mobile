@@ -95,6 +95,7 @@ import '../../features/milestone/presentation/pages/client_milestone_page.dart';
 import '../../features/milestone/presentation/pages/client_milestone_timeline_page.dart';
 import '../../features/milestone/presentation/pages/milestone_report_page.dart';
 import '../../features/milestone/domain/entities/client_milestone_entity.dart';
+import 'package:buildmatch_mobile/core/utils/snackbar_utils.dart';
 
 class AppRouter {
   AppRouter._();
@@ -120,12 +121,64 @@ class AppRouter {
       // Direct database query for user profile data (source of truth)
       final userResponse = await Supabase.instance.client
           .from('users')
-          .select('role_id, phone_number, address')
+          .select('status, role_id, phone_number, address')
           .eq('id', currentUser.id)
           .maybeSingle();
 
       if (userResponse == null) {
         return '/choose-roles';
+      }
+
+      final userStatus = userResponse['status'] as String?;
+      debugPrint('[AUTH] User Status: $userStatus');
+
+      bool isSuspended = (userStatus == 'suspended');
+      String errorMsg = 'Akun Anda sedang ditangguhkan.';
+
+      // Check user_suspensions table
+      final suspensionRes = await Supabase.instance.client
+          .from('user_suspensions')
+          .select('reason, duration_days, created_at')
+          .eq('user_id', currentUser.id)
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+
+      if (suspensionRes != null) {
+        final reason = suspensionRes['reason'] as String? ?? 'Tidak ada alasan.';
+        final durationDays = suspensionRes['duration_days'] as int?;
+        final createdAtStr = suspensionRes['created_at'] as String;
+        final createdAt = DateTime.parse(createdAtStr);
+
+        if (durationDays == null) {
+          isSuspended = true;
+          errorMsg = 'Akun ditangguhkan secara permanen. Alasan: $reason';
+        } else {
+          final expirationTime = createdAt.add(Duration(days: durationDays));
+          if (expirationTime.isAfter(DateTime.now())) {
+            isSuspended = true;
+            final formatter = expirationTime.toLocal().toString().substring(0, 16);
+            errorMsg = 'Akun ditangguhkan hingga $formatter. Alasan: $reason';
+          }
+        }
+      }
+
+      if (isSuspended) {
+        debugPrint('[AUTH] Suspended User Detected');
+        debugPrint('[AUTH] Redirect To Login');
+
+        // Log out in background
+        Supabase.instance.client.auth.signOut().then((_) {
+          try {
+            sl<LocalStorageService>().remove('cached_user_profile');
+          } catch (_) {}
+        });
+
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          SnackbarUtils.showError(errorMsg);
+        });
+
+        return '/auth';
       }
 
       final roleId = userResponse['role_id'] as int?;
@@ -188,6 +241,25 @@ class AppRouter {
       if (cachedProfileJson != null && cachedProfileJson.isNotEmpty) {
         try {
           final Map<String, dynamic> jsonMap = jsonDecode(cachedProfileJson);
+          final userStatus = jsonMap['status'] as String?;
+          if (userStatus == 'suspended') {
+            debugPrint('[AUTH] User Status: suspended');
+            debugPrint('[AUTH] Suspended User Detected');
+            debugPrint('[AUTH] Redirect To Login');
+
+            // Log out in background
+            Supabase.instance.client.auth.signOut().then((_) {
+              try {
+                sl<LocalStorageService>().remove('cached_user_profile');
+              } catch (_) {}
+            });
+
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              SnackbarUtils.showError('Akun Anda sedang ditangguhkan.');
+            });
+
+            return '/auth';
+          }
           final roleId = jsonMap['role_id'] as int?;
           if (roleId == null) {
             return '/choose-roles';
@@ -237,6 +309,15 @@ class AppRouter {
             location.startsWith('/choose-roles') ||
             location.startsWith('/setup-profile');
         if (!isAuthPage) {
+          final cachedProfile = sl<LocalStorageService>().getString('cached_user_profile');
+          if (cachedProfile != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              SnackbarUtils.showError('Sesi Anda telah berakhir. Silakan login kembali.');
+            });
+            try {
+              sl<LocalStorageService>().remove('cached_user_profile');
+            } catch (_) {}
+          }
           final hasShownOnboarding =
               sl<LocalStorageService>().getBool('has_shown_onboarding') ??
               false;
@@ -248,14 +329,21 @@ class AppRouter {
         int? roleId;
         String? verifStatus;
         bool isNewUserWithoutProfile = false;
+        String? userStatus;
+        bool isSuspended = false;
+        String suspensionErrorMsg = 'Akun Anda sedang ditangguhkan.';
 
         try {
           final userRes = await Supabase.instance.client
               .from('users')
-              .select('role_id, phone_number, address')
+              .select('status, role_id, phone_number, address')
               .eq('id', currentUser.id)
               .maybeSingle();
           if (userRes != null) {
+            userStatus = userRes['status'] as String?;
+            debugPrint('[AUTH] User Status: $userStatus');
+            isSuspended = (userStatus == 'suspended');
+
             roleId = userRes['role_id'] as int?;
             final phoneNumber = userRes['phone_number'] as String?;
             final address = userRes['address'] as String?;
@@ -271,6 +359,34 @@ class AppRouter {
                 .maybeSingle();
             verifStatus = verifRes?['status'] as String? ?? 'pending';
           }
+
+          // Fetch dynamic suspension
+          final suspensionRes = await Supabase.instance.client
+              .from('user_suspensions')
+              .select('reason, duration_days, created_at')
+              .eq('user_id', currentUser.id)
+              .order('created_at', ascending: false)
+              .limit(1)
+              .maybeSingle();
+
+          if (suspensionRes != null) {
+            final reason = suspensionRes['reason'] as String? ?? 'Tidak ada alasan.';
+            final durationDays = suspensionRes['duration_days'] as int?;
+            final createdAtStr = suspensionRes['created_at'] as String;
+            final createdAt = DateTime.parse(createdAtStr);
+
+            if (durationDays == null) {
+              isSuspended = true;
+              suspensionErrorMsg = 'Akun ditangguhkan secara permanen. Alasan: $reason';
+            } else {
+              final expirationTime = createdAt.add(Duration(days: durationDays));
+              if (expirationTime.isAfter(DateTime.now())) {
+                isSuspended = true;
+                final formatter = expirationTime.toLocal().toString().substring(0, 16);
+                suspensionErrorMsg = 'Akun ditangguhkan hingga $formatter. Alasan: $reason';
+              }
+            }
+          }
         } catch (e) {
           debugPrint('GoRouter DB redirect check error: $e');
           // If query fails (offline, etc.), fallback to cached profile to prevent blocking offline app launch
@@ -281,11 +397,32 @@ class AppRouter {
             try {
               final Map<String, dynamic> jsonMap = jsonDecode(cachedProfileJson);
               roleId ??= jsonMap['role_id'] as int?;
+              userStatus ??= jsonMap['status'] as String?;
+              isSuspended = (userStatus == 'suspended');
               if (roleId == 4) {
                 verifStatus ??= (jsonMap['status'] == 'pending_verification' ? 'pending' : 'approved');
               }
             } catch (_) {}
           }
+        }
+
+        // Check if user status is suspended
+        if (isSuspended) {
+          debugPrint('[AUTH] Suspended User Detected');
+          debugPrint('[AUTH] Redirect To Login');
+
+          // Log out in background
+          Supabase.instance.client.auth.signOut().then((_) {
+            try {
+              sl<LocalStorageService>().remove('cached_user_profile');
+            } catch (_) {}
+          });
+
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            SnackbarUtils.showError(suspensionErrorMsg);
+          });
+
+          return '/auth';
         }
 
         // 1. If role is null, they must choose roles

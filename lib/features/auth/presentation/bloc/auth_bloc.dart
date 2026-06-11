@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:buildmatch_mobile/config/injection_container.dart';
 import 'package:buildmatch_mobile/services/local_storage_service.dart';
@@ -32,6 +33,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthLoginRequested event,
     Emitter<AuthState> emit,
   ) async {
+    debugPrint('[AUTH] Login Attempt');
     emit(AuthLoading());
     // Clear old cache to avoid race conditions
     try {
@@ -42,6 +44,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     result.fold(
       (failure) => emit(AuthError(failure.message)),
       (user) {
+        debugPrint('[AUTH] Auth Success');
         PushNotificationService.setUserId(user.id);
         emit(AuthSuccess(user));
       },

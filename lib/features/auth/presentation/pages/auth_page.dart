@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
 import '../../../../config/injection_container.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_state.dart';
+import '../bloc/auth_event.dart';
+import '../../domain/entities/user_entity.dart';
 import '../../../../core/widgets/global_background.dart';
 import '../widgets/auth/login_options_view.dart';
 import '../widgets/auth/email_login_form_view.dart';
@@ -12,6 +15,7 @@ import '../widgets/auth/register_form_view.dart';
 
 import '../../../../core/routes/app_router.dart';
 import '../../../../core/utils/snackbar_utils.dart';
+import '../../../../core/theme/app_colors.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -24,6 +28,175 @@ class _AuthPageState extends State<AuthPage> {
   bool _showEmailForm = false;
   bool _showRegisterForm = false;
 
+  Future<void> _checkUserSuspensionAndRedirect(
+      BuildContext context, UserEntity user) async {
+    try {
+      // 1. Check direct status in users table
+      final userRes = await Supabase.instance.client
+          .from('users')
+          .select('status')
+          .eq('id', user.id)
+          .maybeSingle();
+
+      final status = userRes?['status'] as String? ?? 'active';
+      debugPrint('[AUTH] User Status: $status');
+
+      bool isSuspended = (status == 'suspended');
+      String suspensionReason = 'Akun Anda sedang ditangguhkan.';
+      String? suspensionDetails;
+
+      // 2. Check dynamic suspension in user_suspensions table
+      final suspensionRes = await Supabase.instance.client
+          .from('user_suspensions')
+          .select('reason, duration_days, created_at')
+          .eq('user_id', user.id)
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+
+      if (suspensionRes != null) {
+        final reason = suspensionRes['reason'] as String? ?? 'Tidak ada alasan.';
+        final durationDays = suspensionRes['duration_days'] as int?;
+        final createdAtStr = suspensionRes['created_at'] as String;
+        final createdAt = DateTime.parse(createdAtStr);
+
+        if (durationDays == null) {
+          isSuspended = true;
+          suspensionReason = 'Akun Anda sedang ditangguhkan secara permanen.';
+          suspensionDetails = 'Alasan: $reason';
+        } else {
+          final expirationTime = createdAt.add(Duration(days: durationDays));
+          if (expirationTime.isAfter(DateTime.now())) {
+            isSuspended = true;
+            final formatter = expirationTime.toLocal().toString().substring(0, 16);
+            suspensionReason = 'Akun Anda sedang ditangguhkan.';
+            suspensionDetails = 'Alasan: $reason\nBerlaku hingga: $formatter';
+          }
+        }
+      }
+
+      if (isSuspended) {
+        debugPrint('[AUTH] Suspended User Detected');
+        if (context.mounted) {
+          showDialog(
+            context: context,
+            barrierDismissible: false,
+            builder: (BuildContext dialogContext) {
+              return PopScope(
+                canPop: false,
+                child: Dialog(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24.0),
+                  ),
+                  elevation: 10,
+                  backgroundColor: Colors.white,
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(16.0),
+                          decoration: BoxDecoration(
+                            color: AppColors.error.withAlpha(25),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.lock_person_rounded,
+                            color: AppColors.error,
+                            size: 48,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'Akun Ditangguhkan',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textDark,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          suspensionReason,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                          decoration: BoxDecoration(
+                            color: AppColors.background,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Text(
+                            suspensionDetails ?? "Silakan hubungi administrator untuk informasi lebih lanjut.",
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              height: 1.4,
+                              color: AppColors.gray,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              Navigator.of(dialogContext).pop();
+                              debugPrint('[AUTH] Redirect To Login');
+                              if (context.mounted) {
+                                context.read<AuthBloc>().add(AuthLogoutRequested());
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primaryDark,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              elevation: 0,
+                            ),
+                            child: const Text(
+                              'OK',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        }
+        return;
+      }
+    } catch (e) {
+      debugPrint('Error loading user status: $e');
+    }
+
+    // If not suspended, proceed to regular route destination
+    AppRouter.getHomeRouteForCurrentUser().then((destination) {
+      if (context.mounted) {
+        context.go(destination);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
@@ -33,11 +206,7 @@ class _AuthPageState extends State<AuthPage> {
         body: BlocListener<AuthBloc, AuthState>(
           listener: (context, state) {
             if (state is AuthSuccess) {
-              AppRouter.getHomeRouteForCurrentUser().then((destination) {
-                if (context.mounted) {
-                  context.go(destination);
-                }
-              });
+              _checkUserSuspensionAndRedirect(context, state.user);
             } else if (state is AuthRegisterSuccess) {
               context.go('/otp', extra: state.user.email);
             } else if (state is AuthRegisterTemporarySuccess) {
