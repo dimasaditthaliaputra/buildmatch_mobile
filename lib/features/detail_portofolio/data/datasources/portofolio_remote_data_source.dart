@@ -67,7 +67,13 @@ class PortofolioRemoteDataSourceImpl implements PortofolioRemoteDataSource {
           .maybeSingle();
 
       if (response == null) return 'client';
-      final rolesMap = response['roles'] as Map<String, dynamic>?;
+      Map<String, dynamic>? rolesMap;
+      final rawRoles = response['roles'];
+      if (rawRoles is Map) {
+        rolesMap = rawRoles.map((key, value) => MapEntry(key.toString(), value));
+      } else if (rawRoles is List && rawRoles.isNotEmpty && rawRoles.first is Map) {
+        rolesMap = (rawRoles.first as Map).map((key, value) => MapEntry(key.toString(), value));
+      }
       final rawRoleName = rolesMap?['role_name'] as String? ?? 'client';
       
       final lower = rawRoleName.toLowerCase();
