@@ -60,36 +60,7 @@ class ProgresLocalDataSourceImpl implements ContractorProgresLocalDataSource {
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', progres.milestone_id);
 
-      if (isCompleted) {
-        final currentMilestone = await client
-            .from('milestones')
-            .select('project_id')
-            .eq('id', progres.milestone_id)
-            .single();
 
-        final projectId = currentMilestone['project_id'];
-        
-        if (projectId != null) {
-          final allMilestones = await client
-              .from('milestones')
-              .select('id, status')
-              .eq('project_id', projectId)
-              .order('due_date', ascending: true);
-
-          int currentIndex = (allMilestones as List).indexWhere((m) => m['id'] == progres.milestone_id);
-          if (currentIndex != -1 && currentIndex < allMilestones.length - 1) {
-            final nextMilestone = allMilestones[currentIndex + 1];
-            final String nextStatus = nextMilestone['status']?.toString().toLowerCase() ?? '';
-            
-            if (nextStatus == 'pending' || nextStatus == 'belum mulai' || nextStatus == 'not started') {
-              await client
-                  .from('milestones')
-                  .update({'status': 'in_progress'})
-                  .eq('id', nextMilestone['id']);
-            }
-          }
-        }
-      }
     } catch (e) {
       print('SUPABASE ERROR: $e');
       throw ServerException('Gagal menyimpan progres proyek: $e');

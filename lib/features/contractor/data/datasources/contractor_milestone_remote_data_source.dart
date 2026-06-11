@@ -75,8 +75,12 @@ class ContractorMilestoneRemoteDataSourceImpl
           .update({'deal_price': totalNilaiKontrak})
           .eq('id', projectId);
 
-      final List<Map<String, dynamic>> milestoneJsonList = milestones.map((m) {
-        final isDp = m.title.toLowerCase().contains('dp') ||
+      final List<Map<String, dynamic>> milestoneJsonList = milestones.asMap().entries.map((entry) {
+        final i = entry.key;
+        final m = entry.value;
+        final isFirst = i == 0;
+        final isDp = isFirst ||
+            m.title.toLowerCase().contains('dp') ||
             m.title.toLowerCase().contains('down payment') ||
             m.title.toLowerCase().contains('uang muka');
 
@@ -88,7 +92,7 @@ class ContractorMilestoneRemoteDataSourceImpl
           'is_dp': isDp,
           'amount_due': m.amount_due,
           'tipe_milestone_contractor': m.tipe_milestone_contractor == MilestoneTipe.pembangunan ? 'pembangunan' : 'non-pembangunan',
-          'status': 'pending', 
+          'status': isFirst ? 'under_review' : 'pending', 
           'due_date': m.due_date?.toIso8601String(),
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         };

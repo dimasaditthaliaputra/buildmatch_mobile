@@ -182,11 +182,7 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                 );
               } else {
                 String newStatus = m.status;
-                if (computedMilestones.isEmpty &&
-                    m.isDp &&
-                    (m.status == 'BELUM MULAI' || m.status == 'MENUNGGU')) {
-                  newStatus = 'UNDER REVIEW';
-                } else if (m.status == 'BELUM MULAI') {
+                if (m.status == 'BELUM MULAI') {
                   newStatus = 'MENUNGGU';
                 }
 
@@ -319,14 +315,8 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SectionHeader(
+                        const SectionHeader(
                           title: 'Timeline Milestone',
-                          actionText: 'Edit Milestone',
-                          actionTextColor: AppColors.primary,
-                          actionTextStyle: AppTextStyles.bodyMedium.copyWith(
-                            fontSize: 14,
-                          ),
-                          onActionTap: () {},
                         ),
                         const SizedBox(height: 16),
 
@@ -395,8 +385,15 @@ class _MilestoneContractorPageState extends State<MilestoneContractorPage> {
                                           context
                                               .read<MilestoneContractorBloc>()
                                               .add(
-                                                LoadMilestoneContractorData(
+                                                SaveMilestoneProof(
+                                                  milestoneId: milestone.id,
+                                                  evidencePhotos: combinedEvidence,
+                                                  reportNote: reportNote,
+                                                  completionPercentage: percentage,
                                                   projectId: widget.project!.id,
+                                                  latitude: locationMetadata != null ? double.tryParse(locationMetadata.latitude) : null,
+                                                  longitude: locationMetadata != null ? double.tryParse(locationMetadata.longitude) : null,
+                                                  uploadAddress: locationMetadata?.jalan,
                                                 ),
                                               );
                                         }

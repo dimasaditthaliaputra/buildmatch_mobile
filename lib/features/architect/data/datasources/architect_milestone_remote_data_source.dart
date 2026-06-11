@@ -63,8 +63,11 @@ class ArchitectMilestoneRemoteDataSourceImpl implements ArchitectMilestoneRemote
   }) async {
     try {
       final List<Map<String, dynamic>> milestoneJsonList = milestones.asMap().entries.map((entry) {
+        final i = entry.key;
         final m = entry.value;
-        final isDp = m.nama.toLowerCase().contains('dp') ||
+        final isFirst = i == 0;
+        final isDp = isFirst ||
+            m.nama.toLowerCase().contains('dp') ||
             m.nama.toLowerCase().contains('down payment') ||
             m.nama.toLowerCase().contains('uang muka');
 
@@ -75,7 +78,7 @@ class ArchitectMilestoneRemoteDataSourceImpl implements ArchitectMilestoneRemote
           'description': m.nama,
           'is_dp': isDp,
           'amount_due': m.jumlahUang,
-          'status': 'pending',
+          'status': isFirst ? 'under_review' : 'pending',
           'due_date': m.deadline?.toIso8601String(),
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         };

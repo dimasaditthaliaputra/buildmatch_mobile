@@ -168,11 +168,7 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                 );
               } else {
                 String newStatus = m.status;
-                if (computedMilestones.isEmpty &&
-                    m.isDp &&
-                    (m.status == 'BELUM MULAI' || m.status == 'MENUNGGU')) {
-                  newStatus = 'UNDER REVIEW';
-                } else if (m.status == 'BELUM MULAI') {
+                if (m.status == 'BELUM MULAI') {
                   newStatus = 'MENUNGGU';
                 }
 
@@ -373,8 +369,15 @@ class _MilestoneArchitectPageState extends State<MilestoneArchitectPage> {
                                           context
                                               .read<MilestoneArchitectBloc>()
                                               .add(
-                                                LoadMilestoneArchitectData(
+                                                SaveMilestoneProofArchitect(
+                                                  milestoneId: milestone.id,
+                                                  evidencePhotos: combinedEvidence,
+                                                  reportNote: reportNote,
+                                                  completionPercentage: percentage,
                                                   projectId: widget.project!.id,
+                                                  latitude: locationMetadata != null ? double.tryParse(locationMetadata.latitude) : null,
+                                                  longitude: locationMetadata != null ? double.tryParse(locationMetadata.longitude) : null,
+                                                  uploadAddress: locationMetadata?.jalan,
                                                 ),
                                               );
                                         }
