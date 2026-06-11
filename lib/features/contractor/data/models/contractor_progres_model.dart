@@ -7,11 +7,18 @@ class JenisPekerjaanModel extends JenisPekerjaanEntity {
     required super.persentase_otomatis,
   });
 
+  static double _parseDouble(dynamic val) {
+    if (val == null) return 0.0;
+    if (val is num) return val.toDouble();
+    if (val is String) return double.tryParse(val) ?? 0.0;
+    return 0.0;
+  }
+
   factory JenisPekerjaanModel.fromJson(Map<String, dynamic> json) {
     return JenisPekerjaanModel(
       id: json['id'] as String,
       nama: json['nama'] as String,
-      persentase_otomatis: (json['persentase_otomatis'] as num).toDouble(),
+      persentase_otomatis: _parseDouble(json['persentase_otomatis']),
     );
   }
 
@@ -32,8 +39,15 @@ class ContractorProgresModel extends ContractorProgressEntity {
     super.paymentAmount = 0,
   });
 
+  static double _parseDouble(dynamic val) {
+    if (val == null) return 0.0;
+    if (val is num) return val.toDouble();
+    if (val is String) return double.tryParse(val) ?? 0.0;
+    return 0.0;
+  }
+
   factory ContractorProgresModel.fromJson(Map<String, dynamic> json) {
-    double pct = (json['persentase'] as num? ?? json['percentage'] as num? ?? 0.0).toDouble();
+    double pct = _parseDouble(json['persentase'] ?? json['percentage']);
     if (pct > 1.0) {
       pct = pct / 100.0;
     }

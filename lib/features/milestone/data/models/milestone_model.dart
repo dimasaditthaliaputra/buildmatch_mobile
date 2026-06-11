@@ -42,6 +42,27 @@ class MilestoneModel extends MilestoneEntity {
     }
   }
 
+  static double _parseDouble(dynamic val) {
+    if (val == null) return 0.0;
+    if (val is num) return val.toDouble();
+    if (val is String) return double.tryParse(val) ?? 0.0;
+    return 0.0;
+  }
+
+  static double? _parseNullableDouble(dynamic val) {
+    if (val == null) return null;
+    if (val is num) return val.toDouble();
+    if (val is String) return double.tryParse(val);
+    return null;
+  }
+
+  static int _parseInt(dynamic val) {
+    if (val == null) return 0;
+    if (val is num) return val.toInt();
+    if (val is String) return int.tryParse(val) ?? double.tryParse(val)?.toInt() ?? 0;
+    return 0;
+  }
+
   factory MilestoneModel.fromJson(Map<String, dynamic> json) {
     final isConstruction =
         (json['tipe_milestone_contractor'] as String? ?? '').toLowerCase() ==
@@ -62,9 +83,8 @@ class MilestoneModel extends MilestoneEntity {
             ..sort((a, b) => a.percentage.compareTo(b.percentage)));
     }
 
-    double completionPct =
-        (json['completion_percentage'] ?? json['completionPercentage'] ?? 0.0)
-            .toDouble();
+    double completionPct = _parseDouble(
+        json['completion_percentage'] ?? json['completionPercentage']);
 
     if (completionPct > 1.0) {
       completionPct = completionPct / 100.0;
@@ -84,12 +104,9 @@ class MilestoneModel extends MilestoneEntity {
     }
 
     final rawStatus = json['status'] ?? '';
-    final paymentAmount =
-        (json['amount_due'] ??
-                json['payment_amount'] ??
-                json['paymentAmount'] ??
-                0)
-            .toInt();
+    final paymentAmount = _parseInt(json['amount_due'] ??
+        json['payment_amount'] ??
+        json['paymentAmount']);
     final paymentStatus = json['payment_status'] ?? json['paymentStatus'] ?? '';
 
     String resolvedStatus;
@@ -153,12 +170,8 @@ class MilestoneModel extends MilestoneEntity {
       parentMilestoneId: json['parent_milestone_id'] as String?,
       revisionDescription: json['revision_description'] as String?,
       reportedBy: json['reported_by'] as String?,
-      latitude: json['latitude'] != null
-          ? (json['latitude'] as num).toDouble()
-          : null,
-      longitude: json['longitude'] != null
-          ? (json['longitude'] as num).toDouble()
-          : null,
+      latitude: _parseNullableDouble(json['latitude']),
+      longitude: _parseNullableDouble(json['longitude']),
       uploadAddress: json['upload_address'] as String?,
     );
   }

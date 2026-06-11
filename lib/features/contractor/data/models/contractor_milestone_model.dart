@@ -11,12 +11,19 @@ class ContractorMilestoneModel extends ContractorMilestoneEntity {
     super.isFromSystem,
   });
 
+  static double _parseDouble(dynamic val) {
+    if (val == null) return 0.0;
+    if (val is num) return val.toDouble();
+    if (val is String) return double.tryParse(val) ?? 0.0;
+    return 0.0;
+  }
+
   factory ContractorMilestoneModel.fromJson(Map<String, dynamic> json) {
     return ContractorMilestoneModel(
       id: json['id'] as String,
       title: json['title'] as String? ?? '',
-      persentase: (json['persentase'] as num? ?? 0.0).toDouble(),
-      amount_due: (json['amount_due'] as num? ?? 0.0).toDouble(),
+      persentase: _parseDouble(json['persentase']),
+      amount_due: _parseDouble(json['amount_due']),
       due_date: json['due_date'] != null
           ? DateTime.parse(json['due_date'] as String)
           : null,

@@ -25,14 +25,34 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
     super.progressList,
   });
 
+  static double _parseDouble(dynamic val) {
+    if (val == null) return 0.0;
+    if (val is num) return val.toDouble();
+    if (val is String) return double.tryParse(val) ?? 0.0;
+    return 0.0;
+  }
+
+  static double? _parseNullableDouble(dynamic val) {
+    if (val == null) return null;
+    if (val is num) return val.toDouble();
+    if (val is String) return double.tryParse(val);
+    return null;
+  }
+
+  static int _parseInt(dynamic val) {
+    if (val == null) return 0;
+    if (val is num) return val.toInt();
+    if (val is String) return int.tryParse(val) ?? double.tryParse(val)?.toInt() ?? 0;
+    return 0;
+  }
+
   factory ClientMilestoneModel.fromJson(Map<String, dynamic> json) {
     final isCons =
         (json['tipe_milestone_contractor'] as String? ?? '').toLowerCase() ==
             'pembangunan' ||
         (json['is_construction'] ?? json['isConstruction'] ?? false);
 
-    double completionPct =
-        (json['completion_percentage'] as num?)?.toDouble() ?? 0.0;
+    double completionPct = _parseDouble(json['completion_percentage']);
 
     // Normalize if database stores values on a 0-100 scale (e.g., 100.0 instead of 1.0)
     if (completionPct > 1.0) {
@@ -66,7 +86,7 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
       title: json['title'] as String? ?? '',
       description: json['description'] as String? ?? '',
       isDownPayment: json['is_dp'] as bool? ?? false,
-      amountDue: (json['amount_due'] as num?)?.toDouble() ?? 0.0,
+      amountDue: _parseDouble(json['amount_due']),
       status: () {
         String rawStatus = json['status'] as String? ?? 'pending';
         if (isCons) {
@@ -85,8 +105,8 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
               ?.map((e) => e as String)
               .toList() ??
           [],
-      latitude: (json['latitude'] as num?)?.toDouble(),
-      longitude: (json['longitude'] as num?)?.toDouble(),
+      latitude: _parseNullableDouble(json['latitude']),
+      longitude: _parseNullableDouble(json['longitude']),
       uploadAddress: json['upload_address'] as String?,
       dueDate: json['due_date'] as String? ?? '',
       createdAt:
@@ -112,8 +132,7 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
                     .toLowerCase() ==
                 'pembangunan' ||
             (json['is_construction'] ?? json['isConstruction'] ?? false);
-        double completionPct =
-            (json['completion_percentage'] as num?)?.toDouble() ?? 0.0;
+        double completionPct = _parseDouble(json['completion_percentage']);
         if (completionPct > 1.0) {
           completionPct = completionPct / 100.0;
         }
@@ -133,7 +152,7 @@ class ClientMilestoneModel extends ClientMilestoneEntity {
                       .toList() ??
                   [],
               paymentStatus: json['payment_status'] as String? ?? 'BELUM BAYAR',
-              paymentAmount: (json['amount_due'] as num?)?.toInt() ?? 0,
+              paymentAmount: _parseInt(json['amount_due']),
               reportNote: json['report_notes'] as String? ?? '',
             ),
           ];
