@@ -44,11 +44,12 @@ class SnackbarUtils {
       return 'Terlalu banyak percobaan login.\nSilakan coba beberapa saat lagi.';
     }
 
+    // User truly not found / not registered in the system
     if (cleanMessage.contains('akun belum terdaftar') ||
         cleanMessage.contains('user not found') ||
         cleanMessage.contains('email tidak ditemukan') ||
         cleanMessage.contains('user_not_found')) {
-      return 'Akun belum terdaftar\nSilakan daftar terlebih dahulu.';
+      return 'Akun belum terdaftar. Silakan daftar terlebih dahulu.';
     }
 
     if (cleanMessage.contains('email not confirmed') ||
@@ -60,6 +61,7 @@ class SnackbarUtils {
       return 'Email belum diverifikasi.\nSilakan cek email Anda terlebih dahulu.';
     }
 
+    // Wrong email or password (note: 'invalid login credentials' is moved here, NOT to 'not registered')
     if (cleanMessage.contains('password salah') ||
         cleanMessage.contains('invalid login credentials') ||
         cleanMessage.contains('invalid credential') ||
@@ -68,7 +70,8 @@ class SnackbarUtils {
         cleanMessage.contains('email atau kata sandi salah') ||
         cleanMessage.contains('email/password salah') ||
         cleanMessage.contains('password is incorrect') ||
-        cleanMessage.contains('invalid_credentials')) {
+        cleanMessage.contains('invalid_credentials') ||
+        cleanMessage.contains('incorrect password')) {
       return 'Email atau password yang Anda masukkan salah.';
     }
 
