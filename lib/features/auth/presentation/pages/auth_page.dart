@@ -30,16 +30,32 @@ class _AuthPageState extends State<AuthPage> {
 
   Future<void> _checkUserSuspensionAndRedirect(
       BuildContext context, UserEntity user) async {
+    debugPrint('[AUTH PAGE] _checkUserSuspensionAndRedirect: userId=${user.id} | email=${user.email}');
     try {
       // 1. Check direct status in users table
-      final userRes = await Supabase.instance.client
-          .from('users')
-          .select('status')
-          .eq('id', user.id)
-          .maybeSingle();
+      // Note: retry up to 2x to handle race condition with new Google Sign-In
+      // where the DB trigger (handle_new_user) may not have completed yet.
+      Map<String, dynamic>? userRes;
+      for (int attempt = 1; attempt <= 3; attempt++) {
+        userRes = await Supabase.instance.client
+            .from('users')
+            .select('status')
+            .eq('id', user.id)
+            .maybeSingle();
+
+        debugPrint('[AUTH PAGE] Query public.users attempt $attempt: ${userRes != null ? "found" : "null"}');
+
+        if (userRes != null) break;
+
+        if (attempt < 3) {
+          // Wait for DB trigger to complete before retrying
+          debugPrint('[AUTH PAGE] public.users row not found yet, waiting 1s before retry...');
+          await Future.delayed(const Duration(seconds: 1));
+        }
+      }
 
       final status = userRes?['status'] as String? ?? 'active';
-      debugPrint('[AUTH] User Status: $status');
+      debugPrint('[AUTH PAGE] User Status: $status');
 
       bool isSuspended = (status == 'suspended');
       String suspensionReason = 'Akun Anda sedang ditangguhkan.';
@@ -53,6 +69,8 @@ class _AuthPageState extends State<AuthPage> {
           .order('created_at', ascending: false)
           .limit(1)
           .maybeSingle();
+
+      debugPrint('[AUTH PAGE] Suspension record: ${suspensionRes != null ? "found" : "none"}');
 
       if (suspensionRes != null) {
         final reason = suspensionRes['reason'] as String? ?? 'Tidak ada alasan.';
@@ -76,7 +94,7 @@ class _AuthPageState extends State<AuthPage> {
       }
 
       if (isSuspended) {
-        debugPrint('[AUTH] Suspended User Detected');
+        debugPrint('[AUTH PAGE] Suspended User Detected');
         if (context.mounted) {
           showDialog(
             context: context,
@@ -152,7 +170,7 @@ class _AuthPageState extends State<AuthPage> {
                           child: ElevatedButton(
                             onPressed: () {
                               Navigator.of(dialogContext).pop();
-                              debugPrint('[AUTH] Redirect To Login');
+                              debugPrint('[AUTH PAGE] Redirect To Login after suspension');
                               if (context.mounted) {
                                 context.read<AuthBloc>().add(AuthLogoutRequested());
                               }
@@ -186,11 +204,13 @@ class _AuthPageState extends State<AuthPage> {
         return;
       }
     } catch (e) {
-      debugPrint('Error loading user status: $e');
+      debugPrint('[AUTH PAGE] Error loading user status: $e');
     }
 
     // If not suspended, proceed to regular route destination
+    debugPrint('[AUTH PAGE] Proceeding to getHomeRouteForCurrentUser()');
     AppRouter.getHomeRouteForCurrentUser().then((destination) {
+      debugPrint('[AUTH PAGE] Navigating to: $destination');
       if (context.mounted) {
         context.go(destination);
       }

@@ -126,6 +126,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthGoogleLoginRequested event,
     Emitter<AuthState> emit,
   ) async {
+    debugPrint('[AUTH BLOC] _onGoogleLogin: started');
     emit(AuthLoading());
     // Clear old cache
     try {
@@ -134,8 +135,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
     final result = await loginWithGoogleUseCase(isRegister: false);
     result.fold(
-      (failure) => emit(AuthError(failure.message)),
+      (failure) {
+        debugPrint('[AUTH BLOC] _onGoogleLogin: FAILED → ${failure.message}');
+        emit(AuthError(failure.message));
+      },
       (user) {
+        debugPrint('[AUTH BLOC] _onGoogleLogin: SUCCESS → userId=${user.id} | email=${user.email}');
         PushNotificationService.setUserId(user.id);
         emit(AuthSuccess(user));
       },
@@ -146,6 +151,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthGoogleRegisterRequested event,
     Emitter<AuthState> emit,
   ) async {
+    debugPrint('[AUTH BLOC] _onGoogleRegister: started');
     emit(AuthLoading());
     // Clear old cache
     try {
@@ -154,8 +160,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
     final result = await loginWithGoogleUseCase(isRegister: true);
     result.fold(
-      (failure) => emit(AuthError(failure.message)),
-      (user) => emit(AuthGoogleRegisterSuccess(user)),
+      (failure) {
+        debugPrint('[AUTH BLOC] _onGoogleRegister: FAILED → ${failure.message}');
+        emit(AuthError(failure.message));
+      },
+      (user) {
+        debugPrint('[AUTH BLOC] _onGoogleRegister: SUCCESS → userId=${user.id} | email=${user.email}');
+        emit(AuthGoogleRegisterSuccess(user));
+      },
     );
   }
 }

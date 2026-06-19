@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthException;
 import 'package:supabase_flutter/supabase_flutter.dart' as supa show AuthException;
 import '../../../../core/constants/supabase_constants.dart';
@@ -32,45 +33,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       }
       return UserModel.fromSupabaseUser(response.user!);
     } on AuthApiException catch (e) {
-      String msg = e.message;
-      if (msg.toLowerCase().contains('invalid login credentials') ||
-          msg.toLowerCase().contains('user not found') ||
-          msg.toLowerCase().contains('user_not_found') ||
-          msg.toLowerCase().contains('email tidak ditemukan')) {
-        try {
-          final emailCheck = await _client
-              .from('users')
-              .select('id')
-              .eq('email', email)
-              .maybeSingle();
-          if (emailCheck == null) {
-            msg = 'akun belum terdaftar';
-          } else {
-            msg = 'password salah';
-          }
-        } catch (_) {}
-      }
-      throw AuthException(msg);
+      throw AuthException(e.message);
     } on supa.AuthException catch (e) {
-      String msg = e.message;
-      if (msg.toLowerCase().contains('invalid login credentials') ||
-          msg.toLowerCase().contains('user not found') ||
-          msg.toLowerCase().contains('user_not_found') ||
-          msg.toLowerCase().contains('email tidak ditemukan')) {
-        try {
-          final emailCheck = await _client
-              .from('users')
-              .select('id')
-              .eq('email', email)
-              .maybeSingle();
-          if (emailCheck == null) {
-            msg = 'akun belum terdaftar';
-          } else {
-            msg = 'password salah';
-          }
-        } catch (_) {}
-      }
-      throw AuthException(msg);
+      throw AuthException(e.message);
     } catch (e) {
       throw ServerException(e.toString());
     }
@@ -120,7 +85,11 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<UserModel> loginWithGoogle({bool isRegister = false}) async {
     try {
+      debugPrint('[GOOGLE AUTH] Step 1: Starting Google Sign-In (isRegister=$isRegister)');
+
       final googleClientId = SupabaseConstants.googleWebClientId;
+      debugPrint('[GOOGLE AUTH] Step 2: Using clientId=${googleClientId.isEmpty ? "(null/default)" : googleClientId}');
+
       final GoogleSignIn googleSignIn = GoogleSignIn(
         serverClientId: googleClientId.isEmpty ? null : googleClientId,
       );
@@ -128,54 +97,62 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       // Force account chooser by signing out any cached previous session
       try {
         await googleSignIn.signOut();
-      } catch (_) {}
+        debugPrint('[GOOGLE AUTH] Step 3: Previous Google session cleared');
+      } catch (e) {
+        debugPrint('[GOOGLE AUTH] Step 3: signOut skipped: $e');
+      }
 
+      debugPrint('[GOOGLE AUTH] Step 4: Opening Google account picker...');
       final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
-      
+
       if (googleUser == null) {
-        throw const AuthException('Terjadi kesalahan');
+        debugPrint('[GOOGLE AUTH] Step 4: User cancelled Google Sign-In');
+        throw const AuthException('Proses masuk dibatalkan');
       }
 
-      if (!isRegister) {
-        // Check if user is already registered in the public.users table
-        final emailCheck = await _client
-            .from('users')
-            .select('id')
-            .eq('email', googleUser.email)
-            .maybeSingle();
-
-        if (emailCheck == null) {
-          throw const AuthException('akun belum terdaftar');
-        }
-      }
+      debugPrint('[GOOGLE AUTH] Step 5: Google user selected: ${googleUser.email}');
 
       final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
       final String? idToken = googleAuth.idToken;
       final String? accessToken = googleAuth.accessToken;
 
+      debugPrint('[GOOGLE AUTH] Step 6: idToken=${idToken != null ? "present (${idToken.length} chars)" : "NULL"} | accessToken=${accessToken != null ? "present" : "NULL"}');
+
       if (idToken == null) {
-        throw const AuthException('Terjadi kesalahan');
+        debugPrint('[GOOGLE AUTH] Step 6: FAILED - idToken is null');
+        throw const AuthException('Token autentikasi tidak valid. Coba lagi.');
       }
 
+      debugPrint('[GOOGLE AUTH] Step 7: Calling Supabase signInWithIdToken...');
       final response = await _client.auth.signInWithIdToken(
         provider: OAuthProvider.google,
         idToken: idToken,
         accessToken: accessToken,
       );
 
+      debugPrint('[GOOGLE AUTH] Step 8: Supabase response received. user=${response.user?.id ?? "NULL"} | session=${response.session != null ? "present" : "NULL"}');
+
       if (response.user == null) {
-        throw const AuthException('Terjadi kesalahan');
+        debugPrint('[GOOGLE AUTH] Step 8: FAILED - response.user is null');
+        throw const AuthException('Login gagal: respons Supabase tidak valid.');
       }
 
+      debugPrint('[GOOGLE AUTH] Step 9: SUCCESS - User authenticated: ${response.user!.email}');
       return UserModel.fromSupabaseUser(response.user!);
-    } on AuthException catch (_) {
+    } on AuthException catch (e) {
+      debugPrint('[GOOGLE AUTH] CAUGHT AuthException: ${e.message}');
       rethrow;
-    } on AuthApiException catch (_) {
-      throw const AuthException('Terjadi kesalahan');
-    } on supa.AuthException catch (_) {
-      throw const AuthException('Terjadi kesalahan');
-    } catch (_) {
-      throw const ServerException('Terjadi kesalahan');
+    } on AuthApiException catch (e) {
+      // AuthApiException berisi pesan error spesifik dari Supabase API
+      debugPrint('[GOOGLE AUTH] CAUGHT AuthApiException: ${e.message} | statusCode=${e.statusCode}');
+      throw AuthException('Login Google gagal: ${e.message}');
+    } on supa.AuthException catch (e) {
+      debugPrint('[GOOGLE AUTH] CAUGHT supa.AuthException: ${e.message}');
+      throw AuthException('Login Google gagal: ${e.message}');
+    } catch (e, stackTrace) {
+      debugPrint('[GOOGLE AUTH] CAUGHT unexpected exception: $e');
+      debugPrint('[GOOGLE AUTH] StackTrace: $stackTrace');
+      throw ServerException('Terjadi kesalahan tidak terduga: ${e.toString()}');
     }
   }
 }
